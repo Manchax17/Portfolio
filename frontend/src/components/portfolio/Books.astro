@@ -59,7 +59,7 @@ const copy = getBooks(Astro.props.lang);
 								<div class="bk-page bk-right">
 									{'image' in page ? (
 										<figure>
-											<img src={page.image.src} width={page.image.width} height={page.image.height} alt={page.image.alt} decoding="async" />
+											<img src={page.image.src} width={page.image.width} height={page.image.height} alt={page.image.alt} />
 											<figcaption>{page.image.caption}</figcaption>
 										</figure>
 									) : 'diagram' in page ? (

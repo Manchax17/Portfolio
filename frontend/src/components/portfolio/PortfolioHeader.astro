@@ -1,0 +1,77 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+
+interface Props {
+	lang: ExperimentLang;
+}
+
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const homePath = lang === 'en' ? '/en' : '/';
+const nav = [
+	{ label: t.nav.home, href: '#inicio' },
+	{ label: t.nav.about, href: '#sobre-mi' },
+	{ label: t.nav.projects, href: '#proyectos' },
+	{ label: t.nav.technologies, href: '#tecnologias' },
+];
+---
+
+<header class="vf-header">
+	<div class="vf-header__inner">
+		<a class="vf-brand" href={homePath} aria-label={`Manchax17 · ${t.nav.home}`}>
+			<span class="vf-brand__mark" aria-hidden="true">&gt;_</span>
+			<span class="vf-brand__name">
+				MANCHAX17 <span>/ PORTFOLIO</span>
+			</span>
+		</a>
+
+		<nav class="vf-nav" aria-label={t.navLabel}>
+			{nav.map((item, index) => (
+				<a
+					href={item.href}
+					class:list={['vf-nav__link', { 'is-active': index === 0 }]}
+					aria-current={index === 0 ? 'location' : undefined}
+				>
+					{item.label}
+				</a>
+			))}
+		</nav>
+
+		<div class="vf-controls">
+			<label class="vf-select">
+				<span class="vf-visually-hidden">{t.themeLabel}</span>
+				<select data-theme-select aria-label={t.themeLabel}>
+					<option value="system">{t.themeSystem}</option>
+					<option value="light">{t.themeLight}</option>
+					<option value="dark">{t.themeDark}</option>
+				</select>
+			</label>
+
+			<div class="vf-lang" role="group" aria-label={t.langLabel}>
+				<a
+					href="/"
+					aria-current={lang === 'es' ? 'page' : undefined}
+					hreflang="es"
+					lang="es"
+				>
+					ES
+				</a>
+				<span aria-hidden="true">/</span>
+				<a
+					href="/en"
+					aria-current={lang === 'en' ? 'page' : undefined}
+					hreflang="en"
+					lang="en"
+				>
+					EN
+				</a>
+			</div>
+
+			<a class="vf-button vf-button--secondary vf-button--small" href="#contacto">
+				{t.contact}
+				<span aria-hidden="true">↗</span>
+			</a>
+		</div>
+	</div>
+</header>
+

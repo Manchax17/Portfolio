@@ -99,6 +99,7 @@ export function initBook(root: HTMLElement) {
 	window.addEventListener('hashchange', readFragment);
 	frame.tabIndex = 0;
 	controls.hidden = false;
+	root.dataset.ready = 'true';
 	show(0, false);
 	readFragment();
 }
