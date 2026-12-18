@@ -1,0 +1,86 @@
+---
+import ExperimentLayout from '../../layouts/ExperimentLayout.astro';
+import ExperimentHeader from '../../experiments/visual-foundation/ExperimentHeader.astro';
+import ExperimentFooter from '../../experiments/visual-foundation/ExperimentFooter.astro';
+import HeroSection from '../../experiments/visual-foundation/HeroSection.astro';
+import SectionPreviews from '../../experiments/visual-foundation/SectionPreviews.astro';
+import ComponentLab from '../../experiments/visual-foundation/ComponentLab.astro';
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+
+export function getStaticPaths() {
+	if (import.meta.env.PUBLIC_ENABLE_EXPERIMENTS !== 'true') return [];
+
+	return [
+		{
+			params: { path: 'visual-foundation' },
+			props: { lang: 'es' as const, view: 'hero' as const },
+		},
+		{
+			params: { path: 'visual-foundation/en' },
+			props: { lang: 'en' as const, view: 'hero' as const },
+		},
+		{
+			params: { path: 'visual-foundation/components' },
+			props: { lang: 'es' as const, view: 'lab' as const },
+		},
+		{
+			params: { path: 'visual-foundation/en/components' },
+			props: { lang: 'en' as const, view: 'lab' as const },
+		},
+	];
+}
+
+interface Props {
+	lang: ExperimentLang;
+	view: 'hero' | 'lab';
+}
+
+const { lang, view } = Astro.props;
+const t = getExperimentCopy(lang);
+const mainPath = `/experiments/visual-foundation${lang === 'en' ? '/en' : ''}`;
+const labPath = `${mainPath}/components`;
+const esPath = view === 'lab' ? '/experiments/visual-foundation/components' : '/experiments/visual-foundation';
+const enPath =
+	view === 'lab'
+		? '/experiments/visual-foundation/en/components'
+		: '/experiments/visual-foundation/en';
+---
+
+<ExperimentLayout lang={lang} title={t.metaTitle} description={t.metaDescription}>
+	<a class="vf-skip-link" href="#main">{t.skip}</a>
+	<noscript><p class="vf-noscript">{t.noscript}</p></noscript>
+
+	<ExperimentHeader
+		lang={lang}
+		basePath={mainPath}
+		esPath={esPath}
+		enPath={enPath}
+		isLab={view === 'lab'}
+	/>
+
+	{view === 'hero' ? (
+		<>
+			<nav class="vf-rail" aria-label={t.railLabel}>
+				<ol>
+					{['inicio', 'sobre-mi', 'proyectos', 'tecnologias', 'comunidad'].map((anchor, index) => (
+						<li>
+							<a href={`#${anchor}`}>
+								<span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+								{t.rail[index]}
+							</a>
+						</li>
+					))}
+				</ol>
+			</nav>
+
+			<main id="main" class="vf-main">
+				<HeroSection lang={lang} basePath={mainPath} labPath={labPath} />
+				<SectionPreviews lang={lang} />
+			</main>
+		</>
+	) : (
+		<ComponentLab lang={lang} basePath={mainPath} />
+	)}
+
+	<ExperimentFooter lang={lang} basePath={mainPath} labPath={labPath} />
+</ExperimentLayout>
