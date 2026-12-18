@@ -1,0 +1,81 @@
+---
+import type { ExperimentLang } from './copy';
+import { getExperimentCopy } from './copy';
+
+interface Props {
+	lang: ExperimentLang;
+	basePath: string;
+	esPath: string;
+	enPath: string;
+	isLab?: boolean;
+}
+
+const { lang, basePath, esPath, enPath, isLab = false } = Astro.props;
+const t = getExperimentCopy(lang);
+const nav = [
+	{ label: t.nav.home, href: `${basePath}#inicio` },
+	{ label: t.nav.about, href: `${basePath}#sobre-mi` },
+	{ label: t.nav.projects, href: `${basePath}#proyectos` },
+	{ label: t.nav.technologies, href: `${basePath}#tecnologias` },
+	{ label: t.nav.community, href: `${basePath}#comunidad` },
+];
+---
+
+<header class="vf-header">
+	<div class="vf-header__inner">
+		<a class="vf-brand" href={basePath} aria-label={`Manchax17 · ${t.nav.home}`}>
+			<span class="vf-brand__mark" aria-hidden="true">&gt;_</span>
+			<span class="vf-brand__name">
+				MANCHAX17 <span>/ PORTFOLIO</span>
+			</span>
+		</a>
+
+		<nav class="vf-nav" aria-label={t.navLabel}>
+			{nav.map((item, index) => (
+				<a
+					href={item.href}
+					class:list={['vf-nav__link', { 'is-active': index === 0 && !isLab }]}
+					aria-current={index === 0 && !isLab ? 'page' : undefined}
+				>
+					{item.label}
+				</a>
+			))}
+		</nav>
+
+		<div class="vf-controls">
+			<label class="vf-select">
+				<span class="vf-visually-hidden">{t.themeLabel}</span>
+				<select data-theme-select aria-label={t.themeLabel}>
+					<option value="system">{t.themeSystem}</option>
+					<option value="light">{t.themeLight}</option>
+					<option value="dark">{t.themeDark}</option>
+				</select>
+			</label>
+
+			<div class="vf-lang" role="group" aria-label={t.langLabel}>
+				<a
+					href={esPath}
+					aria-current={lang === 'es' ? 'page' : undefined}
+					hreflang="es"
+					lang="es"
+				>
+					ES
+				</a>
+				<span aria-hidden="true">/</span>
+				<a
+					href={enPath}
+					aria-current={lang === 'en' ? 'page' : undefined}
+					hreflang="en"
+					lang="en"
+				>
+					EN
+				</a>
+			</div>
+
+			<a class="vf-button vf-button--secondary vf-button--small" href={`${basePath}#contacto`}>
+				{t.contact}
+				<span aria-hidden="true">↗</span>
+			</a>
+		</div>
+	</div>
+</header>

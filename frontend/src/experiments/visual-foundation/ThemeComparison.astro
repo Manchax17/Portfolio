@@ -1,0 +1,80 @@
+---
+import type { ExperimentLang } from './copy';
+import { getExperimentCopy } from './copy';
+
+interface Props {
+	lang: ExperimentLang;
+}
+
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const lab = t.lab;
+---
+
+<section id="temas" class="vf-lab-section" aria-labelledby="vf-themes-title">
+	<div class="vf-lab-section__head">
+		<p class="vf-kicker">08</p>
+		<h2 id="vf-themes-title">{lab.themesTitle}</h2>
+		<p>{lab.themesIntro}</p>
+	</div>
+
+	<div class="vf-theme-grid">
+		<article class="vf-theme-panel" data-theme="light" aria-label={`${lab.themesTitle}: ${lab.light}`}>
+			<header class="vf-theme-panel__bar">
+				<span>{lab.light}</span>
+				<span class="vf-theme-panel__swatches" aria-hidden="true">
+					<i></i><i></i><i></i>
+				</span>
+			</header>
+			<div class="vf-theme-panel__body">
+				<p class="vf-eyebrow">
+					<span class="vf-eyebrow__line" aria-hidden="true"></span>
+					{t.eyebrow}
+				</p>
+				<p class="vf-theme-panel__name">
+					Diego Alejandro
+					<span>Contreras.</span>
+				</p>
+				<p class="vf-theme-panel__alias">{t.alias} · {t.role}</p>
+				<p class="vf-theme-panel__text">{t.lede}</p>
+				<div class="vf-theme-panel__actions" aria-hidden="true">
+					<span class="vf-button vf-button--primary vf-button--small">{t.explore}</span>
+					<span class="vf-button vf-button--secondary vf-button--small">{t.about}</span>
+				</div>
+				<div class="vf-theme-panel__surface">
+					<span class="vf-chip">{lab.surfaceLabel}</span>
+					<span class="vf-theme-panel__mono">+ 12 / 18 / 24</span>
+				</div>
+			</div>
+		</article>
+
+		<article class="vf-theme-panel" data-theme="dark" aria-label={`${lab.themesTitle}: ${lab.dark}`}>
+			<header class="vf-theme-panel__bar">
+				<span>{lab.dark}</span>
+				<span class="vf-theme-panel__swatches" aria-hidden="true">
+					<i></i><i></i><i></i>
+				</span>
+			</header>
+			<div class="vf-theme-panel__body">
+				<p class="vf-eyebrow">
+					<span class="vf-eyebrow__line" aria-hidden="true"></span>
+					{t.eyebrow}
+				</p>
+				<p class="vf-theme-panel__name">
+					Diego Alejandro
+					<span>Contreras.</span>
+				</p>
+				<p class="vf-theme-panel__alias">{t.alias} · {t.role}</p>
+				<p class="vf-theme-panel__text">{t.lede}</p>
+				<div class="vf-theme-panel__actions" aria-hidden="true">
+					<span class="vf-button vf-button--primary vf-button--small">{t.explore}</span>
+					<span class="vf-button vf-button--secondary vf-button--small">{t.about}</span>
+				</div>
+				<div class="vf-theme-panel__surface">
+					<span class="vf-chip">{lab.surfaceLabel}</span>
+					<span class="vf-theme-panel__mono">+ 12 / 18 / 24</span>
+				</div>
+			</div>
+		</article>
+	</div>
+</section>
