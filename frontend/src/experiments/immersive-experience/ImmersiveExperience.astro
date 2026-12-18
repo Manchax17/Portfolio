@@ -1,7 +1,7 @@
 ---
-import type { ExperimentLang } from '../visual-foundation/copy';
-import { getExperimentCopy } from '../visual-foundation/copy';
-import MountainArt from '../visual-foundation/MountainArt.astro';
+import PortfolioHero from '../../components/portfolio/PortfolioHero.astro';
+import PortfolioDesktop from '../../components/portfolio/PortfolioDesktop.astro';
+import { getExperimentCopy, type ExperimentLang } from '../visual-foundation/copy';
 import './immersive.css';
 
 interface Props {
@@ -9,199 +9,49 @@ interface Props {
 	basePath: string;
 	f02aPath: string;
 }
-
-const { lang, basePath, f02aPath } = Astro.props;
+const { lang } = Astro.props;
 const t = getExperimentCopy(lang);
-const im = t.immersive;
-const transcript = im.commands
-	.map((c) => `$ ${c.cmd}\n${c.output}`)
-	.join('\n\n');
 ---
 
-<div class="im-ambient" aria-hidden="true">
-	<div class="im-ambient__glow"></div>
-	<div class="im-ambient__grid"></div>
+<PortfolioHero {lang} />
+<PortfolioDesktop {lang} />
+
+<div class="im-links">
+	<section id="proyectos">
+		<h2>{t.nav.projects}</h2>
+		<a href="https://github.com/Manchax17/Portfolio">{t.immersive.repository} ↗</a>
+	</section>
+	<section id="tecnologias">
+		<h2>{t.nav.technologies}</h2>
+		<p>{t.immersive.stack}</p>
+	</section>
+	<section id="comunidad">
+		<h2>{t.nav.community}</h2>
+		<a href="https://github.com/Manchax17">{t.immersive.community} ↗</a>
+	</section>
 </div>
 
-<section class="im-stage" id="sobre-mi" aria-label={im.stageLabel}>
-	<div class="im-sticky">
-		<div class="vf-shell im-hero" id="inicio">
-			<p class="vf-eyebrow">
-				<span class="vf-eyebrow__line" aria-hidden="true"></span>
-				{t.eyebrow}
-			</p>
-			<h1 class="im-hero__title">
-				<span>{t.nameFirst} </span><span class="vf-hero__title-accent">{t.nameLast}</span>
-			</h1>
-			<p class="im-hero__alias">
-				<strong>{t.alias}</strong><span aria-hidden="true"> · </span><span>{t.role}</span>
-			</p>
-			<p class="im-scroll-hint" aria-hidden="true">
-				{im.scrollHint} <span class="im-scroll-hint__arrow">↓</span>
-			</p>
-			<a class="vf-text-link im-skip-tray" href="#trayectoria">{im.skipToTrajectory}</a>
-		</div>
-
-		<div class="im-monitor-zone">
-			<span class="vf-badge im-badge">{im.badge}</span>
-			<div class="im-monitor" role="img" aria-label={im.desktopLabel}>
-				<div class="im-screen">
-					<div class="im-wallpaper" aria-hidden="true">
-						<MountainArt id="im-wallpaper" />
-					</div>
-					<div class="im-desk">
-						<div class="im-topbar">
-							<span class="im-ws" role="img" aria-label={im.workspaceLabel}>
-								<i class="is-on">1</i><i>2</i><i>3</i><i>4</i>
-							</span>
-							<span class="im-topbar__title" id="im-active-title">terminal</span>
-							<span class="im-tray" aria-hidden="true"><i></i><i></i></span>
-						</div>
-
-						<div class="im-windows">
-							<section class="im-window im-window--terminal is-active" aria-labelledby="im-terminal-title">
-								<header class="im-window__bar">
-									<span class="im-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-									<h2 id="im-terminal-title">{im.terminalTitle}</h2>
-								</header>
-								<pre class="im-terminal" id="im-terminal-output">{transcript}</pre>
-								<div class="im-term-actions" role="group" aria-label={im.terminalTitle}>
-									{im.commands.map((c, i) => (
-										<button
-											type="button"
-											class="im-cmd"
-											data-cmd={c.id}
-											aria-pressed={i === 0 ? 'true' : 'false'}
-										>
-											{c.cmd}
-										</button>
-									))}
-								</div>
-							</section>
-
-							<section class="im-window im-window--editor" id="trayectoria" aria-labelledby="im-editor-title">
-								<header class="im-window__bar">
-									<span class="im-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-									<h2 id="im-editor-title">{im.editorTitle}</h2>
-								</header>
-								<div class="im-editor-main">
-									<div class="im-explorer" role="group" aria-label={im.explorerLabel}>
-										{im.files.map((f, i) => (
-											<button
-												type="button"
-												class="im-exfile"
-												data-file={f.id}
-												aria-pressed={i === 0 ? 'true' : 'false'}
-												aria-controls={`im-file-${f.id}`}
-											>
-												{f.id === 'projects' ? 'projects/' : f.name}
-											</button>
-										))}
-									</div>
-									<div class="im-editor-pages">
-										{im.files.map((f, i) => (
-											<article class="im-editor-body" id={`im-file-${f.id}`} hidden={i !== 0}>
-												<h3>{f.heading}</h3>
-												{f.body.map((p) => <p>{p}</p>)}
-											</article>
-										))}
-									</div>
-								</div>
-								<noscript>
-									<style>
-										.im-editor-body { display: block !important; }
-									</style>
-								</noscript>
-							</section>
-						</div>
-					</div>
-				</div>
-				<div class="im-stand" aria-hidden="true"></div>
-				<div class="im-desk-surface" aria-hidden="true"></div>
-			</div>
-		</div>
-	</div>
-</section>
-
-<section class="im-exit vf-shell" id="proyectos" aria-labelledby="im-exit-title">
-	<p class="vf-kicker">{im.exit.kicker}</p>
-	<h2 id="im-exit-title">{im.exit.title}</h2>
-	<p>{im.exit.text}</p>
-	<p>
-		<a class="vf-button vf-button--secondary" href={f02aPath}>
-			{im.exit.cta} <span aria-hidden="true">→</span>
-		</a>{' '}
-		<a class="vf-button vf-button--primary" href={basePath.replace('immersive-experience', 'interactive-books')}>
-			{im.exit.ctaBooks} <span aria-hidden="true">→</span>
-		</a>
-	</p>
-</section>
-
-<script define:vars={{ commands: im.commands, files: im.files.map((f) => f.id) }}>
-	const termOut = document.getElementById('im-terminal-output');
-	const cmdBtns = [...document.querySelectorAll('[data-cmd]')];
-	const fileBtns = [...document.querySelectorAll('[data-file]')];
-	const termWin = document.querySelector('.im-window--terminal');
-	const editWin = document.querySelector('.im-window--editor');
-	const activeTitle = document.getElementById('im-active-title');
-	const esc = (x) => x.replace(/</g, '&lt;');
-
-	function renderCmd(c) {
-		if (termOut && c) termOut.innerHTML = '<span class="im-tcmd">$ ' + esc(c.cmd) + '</span>\n' + esc(c.output);
-	}
-	function setActive(win, title) {
-		termWin?.classList.toggle('is-active', win === 'terminal');
-		editWin?.classList.toggle('is-active', win === 'editor');
-		if (activeTitle) activeTitle.textContent = title;
-	}
-	function showFile(id) {
-		for (const b of fileBtns) b.setAttribute('aria-pressed', String(b.dataset.file === id));
-		for (const fid of files) {
-			const el = document.getElementById('im-file-' + fid);
-			if (el) el.hidden = fid !== id;
+<script>
+	if (document.querySelector('.im-links')) {
+		const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.vf-nav__link'));
+		const sections = links.map(link => document.getElementById(link.hash.slice(1))!);
+		let previous: HTMLAnchorElement | undefined;
+		function markSection() {
+			const threshold = innerHeight * .35;
+			const current = links.find((link, i) => {
+				const { top, bottom } = sections[i].getBoundingClientRect();
+				return link.hash === location.hash && top < innerHeight && bottom > threshold;
+			}) ?? links.find((_, i) => sections[i].getBoundingClientRect().bottom > threshold);
+			if (current === previous) return;
+			previous = current;
+			for (const link of links) {
+				link.classList.toggle('is-active', link === current);
+				if (link === current) link.setAttribute('aria-current', 'location');
+				else link.removeAttribute('aria-current');
+			}
 		}
-		const btn = fileBtns.find((b) => b.dataset.file === id);
-		setActive('editor', btn ? btn.textContent.trim() : id);
-		if (id === 'trayectoria') {
-			for (const b of cmdBtns) b.setAttribute('aria-pressed', String(b.dataset.cmd === 'cat'));
-			renderCmd(commands.find((x) => x.id === 'cat'));
-			setActive('terminal', 'terminal');
-		}
+		window.addEventListener('scroll', markSection, { passive: true });
+		window.addEventListener('hashchange', markSection);
+		markSection();
 	}
-
-	for (const b of cmdBtns) {
-		b.addEventListener('click', () => {
-			for (const x of cmdBtns) x.setAttribute('aria-pressed', String(x === b));
-			renderCmd(commands.find((x) => x.id === b.dataset.cmd));
-			setActive('terminal', 'terminal');
-			if (b.dataset.cmd === 'cat') showFile('trayectoria');
-			if (b.dataset.cmd === 'ls') showFile('projects');
-		});
-	}
-	for (const b of fileBtns) {
-		b.addEventListener('click', () => showFile(b.dataset.file));
-	}
-
-	// Header active-section feedback (lightweight; P-08 remains out of scope).
-	const navLinks = [...document.querySelectorAll('.vf-nav__link')];
-	const stage = document.querySelector('.im-stage');
-	const exit = document.querySelector('.im-exit');
-	let ticking = false;
-	function syncNav() {
-		ticking = false;
-		if (!stage || navLinks.length === 0) return;
-		const y = window.scrollY;
-		const stageMid = stage.offsetTop + stage.offsetHeight * 0.35;
-		const exitTop = exit ? exit.offsetTop : Infinity;
-		const active = y >= exitTop - window.innerHeight * 0.5 ? 'proyectos' : y >= stageMid ? 'sobre-mi' : 'inicio';
-		for (const a of navLinks) {
-			const on = (a.getAttribute('href') || '').endsWith('#' + active);
-			a.classList.toggle('is-active', on);
-			if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-		}
-	}
-	window.addEventListener('scroll', () => {
-		if (!ticking) { ticking = true; requestAnimationFrame(syncNav); }
-	}, { passive: true });
-	syncNav();
 </script>
