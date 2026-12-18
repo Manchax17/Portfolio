@@ -1,0 +1,344 @@
+{
+  "lcp": {
+    "start": 132,
+    "size": 65686,
+    "tag": "PRE",
+    "text": "$ whoami Diego Alejandro Contreras Estudiante de I"
+  },
+  "widths": {
+    "360": {
+      "url": "http://127.0.0.1:4322/experiments/immersive-experience/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 8,
+      "u44s": [
+        {
+          "text": "ES",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "EN",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "whoami",
+          "w": 62,
+          "h": 40
+        },
+        {
+          "text": "cat trayectoria.md",
+          "w": 140,
+          "h": 40
+        },
+        {
+          "text": "ls projects/",
+          "w": 101,
+          "h": 40
+        },
+        {
+          "text": "trayectoria.md",
+          "w": 114,
+          "h": 40
+        },
+        {
+          "text": "about.md",
+          "w": 75,
+          "h": 40
+        },
+        {
+          "text": "projects.md",
+          "w": 95,
+          "h": 40
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 11.2,
+      "load": 15.4,
+      "transfer": 5168,
+      "nodes": 181,
+      "animations": 6
+    },
+    "390": {
+      "url": "http://127.0.0.1:4322/experiments/immersive-experience/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 8,
+      "u44s": [
+        {
+          "text": "ES",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "EN",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "whoami",
+          "w": 62,
+          "h": 40
+        },
+        {
+          "text": "cat trayectoria.md",
+          "w": 140,
+          "h": 40
+        },
+        {
+          "text": "ls projects/",
+          "w": 101,
+          "h": 40
+        },
+        {
+          "text": "trayectoria.md",
+          "w": 114,
+          "h": 40
+        },
+        {
+          "text": "about.md",
+          "w": 75,
+          "h": 40
+        },
+        {
+          "text": "projects.md",
+          "w": 95,
+          "h": 40
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 14,
+      "load": 18.6,
+      "transfer": 5168,
+      "nodes": 181,
+      "animations": 6
+    },
+    "768": {
+      "url": "http://127.0.0.1:4322/experiments/immersive-experience/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 6,
+      "u44s": [
+        {
+          "text": "whoami",
+          "w": 63,
+          "h": 40
+        },
+        {
+          "text": "cat trayectoria.md",
+          "w": 140,
+          "h": 40
+        },
+        {
+          "text": "ls projects/",
+          "w": 101,
+          "h": 40
+        },
+        {
+          "text": "trayectoria.md",
+          "w": 114,
+          "h": 40
+        },
+        {
+          "text": "about.md",
+          "w": 76,
+          "h": 40
+        },
+        {
+          "text": "projects.md",
+          "w": 95,
+          "h": 40
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 9.6,
+      "load": 12.8,
+      "transfer": 5168,
+      "nodes": 181,
+      "animations": 6
+    },
+    "1024": {
+      "url": "http://127.0.0.1:4322/experiments/immersive-experience/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 6,
+      "u44s": [
+        {
+          "text": "whoami",
+          "w": 52,
+          "h": 33
+        },
+        {
+          "text": "cat trayectoria.md",
+          "w": 116,
+          "h": 33
+        },
+        {
+          "text": "ls projects/",
+          "w": 84,
+          "h": 33
+        },
+        {
+          "text": "trayectoria.md",
+          "w": 95,
+          "h": 33
+        },
+        {
+          "text": "about.md",
+          "w": 62,
+          "h": 33
+        },
+        {
+          "text": "projects.md",
+          "w": 79,
+          "h": 33
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 10.8,
+      "load": 14.3,
+      "transfer": 5168,
+      "nodes": 181,
+      "animations": 7
+    },
+    "1440": {
+      "url": "http://127.0.0.1:4322/experiments/immersive-experience/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 6,
+      "u44s": [
+        {
+          "text": "whoami",
+          "w": 52,
+          "h": 33
+        },
+        {
+          "text": "cat trayectoria.md",
+          "w": 117,
+          "h": 33
+        },
+        {
+          "text": "ls projects/",
+          "w": 85,
+          "h": 33
+        },
+        {
+          "text": "trayectoria.md",
+          "w": 95,
+          "h": 33
+        },
+        {
+          "text": "about.md",
+          "w": 63,
+          "h": 33
+        },
+        {
+          "text": "projects.md",
+          "w": 79,
+          "h": 33
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 8.3,
+      "load": 12.4,
+      "transfer": 5168,
+      "nodes": 181,
+      "animations": 7
+    },
+    "1920": {
+      "url": "http://127.0.0.1:4322/experiments/immersive-experience/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 6,
+      "u44s": [
+        {
+          "text": "whoami",
+          "w": 52,
+          "h": 33
+        },
+        {
+          "text": "cat trayectoria.md",
+          "w": 117,
+          "h": 33
+        },
+        {
+          "text": "ls projects/",
+          "w": 85,
+          "h": 33
+        },
+        {
+          "text": "trayectoria.md",
+          "w": 95,
+          "h": 33
+        },
+        {
+          "text": "about.md",
+          "w": 63,
+          "h": 33
+        },
+        {
+          "text": "projects.md",
+          "w": 79,
+          "h": 33
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 12.5,
+      "load": 13.6,
+      "transfer": 5168,
+      "nodes": 181,
+      "animations": 7
+    }
+  },
+  "desktopEnd": {
+    "url": "http://127.0.0.1:4322/experiments/immersive-experience/?theme=light",
+    "theme": "light",
+    "overflow": 0,
+    "u44": 0,
+    "u44s": [],
+    "u24": 0,
+    "cls": 0,
+    "lt": 0,
+    "dcl": 20.5,
+    "load": 23.2,
+    "transfer": 5168,
+    "nodes": 181,
+    "animations": 7
+  },
+  "interaction": {
+    "term": "$ ls projects/\nProyectos interactivos: pendientes de F02-C (",
+    "projectsVisible": true,
+    "trayVisible": false
+  },
+  "interaction2": {
+    "term": "$ cat trayectoria.md\n## Formación\nIngeniería de Sistemas\n\n##",
+    "trayVisible": true
+  },
+  "reducedMotion": {
+    "matches": true,
+    "stageH": 915,
+    "stickyPos": "static",
+    "monitorAnim": "none"
+  },
+  "noJs": {
+    "ready": "complete",
+    "h1": "Diego Alejandro Contreras.",
+    "termHasWhoami": true,
+    "trayVisible": true,
+    "aboutVisible": false
+  },
+  "videoFrames": 287
+}
