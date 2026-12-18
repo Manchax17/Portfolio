@@ -1,0 +1,81 @@
+---
+interface Props {
+	id: string;
+	number: string;
+	label: string;
+}
+const { id, number, label } = Astro.props;
+---
+
+<section {id} aria-labelledby={`${id}-title`}>
+	<svg class="foothills" aria-hidden="true" viewBox="0 0 460 190">
+		<path d="M0 72 35 60 70 32 91 28 117 9 146 41 188 68 209 66 239 85 265 87 296 111 352 121 414 145 460 149V190H0Z"/>
+		<path d="M0 91 70 56 117 9 91 57 33 101 86 74 109 58 138 81 116 49 117 9 147 61 189 80 202 92 241 103 286 131 348 144M0 130 57 116 116 94 196 105 213 119 250 130 287 151 399 166 460 180" stroke="var(--vf-bg)" fill="none"/>
+		<path d="M0 107 51 86 95 92 132 74 179 102 219 111 241 128 269 126 326 159 460 187H0Z"/>
+	</svg>
+	<div class="band">
+		<div class="rail"><a href={`#${id}`}><span>{number}</span> / {label}</a></div>
+		<slot />
+	</div>
+</section>
+
+<style>
+	section {
+		position: relative;
+		isolation: isolate;
+		background: var(--vf-bg);
+		border-bottom: 1px solid color-mix(in srgb, var(--vf-accent) 42%, var(--vf-bg));
+		scroll-margin-top: var(--portfolio-header, 5rem);
+		overflow-wrap: anywhere;
+	}
+	.foothills {
+		position: absolute;
+		inset: auto auto 0 0;
+		z-index: -1;
+		width: min(35%, 36rem);
+		fill: var(--vf-accent);
+		fill-opacity: .35;
+		opacity: .27;
+		mask-image: linear-gradient(100deg, black 15%, transparent 92%);
+	}
+	.band {
+		display: grid;
+		grid-template-columns: 11% minmax(0, 1fr);
+		margin: auto;
+		width: min(94%, 98rem);
+	}
+	.rail { position: relative; margin: 1.5rem .5rem 2rem 0; }
+	a {
+		display: inline-flex;
+		gap: .4em;
+		align-items: center;
+		font-size: clamp(.8rem, 1vw, 1rem);
+		font-weight: 700;
+		text-decoration: none;
+		color: var(--vf-text);
+		min-height: 44px;
+	}
+	.rail::before, .rail::after {
+		position: absolute;
+		content: '';
+		top: 3rem;
+		left: .5rem;
+		width: 1px;
+		bottom: 0;
+		background: linear-gradient(var(--vf-accent), transparent);
+	}
+	.rail::after {
+		width: .8rem;
+		height: .8rem;
+		border-radius: 50%;
+		margin-left: -.4rem;
+		background: var(--vf-accent);
+		box-shadow: 0 0 0 2px var(--vf-surface);
+	}
+	@media (max-width: 64rem) {
+		.band { grid-template-columns: minmax(0, 1fr); width: min(92%, 56rem); }
+		.rail { margin: .5rem 0 0; display: flex; align-items: center; }
+		.rail::before { display: none; }
+		.rail::after { position: static; order: -1; margin: 0 .6rem 0 0; }
+	}
+</style>
