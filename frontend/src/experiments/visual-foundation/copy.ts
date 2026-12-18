@@ -152,6 +152,7 @@ export const experimentCopy = {
 				title: 'La trayectoria continúa en los proyectos.',
 				text: 'El siguiente bloque (F02-C) prototipa el Project Book. Aquí solo se valida la salida de la secuencia inmersiva.',
 				cta: 'Ver el prototipo visual de F02-A',
+				ctaBooks: 'Explorar los libros (F02-C)',
 			},
 		},
 		footer: {
@@ -314,6 +315,7 @@ export const experimentCopy = {
 				title: 'The trajectory continues into the projects.',
 				text: 'The next block (F02-C) prototypes the Project Book. Here we only validate the exit of the immersive sequence.',
 				cta: 'See the F02-A visual prototype',
+				ctaBooks: 'Explore the books (F02-C)',
 			},
 		},
 		footer: {

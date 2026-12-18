@@ -1,0 +1,266 @@
+---
+import type { ExperimentLang } from '../visual-foundation/copy';
+import { getBooksCopy } from './books';
+import './books.css';
+
+interface Props {
+	lang: ExperimentLang;
+	immersivePath: string;
+}
+
+const { lang, immersivePath } = Astro.props;
+const bk = getBooksCopy(lang);
+const projects = [...bk.books.projects.spreads].sort((a, b) => a.order - b.order);
+const techs = [...bk.books.technologies.spreads].sort((a, b) => a.order - b.order);
+const pb = bk.books.projects;
+const tb = bk.books.technologies;
+const c = bk.controls;
+---
+
+<div class="bk-wrap vf-shell">
+	<header class="bk-intro">
+		<p class="vf-kicker">{bk.introKicker}</p>
+		<h1>{bk.introTitle}</h1>
+		<p class="bk-intro__text">{bk.introText}</p>
+		<p class="bk-intro__links">
+			<span class="vf-badge">{bk.badge}</span>
+			<a class="vf-text-link" href={immersivePath}>
+				{bk.backToImmersive} <span aria-hidden="true">→</span>
+			</a>
+		</p>
+	</header>
+
+	<!-- Project Book -->
+	<section class="bk" data-book="projects" aria-labelledby="bk-projects-title">
+		<header class="bk-head">
+			<p class="vf-kicker">{pb.kicker}</p>
+			<h2 id="bk-projects-title">{pb.title}</h2>
+			<p>{pb.intro}</p>
+		</header>
+
+		<div class="bk-frame" tabindex="0" data-bk-frame aria-label={`${pb.title} — ${c.keyboardHint}`}>
+			{projects.map((sp, i) => (
+				<div class="bk-spread" data-bk-spread id={`bk-projects-${i + 1}`} hidden={i !== 0}>
+					<article class="bk-page bk-page--left">
+						<p class="vf-kicker">{sp.kicker}</p>
+						<h3>{sp.title}</h3>
+						<p class="bk-summary">{sp.summary}</p>
+						<h4>{pb.problemLabel}</h4>
+						<p>{sp.problem}</p>
+						<h4>{pb.techLabel}</h4>
+						<ul class="bk-chips">
+							{sp.tech.map((t) => <li><span class="vf-chip">{t}</span></li>)}
+						</ul>
+						<p class="bk-note">{sp.techNote}</p>
+						<h4>{pb.linksLabel}</h4>
+						<ul class="bk-links">
+							{sp.links.map((l) => (
+								<li>
+									<a href={l.href} rel="noopener noreferrer" target="_blank">
+										{l.label} <span aria-hidden="true">↗</span>
+									</a>
+								</li>
+							))}
+						</ul>
+					</article>
+					<article class="bk-page bk-page--right" aria-label={sp.visualTitle}>
+						<div class="bk-visual" role="img" aria-label={sp.visualTitle}>
+							<span class="bk-visual__frame" aria-hidden="true">
+								<span class="bk-visual__bar"><i></i><i></i><i></i></span>
+								<span class="bk-visual__wire bk-visual__wire--a" />
+								<span class="bk-visual__wire bk-visual__wire--b" />
+								<span class="bk-visual__wire bk-visual__wire--c" />
+							</span>
+							<strong>{sp.visualTitle}</strong>
+							<span class="bk-visual__pending">{pb.visualPending}</span>
+						</div>
+						<p class="bk-note">{sp.visualCaption}</p>
+					</article>
+				</div>
+			))}
+			<div class="bk-leaf" aria-hidden="true">
+				<div class="bk-leaf__face bk-leaf__face--front"></div>
+				<div class="bk-leaf__face bk-leaf__face--back"></div>
+			</div>
+		</div>
+
+		<div class="bk-controls">
+			<button type="button" class="vf-button vf-button--secondary bk-nav" data-bk-prev disabled>
+				<span aria-hidden="true">←</span> {c.prev}
+			</button>
+			<nav class="bk-index" aria-label={`${c.indexLabel} — ${pb.title}`}>
+				{projects.map((sp, i) => (
+					<button type="button" class="bk-index__btn" data-bk-index={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{String(i + 1).padStart(2, '0')}
+					</button>
+				))}
+			</nav>
+			<button type="button" class="vf-button vf-button--primary bk-nav" data-bk-next>
+				{c.next} <span aria-hidden="true">→</span>
+			</button>
+		</div>
+		<p class="bk-position" data-bk-position>{c.positionLabel(1, projects.length)}</p>
+		<p class="bk-live vf-visually-hidden" data-bk-live aria-live="polite"></p>
+	</section>
+
+	<!-- Technology Book -->
+	<section class="bk" data-book="technologies" aria-labelledby="bk-tech-title">
+		<header class="bk-head">
+			<p class="vf-kicker">{tb.kicker}</p>
+			<h2 id="bk-tech-title">{tb.title}</h2>
+			<p>{tb.intro}</p>
+		</header>
+
+		<div class="bk-frame" tabindex="0" data-bk-frame aria-label={`${tb.title} — ${c.keyboardHint}`}>
+			{techs.map((cat, i) => (
+				<div class="bk-spread" data-bk-spread id={`bk-technologies-${i + 1}`} hidden={i !== 0}>
+					<article class="bk-page bk-page--left">
+						<p class="vf-kicker">{tb.categoryLabel} {String(i + 1).padStart(2, '0')}</p>
+						<h3>{cat.name}</h3>
+						<p class="bk-summary">{cat.description}</p>
+						<p class="bk-note">{cat.itemsNote}</p>
+					</article>
+					<article class="bk-page bk-page--right">
+						<h4>{pb.linksLabel}</h4>
+						<p>{cat.projectsNote}</p>
+						<p class="bk-note">
+							<a href="#bk-projects-1">{pb.title} <span aria-hidden="true">→</span></a>
+						</p>
+					</article>
+				</div>
+			))}
+			<div class="bk-leaf" aria-hidden="true">
+				<div class="bk-leaf__face bk-leaf__face--front"></div>
+				<div class="bk-leaf__face bk-leaf__face--back"></div>
+			</div>
+		</div>
+
+		<div class="bk-controls">
+			<button type="button" class="vf-button vf-button--secondary bk-nav" data-bk-prev disabled>
+				<span aria-hidden="true">←</span> {c.prev}
+			</button>
+			<nav class="bk-index" aria-label={`${c.indexLabel} — ${tb.title}`}>
+				{techs.map((cat, i) => (
+					<button type="button" class="bk-index__btn" data-bk-index={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+						{String(i + 1).padStart(2, '0')}
+					</button>
+				))}
+			</nav>
+			<button type="button" class="vf-button vf-button--primary bk-nav" data-bk-next>
+				{c.next} <span aria-hidden="true">→</span>
+			</button>
+		</div>
+		<p class="bk-position" data-bk-position>{c.positionLabel(1, techs.length)}</p>
+		<p class="bk-live vf-visually-hidden" data-bk-live aria-live="polite"></p>
+	</section>
+
+	<noscript>
+		<style>
+			.bk-spread { display: grid !important; }
+			.bk-controls, .bk-leaf { display: none !important; }
+		</style>
+	</noscript>
+</div>
+
+<script>
+	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+	function initBook(root) {
+		const frame = root.querySelector('[data-bk-frame]');
+		const spreads = [...root.querySelectorAll('[data-bk-spread]')];
+		const prevBtn = root.querySelector('[data-bk-prev]');
+		const nextBtn = root.querySelector('[data-bk-next]');
+		const indexBtns = [...root.querySelectorAll('[data-bk-index]')];
+		const position = root.querySelector('[data-bk-position]');
+		const live = root.querySelector('[data-bk-live]');
+		const leaf = root.querySelector('.bk-leaf');
+		const leafFront = root.querySelector('.bk-leaf__face--front');
+		const leafBack = root.querySelector('.bk-leaf__face--back');
+		const bookId = root.dataset.book || 'book';
+		let idx = 0;
+		let animating = false;
+
+		const startFromHash = () => {
+			const m = window.location.hash.match(new RegExp('^#bk-' + bookId + '-(\\d+)$'));
+			if (m) {
+				const n = parseInt(m[1], 10) - 1;
+				if (n >= 0 && n < spreads.length) idx = n;
+			}
+		};
+		startFromHash();
+
+		const titleOf = (i) => spreads[i]?.querySelector('h3')?.textContent?.trim() || '';
+
+		function render(pushHash = true) {
+			spreads.forEach((sp, i) => { sp.hidden = i !== idx; });
+			indexBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === idx)));
+			if (prevBtn) prevBtn.disabled = idx === 0;
+			if (nextBtn) nextBtn.disabled = idx === spreads.length - 1;
+			if (position) position.textContent = `${idx + 1} / ${spreads.length}`;
+			if (live) live.textContent = `${idx + 1}/${spreads.length} — ${titleOf(idx)}`;
+			if (pushHash) { try { window.history.replaceState(null, '', '#bk-' + bookId + '-' + (idx + 1)); } catch {} }
+		}
+
+		function goTo(target) {
+			const nextIdx = Math.max(0, Math.min(spreads.length - 1, target));
+			if (nextIdx === idx || animating) return;
+			const forward = nextIdx > idx;
+			const canFlip = !reduced.matches && window.innerWidth >= 769 && leaf && leafFront && leafBack;
+			if (!canFlip) {
+				idx = nextIdx;
+				render();
+				return;
+			}
+			animating = true;
+			const curRight = spreads[idx].querySelector('.bk-page--right');
+			const tgtLeft = spreads[nextIdx].querySelector('.bk-page--left');
+			if (curRight) leafFront.innerHTML = curRight.innerHTML;
+			if (tgtLeft) leafBack.innerHTML = tgtLeft.innerHTML;
+			leaf.classList.add('is-flipping');
+			leaf.classList.toggle('is-back', !forward);
+			if (!forward) {
+				leaf.style.transform = 'rotateY(180deg)';
+			}
+			requestAnimationFrame(() => {
+				leaf.style.transform = forward ? 'rotateY(-180deg)' : 'rotateY(0deg)';
+			});
+			window.setTimeout(() => {
+				idx = nextIdx;
+				render();
+			}, 260);
+			window.setTimeout(() => {
+				leaf.classList.remove('is-flipping', 'is-back');
+				leaf.style.transform = '';
+				if (leafFront) leafFront.innerHTML = '';
+				if (leafBack) leafBack.innerHTML = '';
+				animating = false;
+				render();
+			}, 560);
+		}
+
+		prevBtn?.addEventListener('click', () => goTo(idx - 1));
+		nextBtn?.addEventListener('click', () => goTo(idx + 1));
+		indexBtns.forEach((b, i) => b.addEventListener('click', () => goTo(i)));
+
+		frame?.addEventListener('keydown', (e) => {
+			if (e.key === 'ArrowRight') { e.preventDefault(); goTo(idx + 1); }
+			else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(idx - 1); }
+			else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+			else if (e.key === 'End') { e.preventDefault(); goTo(spreads.length - 1); }
+		});
+
+		let touchX = null;
+		frame?.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+		frame?.addEventListener('touchend', (e) => {
+			if (touchX === null) return;
+			const dx = e.changedTouches[0].clientX - touchX;
+			touchX = null;
+			if (dx < -40) goTo(idx + 1);
+			else if (dx > 40) goTo(idx - 1);
+		}, { passive: true });
+
+		render(false);
+	}
+
+	for (const root of document.querySelectorAll('.bk')) initBook(root);
+</script>

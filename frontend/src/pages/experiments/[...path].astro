@@ -6,6 +6,8 @@ import HeroSection from '../../experiments/visual-foundation/HeroSection.astro';
 import SectionPreviews from '../../experiments/visual-foundation/SectionPreviews.astro';
 import ComponentLab from '../../experiments/visual-foundation/ComponentLab.astro';
 import ImmersiveExperience from '../../experiments/immersive-experience/ImmersiveExperience.astro';
+import BookExperience from '../../experiments/interactive-books/BookExperience.astro';
+import { getBooksCopy } from '../../experiments/interactive-books/books';
 import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
 
 export function getStaticPaths() {
@@ -36,19 +38,28 @@ export function getStaticPaths() {
 			params: { path: 'immersive-experience/en' },
 			props: { lang: 'en' as const, view: 'immersive' as const },
 		},
+		{
+			params: { path: 'interactive-books' },
+			props: { lang: 'es' as const, view: 'books' as const },
+		},
+		{
+			params: { path: 'interactive-books/en' },
+			props: { lang: 'en' as const, view: 'books' as const },
+		},
 	];
 }
 
 interface Props {
 	lang: ExperimentLang;
-	view: 'hero' | 'lab' | 'immersive';
+	view: 'hero' | 'lab' | 'immersive' | 'books';
 }
 
 const { lang, view } = Astro.props;
 const t = getExperimentCopy(lang);
 const vfBase = `/experiments/visual-foundation${lang === 'en' ? '/en' : ''}`;
 const imBase = `/experiments/immersive-experience${lang === 'en' ? '/en' : ''}`;
-const mainPath = view === 'immersive' ? imBase : vfBase;
+const bkBase = `/experiments/interactive-books${lang === 'en' ? '/en' : ''}`;
+const mainPath = view === 'immersive' ? imBase : view === 'books' ? bkBase : vfBase;
 const labPath = `${vfBase}/components`;
 const esPath =
 	view === 'lab'
@@ -62,8 +73,8 @@ const enPath =
 		: view === 'immersive'
 			? '/experiments/immersive-experience/en'
 			: '/experiments/visual-foundation/en';
-const metaTitle = view === 'immersive' ? t.immersive.metaTitle : t.metaTitle;
-const metaDescription = view === 'immersive' ? t.immersive.metaDescription : t.metaDescription;
+const metaTitle = view === 'immersive' ? t.immersive.metaTitle : view === 'books' ? getBooksCopy(lang).metaTitle : t.metaTitle;
+const metaDescription = view === 'immersive' ? t.immersive.metaDescription : view === 'books' ? getBooksCopy(lang).metaDescription : t.metaDescription;
 ---
 
 <ExperimentLayout lang={lang} title={metaTitle} description={metaDescription}>
@@ -101,6 +112,10 @@ const metaDescription = view === 'immersive' ? t.immersive.metaDescription : t.m
 	) : view === 'immersive' ? (
 		<main id="main" class="vf-main">
 			<ImmersiveExperience lang={lang} basePath={mainPath} f02aPath={vfBase} />
+		</main>
+	) : view === 'books' ? (
+		<main id="main" class="vf-main">
+			<BookExperience lang={lang} immersivePath={imBase} />
 		</main>
 	) : (
 		<ComponentLab lang={lang} basePath={mainPath} />
