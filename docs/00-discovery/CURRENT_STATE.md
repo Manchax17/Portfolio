@@ -540,3 +540,16 @@ monitor inicial completo y navegación activa por sección. Evidencia separada
 en `evidence/f02b-r1/` (la de F02-B no se modificó). Informe:
 `F02B_R1_REFINEMENT_REPORT.md`. P-01/P-02 completas en alcance experimental;
 P-05 parcialmente completa. F02-C/D siguen sin autorizar.
+
+## Actualización F02-C + consolidación Git (2026-12-17)
+
+- **GitHub:** PR #5 (docs F00/F01/F02 → develop), #6 (F02-A → develop),
+  #7 (F02-B+R1, apilada sobre #6), #8 (F02-C, apilada sobre #7). Sin fusionar
+  ninguna; `mockups/` y binarios de evidencia fuera de Git (solo audit.json).
+- **F02-C ejecutada:** `/experiments/interactive-books[/en]` con Project Book
+  (4 spreads provisionales) y Technology Book (8 categorías), motor compartido
+  con flip CSS, teclado, swipe, índice, hash y fallback sin JS/reduced-motion.
+  Contenido provisional identificado; datos reales en F09.
+- **Medición:** overflow 0 y CLS 0 en 6 anchos; 0 long tasks; CSS +768 B gzip
+  vs F02-B-R1. LCP no medido en esta página (headless sin entradas LCP).
+- Pendiente: revisión independiente de las PR y revisión visual del propietario.

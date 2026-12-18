@@ -133,3 +133,11 @@ la base F02-A sin romperla. Informe:
 [F02B_IMMERSIVE_EXPERIENCE_REPORT.md](F02B_IMMERSIVE_EXPERIENCE_REPORT.md);
 evidencia en `evidence/f02b/` (capturas + `recorrido-f02b.mp4`).
 **F02-C/D no están autorizadas** y el Design System definitivo sigue en F03.
+
+## Actualización F02-C (2026-12-17)
+
+Project/Technology Book experimentales en `/experiments/interactive-books`
+(motor compartido P-04, contenido provisional etiquetado). Informe:
+[F02C_INTERACTIVE_BOOKS_REPORT.md](F02C_INTERACTIVE_BOOKS_REPORT.md);
+evidencia en `evidence/f02c/`. Consolidación Git: PR #5–#8 apiladas hacia
+`develop` (ver informe F02-C). **F02-D/F03/P-06 no autorizadas.**
