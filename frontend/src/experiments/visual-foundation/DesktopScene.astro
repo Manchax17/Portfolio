@@ -1,0 +1,70 @@
+---
+import type { ExperimentLang } from './copy';
+import { getExperimentCopy } from './copy';
+import MountainArt from './MountainArt.astro';
+
+interface Props {
+	lang: ExperimentLang;
+}
+
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<div class="vf-scene" role="img" aria-label={t.sceneLabel}>
+	<div class="vf-scene__window" aria-hidden="true">
+		<MountainArt id="window" class="vf-scene__window-art" />
+		<span class="vf-scene__window-line vf-scene__window-line--v"></span>
+		<span class="vf-scene__window-line vf-scene__window-line--h"></span>
+	</div>
+
+	<div class="vf-scene__monitor" aria-hidden="true">
+		<div class="vf-scene__screen">
+			<div class="vf-scene__screen-top">
+				<span class="vf-scene__dot"></span>
+				<span class="vf-scene__dot"></span>
+				<span class="vf-scene__dot"></span>
+				<span class="vf-scene__screen-title">manchax17@portfolio:~</span>
+			</div>
+			<pre class="vf-scene__terminal"><span class="vf-scene__prompt">manchax17@portfolio:~ $</span> whoami
+<span class="vf-scene__muted">→ Diego Alejandro Contreras</span>
+<span class="vf-scene__prompt">manchax17@portfolio:~ $</span> cat {lang === 'es' ? 'trayectoria.md' : 'background.md'}
+<span class="vf-scene__accent">## {lang === 'es' ? 'Formación' : 'Education'}</span>
+<span class="vf-scene__muted">{lang === 'es' ? 'Ingeniería de Sistemas' : 'Systems Engineering'}</span>
+<span class="vf-scene__accent">## {lang === 'es' ? 'Enfoque' : 'Focus'}</span>
+<span class="vf-scene__muted">{lang === 'es' ? 'Backend · Arquitectura · Sistemas' : 'Backend · Architecture · Systems'}</span>
+<span class="vf-scene__prompt">manchax17@portfolio:~ $</span> <span class="vf-caret">▌</span></pre>
+		</div>
+		<div class="vf-scene__monitor-neck"></div>
+		<div class="vf-scene__monitor-base"></div>
+	</div>
+
+	<div class="vf-scene__desk" aria-hidden="true"></div>
+	<div class="vf-scene__keyboard" aria-hidden="true">
+		<span></span><span></span><span></span><span></span><span></span>
+		<span></span><span></span><span></span><span></span><span></span>
+		<span></span><span></span><span></span><span></span><span></span>
+	</div>
+	<div class="vf-scene__mouse" aria-hidden="true"></div>
+
+	<div class="vf-scene__plant" aria-hidden="true">
+		<span class="vf-scene__leaf vf-scene__leaf--1"></span>
+		<span class="vf-scene__leaf vf-scene__leaf--2"></span>
+		<span class="vf-scene__leaf vf-scene__leaf--3"></span>
+		<span class="vf-scene__leaf vf-scene__leaf--4"></span>
+		<span class="vf-scene__pot"></span>
+	</div>
+
+	<div class="vf-scene__lamp" aria-hidden="true">
+		<span class="vf-scene__lamp-light"></span>
+		<span class="vf-scene__lamp-shade"></span>
+		<span class="vf-scene__lamp-stem"></span>
+		<span class="vf-scene__lamp-base"></span>
+	</div>
+
+	<div class="vf-scene__headphones" aria-hidden="true">
+		<span class="vf-scene__headphones-band"></span>
+		<span class="vf-scene__headphones-cup vf-scene__headphones-cup--left"></span>
+		<span class="vf-scene__headphones-cup vf-scene__headphones-cup--right"></span>
+	</div>
+</div>

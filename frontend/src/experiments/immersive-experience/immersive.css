@@ -1,0 +1,378 @@
+/* F02-B experimental immersive experience. Reuses --vf-* tokens from F02-A. */
+
+/* Engineering Ambient (P-05): static layered CSS gradients + grid. Tier C:
+   no continuous animation except one slow drift on roomy, motion-ok screens. */
+.im-ambient {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+}
+.im-ambient__glow {
+	position: absolute;
+	inset: -10%;
+	background:
+		radial-gradient(52% 38% at 18% 8%, var(--vf-accent-soft), transparent 70%),
+		radial-gradient(44% 34% at 85% 30%, var(--vf-surface-inset), transparent 72%),
+		linear-gradient(180deg, var(--vf-bg-soft), var(--vf-bg));
+}
+.im-ambient__grid {
+	position: absolute;
+	inset: 0;
+	opacity: 0.5;
+	background-image:
+		linear-gradient(var(--vf-border) 1px, transparent 1px),
+		linear-gradient(90deg, var(--vf-border) 1px, transparent 1px);
+	background-size: 72px 72px;
+	mask-image: linear-gradient(180deg, black, transparent 55%);
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 769px) {
+	.im-ambient__glow {
+		animation: im-drift 26s ease-in-out infinite alternate;
+	}
+}
+@keyframes im-drift {
+	from { transform: translate3d(0, 0, 0) scale(1); }
+	to { transform: translate3d(1.5%, 2%, 0) scale(1.04); }
+}
+@media (max-width: 768px) {
+	.im-ambient__grid { display: none; } /* Tier C on mobile: simplified. */
+}
+
+/* Base layout = final readable state (no scroll-timeline support / no-JS /
+   reduced motion): sequence becomes a normal vertical story. */
+.im-stage { position: relative; }
+.im-sticky { position: relative; padding: 40px 0 56px; }
+.im-hero { text-align: left; max-width: 820px; }
+.im-hero__title {
+	margin: 0 0 6px;
+	font-size: clamp(1.7rem, 4vw, 3rem);
+	font-weight: 800;
+	letter-spacing: -0.045em;
+	line-height: 0.98;
+}
+.im-hero__alias { margin: 0 0 10px; color: var(--vf-text-secondary); }
+.im-scroll-hint { margin: 0 0 6px; color: var(--vf-text-muted); font-size: 0.88rem; }
+.im-scroll-hint__arrow { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+	.im-scroll-hint__arrow { animation: im-bounce 1.8s ease-in-out infinite; }
+}
+@keyframes im-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+.im-skip-tray { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 10px; }
+
+.im-monitor-zone { position: relative; width: min(820px, calc(100% - 36px)); margin: 8px auto 0; }
+.im-badge { position: absolute; top: -14px; right: 6px; z-index: 3; }
+.im-monitor { position: relative; transform-origin: 50% 60%; }
+.im-screen {
+	position: relative;
+	aspect-ratio: 16 / 10;
+	overflow: hidden;
+	border: 10px solid #1d1622;
+	border-radius: 18px;
+	background: var(--vf-surface-inset);
+	box-shadow: var(--vf-shadow, 0 24px 60px rgba(43, 20, 38, 0.22));
+}
+.im-stand {
+	width: 64px;
+	height: 30px;
+	margin: 0 auto;
+	background: #1d1622;
+}
+.im-desk-surface {
+	width: 46%;
+	height: 12px;
+	margin: 0 auto;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgba(43, 20, 38, 0.28), transparent);
+}
+.im-wallpaper {
+	position: absolute;
+	inset: auto 0 0;
+	height: 100%;
+	opacity: 0.85;
+	pointer-events: none;
+}
+.im-wallpaper svg { width: 100%; height: 100%; display: block; }
+
+/* Desktop chrome */
+.im-desk { position: relative; display: flex; flex-direction: column; height: 100%; }
+.im-topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 6px 12px;
+	background: color-mix(in srgb, var(--vf-surface) 82%, transparent);
+	border-bottom: 1px solid var(--vf-border-strong);
+	font-size: 0.68rem;
+	letter-spacing: 0.04em;
+}
+.im-ws { display: inline-flex; gap: 6px; }
+.im-ws i {
+	min-width: 20px; height: 20px; padding: 0 5px;
+	display: grid; place-items: center;
+	border-radius: 6px;
+	border: 1px solid var(--vf-border-strong);
+	background: transparent;
+	font-style: normal; font-size: 0.62rem; font-weight: 700;
+	color: var(--vf-text-secondary);
+}
+.im-ws i.is-on { background: var(--vf-accent); }
+.im-topbar__title { color: var(--vf-text-secondary); font-family: ui-monospace, Consolas, monospace; }
+.im-tray { display: inline-flex; gap: 6px; }
+.im-tray i { width: 14px; height: 4px; border-radius: 2px; background: var(--vf-text-muted); }
+
+.im-windows {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: 1.12fr 0.88fr;
+	gap: 8px;
+	padding: 8px;
+}
+.im-window {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+	border: 1px solid var(--vf-border-strong);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vf-surface) 88%, transparent);
+	box-shadow: 0 10px 28px rgba(43, 20, 38, 0.14);
+}
+.im-window.is-active {
+	border-color: var(--vf-accent);
+	box-shadow: 0 0 0 1px var(--vf-accent), 0 12px 30px rgba(43, 20, 38, 0.16);
+}
+.im-window--terminal.is-active { border-color: #f08ab8; box-shadow: 0 0 0 1px #f08ab8, 0 12px 30px rgba(0, 0, 0, 0.35); }
+
+.im-window__bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 7px 12px;
+	border-bottom: 1px solid var(--vf-border);
+	font-size: 0.72rem;
+}
+.im-window__bar h2 {
+	margin: 0;
+	font-size: 0.78rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+.im-dots { display: inline-flex; gap: 6px; }
+.im-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--vf-border-strong); }
+.im-dots i:first-child { background: var(--vf-accent); }
+
+/* Terminal: always-dark narrative surface (identity), AA text on #17111d. */
+.im-window--terminal { background: #17111d; color: #f2dce9; border-color: #3a2a3d; }
+.im-window--terminal .im-window__bar { border-bottom-color: #3a2a3d; }
+.im-terminal {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 12px 14px;
+	overflow: auto;
+	white-space: pre-wrap;
+	font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+	font-size: clamp(0.72rem, 1.35vw, 0.9rem);
+	line-height: 1.55;
+}
+.im-tcmd { color: #f6a6ca; font-weight: 700; }
+
+.im-term-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 8px 10px;
+	border-top: 1px solid #3a2a3d;
+}
+.im-cmd {
+	min-height: 44px;
+	padding: 8px 12px;
+	border: 1px solid #5b4360;
+	border-radius: 8px;
+	background: transparent;
+	color: #f6a6ca;
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 0.74rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+.im-cmd:hover { background: #2b1f33; }
+.im-cmd[aria-pressed='true'] { background: #f08ab8; border-color: #f08ab8; color: #2a1b2a; }
+
+/* Editor + compact file explorer */
+.im-editor-main { flex: 1; min-height: 0; display: flex; }
+.im-explorer {
+	width: 34%;
+	min-width: 132px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px 8px;
+	border-right: 1px solid var(--vf-border);
+	background: var(--vf-surface-inset);
+}
+.im-exfile {
+	min-height: 44px;
+	padding: 8px 10px;
+	text-align: left;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--vf-text-secondary);
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 0.7rem;
+	font-weight: 700;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.im-exfile:hover { background: var(--vf-surface); color: var(--vf-text); }
+.im-exfile[aria-pressed='true'] {
+	background: var(--vf-surface);
+	color: var(--vf-accent-ink);
+	border-color: var(--vf-border-strong);
+}
+.im-editor-pages { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.im-editor-body {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 6px 16px 14px;
+}
+.im-editor-body h3 { margin: 6px 0 8px; font-size: clamp(1rem, 2vw, 1.3rem); letter-spacing: -0.02em; }
+.im-editor-body p { margin: 0 0 8px; font-size: clamp(0.78rem, 1.4vw, 0.92rem); line-height: 1.55; color: var(--vf-text-secondary); }
+
+/* Exit (State D) */
+.im-exit { padding: 72px 0 96px; max-width: 820px; }
+.im-exit h2 { margin: 0 0 10px; font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: -0.03em; line-height: 1.08; }
+.im-exit p { color: var(--vf-text-secondary); max-width: 62ch; }
+
+/* P-01: CSS scroll-driven sequence (Alternative A). Only where supported;
+   otherwise the base layout above remains fully readable. */
+@supports (animation-timeline: view()) {
+	.im-stage {
+		height: 340vh;
+		view-timeline-name: --imstage;
+		view-timeline-axis: block;
+	}
+	.im-sticky {
+		position: sticky;
+		top: 0;
+		height: 100svh;
+		padding: 84px 0 24px;
+		overflow: clip;
+		display: flex;
+		flex-direction: column;
+	}
+	.im-hero {
+		animation-name: im-hero-fade;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-duration: auto;
+		animation-timeline: --imstage;
+		animation-range-start: cover 0%;
+		animation-range-end: cover 42%;
+	}
+	.im-monitor-zone {
+		flex: 1;
+		display: grid;
+		place-items: center;
+		min-height: 0;
+		width: min(820px, calc(100% - 36px));
+	}
+	.im-monitor {
+		width: 100%;
+		animation-name: im-approach;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-duration: auto;
+		animation-timeline: --imstage;
+		animation-range-start: cover 0%;
+		animation-range-end: cover 100%;
+	}
+	.im-stand, .im-desk-surface {
+		animation-name: im-stand-fade;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-duration: auto;
+		animation-timeline: --imstage;
+		animation-range-start: cover 52%;
+		animation-range-end: cover 74%;
+	}
+	.im-scroll-hint {
+		animation-name: im-hint-fade;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-duration: auto;
+		animation-timeline: --imstage;
+		animation-range-start: cover 0%;
+		animation-range-end: cover 12%;
+	}
+}
+@keyframes im-approach {
+	0% { transform: translateY(10vh) scale(0.64); }
+	45% { transform: translateY(2vh) scale(0.9); }
+	78% { transform: translateY(0) scale(1.03); }
+	100% { transform: translateY(0) scale(1.03); }
+}
+@keyframes im-hero-fade {
+	0% { opacity: 1; transform: translateY(0); visibility: visible; }
+	98% { opacity: 0; visibility: visible; }
+	100% { opacity: 0; transform: translateY(-3vh); visibility: hidden; }
+}
+@keyframes im-stand-fade {
+	from { opacity: 1; }
+	to { opacity: 0; }
+}
+@keyframes im-hint-fade {
+	from { opacity: 1; }
+	to { opacity: 0; }
+}
+
+/* Reduced motion: no sticky trap, no transform animation; linear story. */
+@media (prefers-reduced-motion: reduce) {
+	.im-stage { height: auto; }
+	.im-sticky { position: static; height: auto; overflow: visible; }
+	.im-monitor, .im-hero, .im-stand, .im-desk-surface, .im-scroll-hint { animation: none; }
+	.im-scroll-hint__arrow { animation: none; }
+	.im-ambient__glow { animation: none; }
+}
+
+/* Mobile: shorter approach; windows stack; terminal first (narrative access). */
+@media (max-width: 768px) {
+	.im-exit { padding: 48px 0 64px; }
+	.im-screen { aspect-ratio: auto; min-height: 0; border-width: 7px; border-radius: 14px; }
+	.im-windows { grid-template-columns: minmax(0, 1fr); }
+	.im-window--terminal { order: 2; }
+	.im-window--editor { order: 1; }
+	.im-terminal { max-height: 220px; }
+	.im-editor-body { overflow: visible; }
+	.im-editor-main { flex-direction: column; }
+	.im-explorer {
+		flex-direction: row;
+		width: auto;
+		min-width: 0;
+		border-right: 0;
+		border-bottom: 1px solid var(--vf-border);
+		overflow-x: auto;
+	}
+	.im-exfile { white-space: nowrap; }
+	.im-monitor-zone { width: calc(100% - 32px); }
+}
+@supports (animation-timeline: view()) {
+	@media (max-width: 768px) {
+		.im-stage { height: 260vh; }
+		.im-sticky { padding-top: 76px; }
+		.im-monitor-zone { place-items: start center; }
+		.im-monitor { animation-name: im-approach-mobile; }
+	}
+}
+@keyframes im-approach-mobile {
+	0% { transform: translateY(6vh) scale(0.86); }
+	60% { transform: translateY(0) scale(0.99); }
+	100% { transform: translateY(0) scale(0.99); }
+}

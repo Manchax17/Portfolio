@@ -1,0 +1,110 @@
+---
+import ExperimentLayout from '../../layouts/ExperimentLayout.astro';
+import ExperimentHeader from '../../experiments/visual-foundation/ExperimentHeader.astro';
+import ExperimentFooter from '../../experiments/visual-foundation/ExperimentFooter.astro';
+import HeroSection from '../../experiments/visual-foundation/HeroSection.astro';
+import SectionPreviews from '../../experiments/visual-foundation/SectionPreviews.astro';
+import ComponentLab from '../../experiments/visual-foundation/ComponentLab.astro';
+import ImmersiveExperience from '../../experiments/immersive-experience/ImmersiveExperience.astro';
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+
+export function getStaticPaths() {
+	if (import.meta.env.PUBLIC_ENABLE_EXPERIMENTS !== 'true') return [];
+
+	return [
+		{
+			params: { path: 'visual-foundation' },
+			props: { lang: 'es' as const, view: 'hero' as const },
+		},
+		{
+			params: { path: 'visual-foundation/en' },
+			props: { lang: 'en' as const, view: 'hero' as const },
+		},
+		{
+			params: { path: 'visual-foundation/components' },
+			props: { lang: 'es' as const, view: 'lab' as const },
+		},
+		{
+			params: { path: 'visual-foundation/en/components' },
+			props: { lang: 'en' as const, view: 'lab' as const },
+		},
+		{
+			params: { path: 'immersive-experience' },
+			props: { lang: 'es' as const, view: 'immersive' as const },
+		},
+		{
+			params: { path: 'immersive-experience/en' },
+			props: { lang: 'en' as const, view: 'immersive' as const },
+		},
+	];
+}
+
+interface Props {
+	lang: ExperimentLang;
+	view: 'hero' | 'lab' | 'immersive';
+}
+
+const { lang, view } = Astro.props;
+const t = getExperimentCopy(lang);
+const vfBase = `/experiments/visual-foundation${lang === 'en' ? '/en' : ''}`;
+const imBase = `/experiments/immersive-experience${lang === 'en' ? '/en' : ''}`;
+const mainPath = view === 'immersive' ? imBase : vfBase;
+const labPath = `${vfBase}/components`;
+const esPath =
+	view === 'lab'
+		? '/experiments/visual-foundation/components'
+		: view === 'immersive'
+			? '/experiments/immersive-experience'
+			: '/experiments/visual-foundation';
+const enPath =
+	view === 'lab'
+		? '/experiments/visual-foundation/en/components'
+		: view === 'immersive'
+			? '/experiments/immersive-experience/en'
+			: '/experiments/visual-foundation/en';
+const metaTitle = view === 'immersive' ? t.immersive.metaTitle : t.metaTitle;
+const metaDescription = view === 'immersive' ? t.immersive.metaDescription : t.metaDescription;
+---
+
+<ExperimentLayout lang={lang} title={metaTitle} description={metaDescription}>
+	<a class="vf-skip-link" href="#main">{t.skip}</a>
+	<noscript><p class="vf-noscript">{t.noscript}</p></noscript>
+
+	<ExperimentHeader
+		lang={lang}
+		basePath={mainPath}
+		esPath={esPath}
+		enPath={enPath}
+		isLab={view === 'lab'}
+	/>
+
+	{view === 'hero' ? (
+		<>
+			<nav class="vf-rail" aria-label={t.railLabel}>
+				<ol>
+					{['inicio', 'sobre-mi', 'proyectos', 'tecnologias', 'comunidad'].map((anchor, index) => (
+						<li>
+							<a href={`#${anchor}`}>
+								<span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+								{t.rail[index]}
+							</a>
+						</li>
+					))}
+				</ol>
+			</nav>
+
+			<main id="main" class="vf-main">
+				<HeroSection lang={lang} basePath={mainPath} labPath={labPath} />
+				<SectionPreviews lang={lang} />
+			</main>
+		</>
+	) : view === 'immersive' ? (
+		<main id="main" class="vf-main">
+			<ImmersiveExperience lang={lang} basePath={mainPath} f02aPath={vfBase} />
+		</main>
+	) : (
+		<ComponentLab lang={lang} basePath={mainPath} />
+	)}
+
+	<ExperimentFooter lang={lang} basePath={mainPath} labPath={labPath} />
+</ExperimentLayout>
