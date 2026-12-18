@@ -1,0 +1,518 @@
+{
+  "widths": {
+    "360": {
+      "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+      "theme": "light",
+      "pref": "light",
+      "lang": "es",
+      "title": "F02-A · Fundamentos visuales · Manchax17",
+      "robots": "noindex, nofollow, noarchive",
+      "overflow": 0,
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "u44": 2,
+      "u44s": [
+        {
+          "text": "ES",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "EN",
+          "w": 28,
+          "h": 44
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 34.8,
+      "load": 40.7,
+      "transfer": 4812,
+      "nodes": 240,
+      "vars": {
+        "--vf-bg": "#fdf4f7",
+        "--vf-text": "#2e2433",
+        "--vf-text-secondary": "#63506a",
+        "--vf-text-muted": "#78647d",
+        "--vf-accent": "#b8326b",
+        "--vf-accent-ink": "#8f1f50",
+        "--vf-on-accent": "#fff",
+        "--vf-accent-strong": "",
+        "--vf-accent-strong-hover": "",
+        "--vf-surface": "#fff8fb",
+        "--vf-surface-inset": "#f5e2eb",
+        "--vf-code": "#8f2a5b",
+        "--vf-footer-bg": "#2b1d2a",
+        "--vf-footer-text": "#f9edf4",
+        "--vf-footer-muted": "#d4b8c8",
+        "--vf-border-strong": "#b993a7"
+      }
+    },
+    "390": {
+      "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+      "theme": "light",
+      "pref": "light",
+      "lang": "es",
+      "title": "F02-A · Fundamentos visuales · Manchax17",
+      "robots": "noindex, nofollow, noarchive",
+      "overflow": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "u44": 2,
+      "u44s": [
+        {
+          "text": "ES",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "EN",
+          "w": 28,
+          "h": 44
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 19.8,
+      "load": 26.2,
+      "transfer": 4812,
+      "nodes": 240,
+      "vars": {
+        "--vf-bg": "#fdf4f7",
+        "--vf-text": "#2e2433",
+        "--vf-text-secondary": "#63506a",
+        "--vf-text-muted": "#78647d",
+        "--vf-accent": "#b8326b",
+        "--vf-accent-ink": "#8f1f50",
+        "--vf-on-accent": "#fff",
+        "--vf-accent-strong": "",
+        "--vf-accent-strong-hover": "",
+        "--vf-surface": "#fff8fb",
+        "--vf-surface-inset": "#f5e2eb",
+        "--vf-code": "#8f2a5b",
+        "--vf-footer-bg": "#2b1d2a",
+        "--vf-footer-text": "#f9edf4",
+        "--vf-footer-muted": "#d4b8c8",
+        "--vf-border-strong": "#b993a7"
+      }
+    },
+    "768": {
+      "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+      "theme": "light",
+      "pref": "light",
+      "lang": "es",
+      "title": "F02-A · Fundamentos visuales · Manchax17",
+      "robots": "noindex, nofollow, noarchive",
+      "overflow": 0,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "u44": 0,
+      "u44s": [],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 10.4,
+      "load": 14.5,
+      "transfer": 4812,
+      "nodes": 240,
+      "vars": {
+        "--vf-bg": "#fdf4f7",
+        "--vf-text": "#2e2433",
+        "--vf-text-secondary": "#63506a",
+        "--vf-text-muted": "#78647d",
+        "--vf-accent": "#b8326b",
+        "--vf-accent-ink": "#8f1f50",
+        "--vf-on-accent": "#fff",
+        "--vf-accent-strong": "",
+        "--vf-accent-strong-hover": "",
+        "--vf-surface": "#fff8fb",
+        "--vf-surface-inset": "#f5e2eb",
+        "--vf-code": "#8f2a5b",
+        "--vf-footer-bg": "#2b1d2a",
+        "--vf-footer-text": "#f9edf4",
+        "--vf-footer-muted": "#d4b8c8",
+        "--vf-border-strong": "#b993a7"
+      }
+    },
+    "1024": {
+      "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+      "theme": "light",
+      "pref": "light",
+      "lang": "es",
+      "title": "F02-A · Fundamentos visuales · Manchax17",
+      "robots": "noindex, nofollow, noarchive",
+      "overflow": 0,
+      "scrollWidth": 1024,
+      "innerWidth": 1024,
+      "u44": 0,
+      "u44s": [],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 15.2,
+      "load": 19.1,
+      "transfer": 4812,
+      "nodes": 240,
+      "vars": {
+        "--vf-bg": "#fdf4f7",
+        "--vf-text": "#2e2433",
+        "--vf-text-secondary": "#63506a",
+        "--vf-text-muted": "#78647d",
+        "--vf-accent": "#b8326b",
+        "--vf-accent-ink": "#8f1f50",
+        "--vf-on-accent": "#fff",
+        "--vf-accent-strong": "",
+        "--vf-accent-strong-hover": "",
+        "--vf-surface": "#fff8fb",
+        "--vf-surface-inset": "#f5e2eb",
+        "--vf-code": "#8f2a5b",
+        "--vf-footer-bg": "#2b1d2a",
+        "--vf-footer-text": "#f9edf4",
+        "--vf-footer-muted": "#d4b8c8",
+        "--vf-border-strong": "#b993a7"
+      }
+    },
+    "1440": {
+      "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+      "theme": "light",
+      "pref": "light",
+      "lang": "es",
+      "title": "F02-A · Fundamentos visuales · Manchax17",
+      "robots": "noindex, nofollow, noarchive",
+      "overflow": 0,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "u44": 0,
+      "u44s": [],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 25.3,
+      "load": 32.3,
+      "transfer": 4812,
+      "nodes": 240,
+      "vars": {
+        "--vf-bg": "#fdf4f7",
+        "--vf-text": "#2e2433",
+        "--vf-text-secondary": "#63506a",
+        "--vf-text-muted": "#78647d",
+        "--vf-accent": "#b8326b",
+        "--vf-accent-ink": "#8f1f50",
+        "--vf-on-accent": "#fff",
+        "--vf-accent-strong": "",
+        "--vf-accent-strong-hover": "",
+        "--vf-surface": "#fff8fb",
+        "--vf-surface-inset": "#f5e2eb",
+        "--vf-code": "#8f2a5b",
+        "--vf-footer-bg": "#2b1d2a",
+        "--vf-footer-text": "#f9edf4",
+        "--vf-footer-muted": "#d4b8c8",
+        "--vf-border-strong": "#b993a7"
+      }
+    },
+    "1920": {
+      "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+      "theme": "light",
+      "pref": "light",
+      "lang": "es",
+      "title": "F02-A · Fundamentos visuales · Manchax17",
+      "robots": "noindex, nofollow, noarchive",
+      "overflow": 0,
+      "scrollWidth": 1920,
+      "innerWidth": 1920,
+      "u44": 0,
+      "u44s": [],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 14.6,
+      "load": 18.3,
+      "transfer": 4812,
+      "nodes": 240,
+      "vars": {
+        "--vf-bg": "#fdf4f7",
+        "--vf-text": "#2e2433",
+        "--vf-text-secondary": "#63506a",
+        "--vf-text-muted": "#78647d",
+        "--vf-accent": "#b8326b",
+        "--vf-accent-ink": "#8f1f50",
+        "--vf-on-accent": "#fff",
+        "--vf-accent-strong": "",
+        "--vf-accent-strong-hover": "",
+        "--vf-surface": "#fff8fb",
+        "--vf-surface-inset": "#f5e2eb",
+        "--vf-code": "#8f2a5b",
+        "--vf-footer-bg": "#2b1d2a",
+        "--vf-footer-text": "#f9edf4",
+        "--vf-footer-muted": "#d4b8c8",
+        "--vf-border-strong": "#b993a7"
+      }
+    }
+  },
+  "lcp": {
+    "start": 44,
+    "size": 103050,
+    "tag": "SPAN",
+    "text": "Diego Alejandro"
+  },
+  "desktopLight": {
+    "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+    "theme": "light",
+    "pref": "light",
+    "lang": "es",
+    "title": "F02-A · Fundamentos visuales · Manchax17",
+    "robots": "noindex, nofollow, noarchive",
+    "overflow": 0,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "u44": 0,
+    "u44s": [],
+    "u24": 0,
+    "cls": 0,
+    "lt": 0,
+    "dcl": 24.8,
+    "load": 30.4,
+    "transfer": 4812,
+    "nodes": 240,
+    "vars": {
+      "--vf-bg": "#fdf4f7",
+      "--vf-text": "#2e2433",
+      "--vf-text-secondary": "#63506a",
+      "--vf-text-muted": "#78647d",
+      "--vf-accent": "#b8326b",
+      "--vf-accent-ink": "#8f1f50",
+      "--vf-on-accent": "#fff",
+      "--vf-accent-strong": "",
+      "--vf-accent-strong-hover": "",
+      "--vf-surface": "#fff8fb",
+      "--vf-surface-inset": "#f5e2eb",
+      "--vf-code": "#8f2a5b",
+      "--vf-footer-bg": "#2b1d2a",
+      "--vf-footer-text": "#f9edf4",
+      "--vf-footer-muted": "#d4b8c8",
+      "--vf-border-strong": "#b993a7"
+    }
+  },
+  "desktopDark": {
+    "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=dark",
+    "theme": "dark",
+    "pref": "dark",
+    "lang": "es",
+    "title": "F02-A · Fundamentos visuales · Manchax17",
+    "robots": "noindex, nofollow, noarchive",
+    "overflow": 0,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "u44": 0,
+    "u44s": [],
+    "u24": 0,
+    "cls": 0,
+    "lt": 0,
+    "dcl": 12.2,
+    "load": 15.8,
+    "transfer": 4812,
+    "nodes": 240,
+    "vars": {
+      "--vf-bg": "#19131e",
+      "--vf-text": "#f7edf3",
+      "--vf-text-secondary": "#c9b4c4",
+      "--vf-text-muted": "#a98ea3",
+      "--vf-accent": "#f08ab8",
+      "--vf-accent-ink": "#f6a6ca",
+      "--vf-on-accent": "#2a1b2a",
+      "--vf-accent-strong": "",
+      "--vf-accent-strong-hover": "",
+      "--vf-surface": "#271d2d",
+      "--vf-surface-inset": "#1f1624",
+      "--vf-code": "#f3a9c8",
+      "--vf-footer-bg": "#120d16",
+      "--vf-footer-text": "#f7edf3",
+      "--vf-footer-muted": "#c9b4c4",
+      "--vf-border-strong": "#8d6f88"
+    }
+  },
+  "keyboard": [
+    {
+      "tag": "A",
+      "text": "Saltar al contenido",
+      "outline": "solid 2px rgb(143, 31, 80)",
+      "offset": "3px"
+    },
+    {
+      "tag": "A",
+      "text": "Manchax17 · Inicio",
+      "outline": "solid 2px rgb(143, 31, 80)",
+      "offset": "3px"
+    },
+    {
+      "tag": "A",
+      "text": "Inicio",
+      "outline": "solid 2px rgb(143, 31, 80)",
+      "offset": "3px"
+    },
+    {
+      "tag": "A",
+      "text": "Sobre mí",
+      "outline": "solid 2px rgb(143, 31, 80)",
+      "offset": "3px"
+    },
+    {
+      "tag": "A",
+      "text": "Proyectos",
+      "outline": "solid 2px rgb(143, 31, 80)",
+      "offset": "3px"
+    },
+    {
+      "tag": "A",
+      "text": "Tecnologías",
+      "outline": "solid 2px rgb(143, 31, 80)",
+      "offset": "3px"
+    },
+    {
+      "tag": "A",
+      "text": "Comunidad",
+      "outline": "solid 2px rgb(143, 31, 80)",
+      "offset": "3px"
+    }
+  ],
+  "focusDemo": {
+    "tag": "BUTTON",
+    "text": "Botón para probar el foco",
+    "outline": "solid 2px rgb(143, 31, 80)",
+    "offset": "3px"
+  },
+  "zoom200": {
+    "url": "http://127.0.0.1:4321/experiments/visual-foundation/?theme=light",
+    "theme": "light",
+    "pref": "light",
+    "lang": "es",
+    "title": "F02-A · Fundamentos visuales · Manchax17",
+    "robots": "noindex, nofollow, noarchive",
+    "overflow": 0,
+    "scrollWidth": 720,
+    "innerWidth": 720,
+    "u44": 0,
+    "u44s": [],
+    "u24": 0,
+    "cls": 0,
+    "lt": 0,
+    "dcl": 23.7,
+    "load": 37,
+    "transfer": 4812,
+    "nodes": 240,
+    "vars": {
+      "--vf-bg": "#fdf4f7",
+      "--vf-text": "#2e2433",
+      "--vf-text-secondary": "#63506a",
+      "--vf-text-muted": "#78647d",
+      "--vf-accent": "#b8326b",
+      "--vf-accent-ink": "#8f1f50",
+      "--vf-on-accent": "#fff",
+      "--vf-accent-strong": "",
+      "--vf-accent-strong-hover": "",
+      "--vf-surface": "#fff8fb",
+      "--vf-surface-inset": "#f5e2eb",
+      "--vf-code": "#8f2a5b",
+      "--vf-footer-bg": "#2b1d2a",
+      "--vf-footer-text": "#f9edf4",
+      "--vf-footer-muted": "#d4b8c8",
+      "--vf-border-strong": "#b993a7"
+    }
+  },
+  "noJs": {
+    "ready": "complete",
+    "h1": "Diego Alejandro Contreras.",
+    "navLinks": 5,
+    "theme": null,
+    "select": "system",
+    "footer": true
+  },
+  "noJsSystemDark": {
+    "theme": null,
+    "bgVar": "#19131e",
+    "textVar": "#f7edf3",
+    "bodyBg": "rgb(25, 19, 30)"
+  },
+  "systemDark": {
+    "theme": "dark",
+    "pref": "system",
+    "select": "system"
+  },
+  "systemLight": {
+    "theme": "light",
+    "pref": "system"
+  },
+  "persistence": {
+    "theme": "dark",
+    "pref": "dark",
+    "stored": "dark",
+    "select": "dark"
+  },
+  "reducedMotion": {
+    "matches": true,
+    "scrollBehavior": "auto",
+    "btnTransition": "1e-05s"
+  },
+  "fouc": {
+    "frames": [
+      {
+        "theme": "dark",
+        "pref": "dark",
+        "t": 25
+      }
+    ],
+    "paints": [
+      {
+        "name": "first-paint",
+        "t": 96
+      },
+      {
+        "name": "first-contentful-paint",
+        "t": 96
+      }
+    ]
+  },
+  "throttled": [
+    {
+      "run": 1,
+      "lcp": {
+        "start": 440,
+        "text": "Diego Alejandro"
+      },
+      "cls": 0,
+      "lt": 0,
+      "load": 405.9,
+      "dcl": 404.3,
+      "transfer": 4812,
+      "overflow": 0
+    },
+    {
+      "run": 2,
+      "lcp": {
+        "start": 428,
+        "text": "Diego Alejandro"
+      },
+      "cls": 0,
+      "lt": 0,
+      "load": 391.6,
+      "dcl": 390.7,
+      "transfer": 4812,
+      "overflow": 0
+    },
+    {
+      "run": 3,
+      "lcp": {
+        "start": 432,
+        "text": "Diego Alejandro"
+      },
+      "cls": 0,
+      "lt": 0,
+      "load": 396.6,
+      "dcl": 395.6,
+      "transfer": 4812,
+      "overflow": 0
+    }
+  ]
+}

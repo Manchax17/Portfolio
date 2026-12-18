@@ -1,0 +1,240 @@
+{
+  "lcp": {
+    "start": 544,
+    "size": 60198,
+    "tag": "H1",
+    "text": "Dos libros, un mismo motor."
+  },
+  "widths": {
+    "360": {
+      "url": "http://127.0.0.1:4323/experiments/interactive-books/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 4,
+      "u44s": [
+        {
+          "text": "ES",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "EN",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "GitHub (perfil confirmado) ↗",
+          "w": 223,
+          "h": 28
+        },
+        {
+          "text": "Proyectos →",
+          "w": 76,
+          "h": 24
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 39.9,
+      "load": 40.5,
+      "transfer": 5719,
+      "nodes": 350
+    },
+    "390": {
+      "url": "http://127.0.0.1:4323/experiments/interactive-books/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 5,
+      "u44s": [
+        {
+          "text": "ES",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "EN",
+          "w": 28,
+          "h": 44
+        },
+        {
+          "text": "Volver a la experiencia inme",
+          "w": 341,
+          "h": 26
+        },
+        {
+          "text": "GitHub (perfil confirmado) ↗",
+          "w": 223,
+          "h": 28
+        },
+        {
+          "text": "Proyectos →",
+          "w": 76,
+          "h": 24
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 23.9,
+      "load": 28.8,
+      "transfer": 5719,
+      "nodes": 350
+    },
+    "768": {
+      "url": "http://127.0.0.1:4323/experiments/interactive-books/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 3,
+      "u44s": [
+        {
+          "text": "Volver a la experiencia inme",
+          "w": 341,
+          "h": 26
+        },
+        {
+          "text": "GitHub (perfil confirmado) ↗",
+          "w": 223,
+          "h": 28
+        },
+        {
+          "text": "Proyectos →",
+          "w": 76,
+          "h": 24
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 21.9,
+      "load": 27.3,
+      "transfer": 5719,
+      "nodes": 350
+    },
+    "1024": {
+      "url": "http://127.0.0.1:4323/experiments/interactive-books/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 3,
+      "u44s": [
+        {
+          "text": "Volver a la experiencia inme",
+          "w": 341,
+          "h": 26
+        },
+        {
+          "text": "GitHub (perfil confirmado) ↗",
+          "w": 223,
+          "h": 28
+        },
+        {
+          "text": "Proyectos →",
+          "w": 76,
+          "h": 24
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 13.4,
+      "load": 19.1,
+      "transfer": 5719,
+      "nodes": 350
+    },
+    "1440": {
+      "url": "http://127.0.0.1:4323/experiments/interactive-books/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 3,
+      "u44s": [
+        {
+          "text": "Volver a la experiencia inme",
+          "w": 341,
+          "h": 26
+        },
+        {
+          "text": "GitHub (perfil confirmado) ↗",
+          "w": 223,
+          "h": 28
+        },
+        {
+          "text": "Proyectos →",
+          "w": 76,
+          "h": 24
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 56.1,
+      "load": 56.7,
+      "transfer": 5719,
+      "nodes": 350
+    },
+    "1920": {
+      "url": "http://127.0.0.1:4323/experiments/interactive-books/?theme=light",
+      "theme": "light",
+      "overflow": 0,
+      "u44": 3,
+      "u44s": [
+        {
+          "text": "Volver a la experiencia inme",
+          "w": 341,
+          "h": 26
+        },
+        {
+          "text": "GitHub (perfil confirmado) ↗",
+          "w": 223,
+          "h": 28
+        },
+        {
+          "text": "Proyectos →",
+          "w": 76,
+          "h": 24
+        }
+      ],
+      "u24": 0,
+      "cls": 0,
+      "lt": 0,
+      "dcl": 20.2,
+      "load": 26.2,
+      "transfer": 5719,
+      "nodes": 350
+    }
+  },
+  "afterNext": {
+    "hash": "#bk-projects-2",
+    "pos": "2 / 4",
+    "visible": "bk-projects-2",
+    "prevDisabled": false
+  },
+  "keyboard": {
+    "hash": "#bk-projects-4",
+    "pos": "4 / 4",
+    "nextDisabled": true,
+    "live": "4/4 — Proyecto 04 — maqueta editorial"
+  },
+  "indexBack": {
+    "hash": "#bk-projects-1",
+    "pos": "1 / 4"
+  },
+  "deepLink": {
+    "pos": "1 / 4",
+    "visible": "bk-projects-1"
+  },
+  "techNext": {
+    "hash": "#bk-technologies-2",
+    "pos": "2 / 8"
+  },
+  "reduced": {
+    "matches": true,
+    "pos": "2 / 4",
+    "leafVisible": "hidden"
+  },
+  "noJs": {
+    "ready": "complete",
+    "spreadsVisible": 12,
+    "total": 12
+  },
+  "videoFrames": 48
+}
