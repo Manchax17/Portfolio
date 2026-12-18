@@ -1,0 +1,40 @@
+---
+interface Props { name: string }
+const { name } = Astro.props;
+---
+<svg class="bk-mark" viewBox="0 0 48 48" aria-hidden="true">
+	{name === 'Python' ? (
+		<>
+			<path fill="#345c92" d="M12 13V9Q12 2 24 2T36 9V17Q36 23 29 23H18Q10 23 10 32V36Q2 36 2 24T9 15H26V13Z" />
+			<path transform="rotate(180 24 24)" fill="#eab22d" d="M12 13V9Q12 2 24 2T36 9V17Q36 23 29 23H18Q10 23 10 32V36Q2 36 2 24T9 15H26V13Z" />
+			<circle cx="18" cy="8" r="2" fill="white" /><circle cx="30" cy="40" r="2" fill="white" />
+		</>
+	) : name === 'TypeScript' ? (
+		<>
+			<rect x="3" y="3" width="42" height="42" rx="5" fill="#306ab0" />
+			<text x="11" y="38" fill="white" font-size="23" font-weight="700">TS</text>
+		</>
+	) : name === 'React' ? (
+		<g fill="none" stroke="#177993" stroke-width="2.3">
+			{[0, 60, 120].map(angle => <ellipse cx="24" cy="24" rx="22" ry="8" transform={`rotate(${angle} 24 24)`} />)}
+			<circle cx="24" cy="24" r="3" fill="#177993" />
+		</g>
+	) : name === 'FastAPI' || name === 'Vite' ? (
+		<>
+			<circle cx="24" cy="24" r="21" fill={name === 'Vite' ? '#7246b3' : '#007f79'} />
+			<path fill="#fff4df" d="M28 6L11 27H22L19 42L37 20H26Z" />
+		</>
+	) : name === 'PostgreSQL' || name === 'SQLAlchemy' ? (
+		<g stroke={name === 'PostgreSQL' ? '#28598d' : '#aa384f'} stroke-width="3" fill="none">
+			<ellipse cx="24" cy="10" rx="17" ry="6" />
+			<path d="M7 10V37C7 45 41 45 41 37V10M7 23C7 31 41 31 41 23" />
+		</g>
+	) : (
+		<g fill="none" stroke="#98375f" stroke-width="3" stroke-linejoin="round">
+			{name === 'Linux' ? <path d="M4 7H44V41H4ZM11 17L18 24L11 31M23 31H35" />
+				: name === 'Tinkercad' ? <path d="M2 24H9L12 14L18 34L24 14L30 34L36 14L39 24H46" />
+				: name === 'Prolog' ? <><path d="M24 12V24H9V33M24 24H39V33" /><circle cx="24" cy="8" r="5" /><circle cx="9" cy="38" r="5" /><circle cx="39" cy="38" r="5" /></>
+				: <path d="M5 14L24 4L43 14V35L24 45L5 35ZM5 14L24 24L43 14M24 24V45M14 9L33 19V40" />}
+		</g>
+	)}
+</svg>

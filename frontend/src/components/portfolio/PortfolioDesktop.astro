@@ -107,6 +107,7 @@ const files = [
 		}
 		select('trayectoria', false);
 		for (const el of [explorer, terminal, title.parentElement!]) el.hidden = false;
+		(desktop as HTMLElement).dataset.ready = 'true';
 		window.addEventListener('hashchange', () => {
 			if (location.hash === '#trayectoria' || location.hash === '#sobre-mi') select('trayectoria', false);
 		});

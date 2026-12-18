@@ -1,0 +1,119 @@
+---
+import BookArt from './BookArt.astro';
+import BookMark from './BookMark.astro';
+import { getBooks } from './bookContent';
+import './books.css';
+
+interface Props { lang: 'es' | 'en' }
+const copy = getBooks(Astro.props.lang);
+---
+
+<BookArt />
+{copy.books.map(book => {
+	const pageId = (slug: string) => `bk-${book.key}-${slug}`;
+	return (
+		<section class="bk" id={book.id} data-book={book.key} aria-labelledby={`${book.id}-title`}>
+			<svg class="bk-ridge" aria-hidden="true"><use href="#bk-ridge" /></svg>
+			<div class="bk-row">
+				<div class="bk-rail" aria-hidden="true">{book.number} / {book.label}</div>
+				<header class="bk-head">
+					<p class="bk-label">
+						<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+							<path d={book.key === 'projects' ? 'M7 6L1 12L7 18M17 6L23 12L17 18M14 2L10 22' : 'M1 7L12 2L23 7L12 12ZM1 12L12 17L23 12M1 17L12 22L23 17'} />
+						</svg>
+						{book.label}
+					</p>
+					<h2 id={`${book.id}-title`}>{book.title}</h2>
+					<p>{book.intro}</p>
+					<details class="bk-directory">
+						<summary>{book.index}</summary>
+						<ol>
+							{book.pages.map(page => <li><a href={`#${pageId(page.slug)}`}>{page.title}</a></li>)}
+						</ol>
+					</details>
+				</header>
+
+				<div class="bk-reader">
+					<div class="bk-frame" data-bk-frame role="group" aria-label={`${book.label} — ${copy.keys}`}>
+						{book.pages.map((page, i) => (
+							<article class="bk-spread" data-bk-spread id={pageId(page.slug)} tabindex="-1">
+								<div class="bk-sheet bk-sheet--left">
+									<svg class="bk-sheet-paper" aria-hidden="true"><use href="#bk-half-left" /></svg>
+									<div class="bk-page bk-left">
+										<div class="bk-page-body">
+											{'stack' in page && <p class="bk-folio">{copy.project} {String(i + 1).padStart(2, '0')}</p>}
+											<h3>{page.title}</h3>
+											<p>{page.summary}</p>
+											{'stack' in page ? (
+												<>
+													<ul class="bk-tags">{page.stack.map(tool => <li>{tool}</li>)}</ul>
+													<div class="bk-links">
+														<a href={page.readme}>GitHub <span aria-hidden="true">↗</span></a>
+														<a href={page.href}>{page.detail} <span aria-hidden="true">↗</span></a>
+													</div>
+												</>
+											) : (
+												<ul class="bk-tools">
+													{page.tools.map(tool => <li><BookMark name={tool} />{tool}</li>)}
+												</ul>
+											)}
+										</div>
+										<span class="bk-count" aria-hidden="true">{i + 1} / {book.pages.length}</span>
+									</div>
+								</div>
+								<div class="bk-sheet bk-sheet--right">
+									<svg class="bk-sheet-paper" aria-hidden="true"><use href="#bk-half-right" /></svg>
+									<div class="bk-page bk-right">
+										<div class="bk-page-body">
+											{'image' in page ? (
+												<figure>
+													<img src={page.image.src} width={page.image.width} height={page.image.height} alt={page.image.alt} />
+													<figcaption>{page.image.caption}</figcaption>
+												</figure>
+											) : 'diagram' in page ? (
+												<figure class="bk-diagram">
+													<figcaption>{copy.diagram} · {page.diagram.title}</figcaption>
+													<ol>
+														{page.diagram.steps.map(([label, detail]) => <li><span>{label}</span><strong>{detail}</strong></li>)}
+													</ol>
+												</figure>
+											) : (
+												<>
+													<h4>{copy.related}</h4>
+													{page.examples.map(example => (
+														<a class="bk-example" href={example.href}>
+															<strong>{example.title} <span aria-hidden="true">↗</span></strong>
+															{example.description}
+														</a>
+													))}
+												</>
+											)}
+										</div>
+									</div>
+								</div>
+							</article>
+						))}
+						<div class="bk-underlay" aria-hidden="true" inert hidden></div>
+						<div class="bk-leaf" aria-hidden="true" inert hidden>
+							<div class="bk-leaf__face bk-leaf__face--front"></div>
+							<div class="bk-leaf__face bk-leaf__face--back"></div>
+						</div>
+					</div>
+					<div class="bk-controls" hidden>
+						<button type="button" data-bk-prev aria-label={copy.prev}><span aria-hidden="true"></span></button>
+						<nav class="bk-index" aria-label={book.index}>
+							{book.pages.map(page => <a href={`#${pageId(page.slug)}`} aria-label={page.title} title={page.title}></a>)}
+						</nav>
+						<button type="button" data-bk-next aria-label={copy.next}><span aria-hidden="true"></span></button>
+					</div>
+					<p class="bk-live" role="status" aria-atomic="true"></p>
+				</div>
+			</div>
+		</section>
+	);
+})}
+
+<script>
+	import { initBook } from './bookNavigation';
+	for (const book of document.querySelectorAll<HTMLElement>('[data-book]')) initBook(book);
+</script>

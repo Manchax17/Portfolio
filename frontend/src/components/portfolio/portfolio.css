@@ -1,0 +1,67 @@
+/* Integrated portfolio shell offsets, active navigation state and section seams. */
+body:has(.pn-page) {
+	--portfolio-header: 5rem;
+	--book-scroll-offset: 5rem;
+}
+
+body:has(.pn-page) .vf-header__inner {
+	min-height: 4rem;
+}
+
+body:has(.pn-page) .vf-select select {
+	padding-inline: 0.55rem;
+}
+
+body:has(.pn-page) .vf-nav__link.is-active {
+	background: var(--vf-accent);
+	color: var(--vf-on-accent);
+}
+
+body:has(.pn-page) .vf-header .vf-brand__mark {
+	background: var(--vf-accent);
+	color: var(--vf-on-accent);
+}
+
+.pn-page > [data-book='projects'] {
+	border-block-start: 0;
+}
+
+.pn-page .bk-row {
+	width: min(94%, 98rem);
+}
+
+#contacto {
+	scroll-margin-top: var(--portfolio-header, 5rem);
+}
+
+@media (max-width: 1100px) {
+	body:has(.pn-page) {
+		--portfolio-header: 8.75rem;
+		--book-scroll-offset: 8.75rem;
+	}
+}
+
+@media (max-width: 760px) {
+	body:has(.pn-page) {
+		--portfolio-header: 11rem;
+		--book-scroll-offset: 11rem;
+	}
+
+	body:has(.pn-page) .vf-nav {
+		flex-wrap: wrap;
+		justify-content: center;
+		width: 100%;
+	}
+
+	body:has(.pn-page) .vf-nav__link {
+		padding-inline: 0.45rem;
+		font-size: 0.78rem;
+	}
+}
+
+@media (max-width: 460px) {
+	body:has(.pn-page) {
+		--portfolio-header: 14rem;
+		--book-scroll-offset: 14rem;
+	}
+}

@@ -1,5 +1,5 @@
 ---
-import '../experiments/visual-foundation/visual-foundation.css';
+import Layout from './Layout.astro';
 
 interface Props {
 	lang: 'es' | 'en';
@@ -10,68 +10,6 @@ interface Props {
 const { lang, title, description } = Astro.props;
 ---
 
-<!doctype html>
-<html lang={lang} data-lang={lang}>
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="robots" content="noindex, nofollow, noarchive" />
-		<meta name="description" content={description} />
-		<meta name="color-scheme" content="light dark" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<title>{title}</title>
-		<script is:inline>
-			(() => {
-				try {
-					const params = new URLSearchParams(window.location.search);
-					const stored = window.localStorage.getItem('vf-theme');
-					const requested = params.get('theme') || stored || 'system';
-					const preference = ['light', 'dark', 'system'].includes(requested) ? requested : 'system';
-					const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-					const resolved = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
-					document.documentElement.dataset.theme = resolved;
-					document.documentElement.dataset.themePreference = preference;
-					document.documentElement.style.colorScheme = resolved;
-				} catch {
-					/* The CSS system preference remains as fallback. */
-				}
-			})();
-		</script>
-	</head>
-	<body class="vf-document">
-		<slot />
-		<script is:inline>
-			(() => {
-				const root = document.documentElement;
-				const media = window.matchMedia('(prefers-color-scheme: dark)');
-				const select = document.querySelector('[data-theme-select]');
-
-				const apply = (preference, persist) => {
-					const resolved =
-						preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
-					root.dataset.theme = resolved;
-					root.dataset.themePreference = preference;
-					root.style.colorScheme = resolved;
-					if (select) select.value = preference;
-					if (persist) {
-						try {
-							window.localStorage.setItem('vf-theme', preference);
-						} catch {
-							/* Preference persistence is optional. */
-						}
-					}
-				};
-
-				if (select) {
-					apply(root.dataset.themePreference || 'system', false);
-					select.addEventListener('change', () => apply(select.value, true));
-				}
-
-				media.addEventListener('change', () => {
-					if ((root.dataset.themePreference || 'system') === 'system') apply('system', false);
-				});
-			})();
-		</script>
-	</body>
-</html>
+<Layout lang={lang} title={title} description={description} noindex={true}>
+	<slot />
+</Layout>
