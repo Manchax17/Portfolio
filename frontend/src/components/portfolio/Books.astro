@@ -37,54 +37,67 @@ const copy = getBooks(Astro.props.lang);
 					<div class="bk-frame" data-bk-frame role="group" aria-label={`${book.label} — ${copy.keys}`}>
 						{book.pages.map((page, i) => (
 							<article class="bk-spread" data-bk-spread id={pageId(page.slug)} tabindex="-1">
-								<svg class="bk-paper" aria-hidden="true"><use href="#bk-volume" /></svg>
-								<div class="bk-page bk-left">
-									{'stack' in page && <p class="bk-folio">{copy.project} {String(i + 1).padStart(2, '0')}</p>}
-									<h3>{page.title}</h3>
-									<p>{page.summary}</p>
-									{'stack' in page ? (
-										<>
-											<ul class="bk-tags">{page.stack.map(tool => <li>{tool}</li>)}</ul>
-											<div class="bk-links">
-												<a href={page.readme}>GitHub <span aria-hidden="true">↗</span></a>
-												<a href={page.href}>{page.detail} <span aria-hidden="true">↗</span></a>
-											</div>
-										</>
-									) : (
-										<ul class="bk-tools">
-											{page.tools.map(tool => <li><BookMark name={tool} />{tool}</li>)}
-										</ul>
-									)}
+								<div class="bk-sheet bk-sheet--left">
+									<svg class="bk-sheet-paper" aria-hidden="true"><use href="#bk-half-left" /></svg>
+									<div class="bk-page bk-left">
+										<div class="bk-page-body">
+											{'stack' in page && <p class="bk-folio">{copy.project} {String(i + 1).padStart(2, '0')}</p>}
+											<h3>{page.title}</h3>
+											<p>{page.summary}</p>
+											{'stack' in page ? (
+												<>
+													<ul class="bk-tags">{page.stack.map(tool => <li>{tool}</li>)}</ul>
+													<div class="bk-links">
+														<a href={page.readme}>GitHub <span aria-hidden="true">↗</span></a>
+														<a href={page.href}>{page.detail} <span aria-hidden="true">↗</span></a>
+													</div>
+												</>
+											) : (
+												<ul class="bk-tools">
+													{page.tools.map(tool => <li><BookMark name={tool} />{tool}</li>)}
+												</ul>
+											)}
+										</div>
+										<span class="bk-count" aria-hidden="true">{i + 1} / {book.pages.length}</span>
+									</div>
 								</div>
-								<div class="bk-page bk-right">
-									{'image' in page ? (
-										<figure>
-											<img src={page.image.src} width={page.image.width} height={page.image.height} alt={page.image.alt} />
-											<figcaption>{page.image.caption}</figcaption>
-										</figure>
-									) : 'diagram' in page ? (
-										<figure class="bk-diagram">
-											<figcaption>{copy.diagram} · {page.diagram.title}</figcaption>
-											<ol>
-												{page.diagram.steps.map(([label, detail]) => <li><span>{label}</span><strong>{detail}</strong></li>)}
-											</ol>
-										</figure>
-									) : (
-										<>
-											<h4>{copy.related}</h4>
-											{page.examples.map(example => (
-												<a class="bk-example" href={example.href}>
-													<strong>{example.title} <span aria-hidden="true">↗</span></strong>
-													{example.description}
-												</a>
-											))}
-										</>
-									)}
+								<div class="bk-sheet bk-sheet--right">
+									<svg class="bk-sheet-paper" aria-hidden="true"><use href="#bk-half-right" /></svg>
+									<div class="bk-page bk-right">
+										<div class="bk-page-body">
+											{'image' in page ? (
+												<figure>
+													<img src={page.image.src} width={page.image.width} height={page.image.height} alt={page.image.alt} />
+													<figcaption>{page.image.caption}</figcaption>
+												</figure>
+											) : 'diagram' in page ? (
+												<figure class="bk-diagram">
+													<figcaption>{copy.diagram} · {page.diagram.title}</figcaption>
+													<ol>
+														{page.diagram.steps.map(([label, detail]) => <li><span>{label}</span><strong>{detail}</strong></li>)}
+													</ol>
+												</figure>
+											) : (
+												<>
+													<h4>{copy.related}</h4>
+													{page.examples.map(example => (
+														<a class="bk-example" href={example.href}>
+															<strong>{example.title} <span aria-hidden="true">↗</span></strong>
+															{example.description}
+														</a>
+													))}
+												</>
+											)}
+										</div>
+									</div>
 								</div>
-								<span class="bk-count" aria-hidden="true">{i + 1} / {book.pages.length}</span>
 							</article>
 						))}
-						<div class="bk-leaf" aria-hidden="true" inert></div>
+						<div class="bk-underlay" aria-hidden="true" inert hidden></div>
+						<div class="bk-leaf" aria-hidden="true" inert hidden>
+							<div class="bk-leaf__face bk-leaf__face--front"></div>
+							<div class="bk-leaf__face bk-leaf__face--back"></div>
+						</div>
 					</div>
 					<div class="bk-controls" hidden>
 						<button type="button" data-bk-prev aria-label={copy.prev}><span aria-hidden="true"></span></button>

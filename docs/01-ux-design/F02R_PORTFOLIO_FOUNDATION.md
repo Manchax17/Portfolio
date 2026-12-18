@@ -25,9 +25,9 @@ Todos los bloques principales viven en `frontend/src/components/portfolio/`:
 | `PortfolioDesktop.astro` | Banda `02 / Sobre mí`: explorador de archivos, editor con numeración de líneas y terminal narrativa simulada (`cat trayectoria.md`, `whoami`, `ls projects/`) con alternativa completa sin JS. |
 | `PortfolioBand.astro` | Contenedor de banda con rail numerado, relieve de montaña y `scroll-margin-top`. |
 | `Workstation.astro` | Ilustración SVG original adaptativa para claro y oscuro. |
-| `Books.astro`, `BookArt.astro`, `BookMark.astro` | Bandas `03 / Proyectos` y `04 / Tecnologías` con doble página editorial, índice desplegable nativo, controles de paginación, swipe táctil, teclado y enlaces cruzados entre tecnologías y proyectos. |
+| `Books.astro`, `BookArt.astro`, `BookMark.astro` | Bandas `03 / Proyectos` y `04 / Tecnologías` con doble página editorial dividida en hojas físicas (`#bk-half-left`, `#bk-half-right`), centrado óptico independiente, perspectiva 3D coherente con la curvatura del papel, índice desplegable nativo, swipe táctil, teclado y enlaces cruzados entre tecnologías y proyectos. |
 | `bookContent.ts` | Fuente tipada ES/EN de los 4 proyectos verificados y 7 categorías tecnológicas con enlaces por `slug` estables frente al reordenamiento por `order`. |
-| `bookNavigation.ts` | Motor compartido de navegación de libros (`initBook`), gestión de foco, historial (`pushState` + `hashchange`) y hoja 3D inerte (`inert`, `aria-hidden`). |
+| `bookNavigation.ts` | Motor compartido de navegación de libros (`initBook`), gestión de foco, historial (`pushState` + `hashchange`) y hoja 3D de doble cara (`bk-leaf` + `bk-underlay`) que rota contenido visual sanitizado (`inert`, `aria-hidden`, sin enlaces ni controles duplicados) solidario con el papel alrededor del lomo. |
 | `PortfolioFooter.astro` | Banda de cierre `#contacto` con navegación, enlaces verificados y nota de canal protegido, sin exponer ningún correo ni textos internos de proceso. |
 
 Las rutas experimentales (`/experiments/*`) se mantienen aisladas bajo `PUBLIC_ENABLE_EXPERIMENTS=true` y reutilizan los mismos componentes (`PortfolioHero`, `PortfolioDesktop`, `Books`). El build normal (`npm run build`) genera exclusivamente `/` y `/en`, sin meta `noindex`.

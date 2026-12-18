@@ -47,10 +47,43 @@ test('Interactive books', { timeout: 45000 }, async t => {
 		assert.equal(await evaluate(`document.querySelector('.vf-lang a[lang=en]').hash`), '#bk-projects-policy-iteration');
 	});
 
-	await t.test('turn is inert and never clones interactive content', async () => {
+	await t.test('turn carries printed page content in 3D while staying inert and never duplicating interactive controls', async () => {
 		await navigate();
 		await click(`${project} [data-bk-next]`);
-		assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${project} .bk-leaf'), el => [el.inert, el.querySelectorAll('a, button, [tabindex]').length])`), [[true, 0]]);
+		assert.deepEqual(
+			await evaluate(`(() => {
+				const leaf = document.querySelector('${project} .bk-leaf');
+				const frontText = leaf.querySelector('.bk-leaf__face--front')?.textContent || '';
+				const backText = leaf.querySelector('.bk-leaf__face--back')?.textContent || '';
+				const uses = leaf.querySelectorAll('svg use').length;
+				const ids = new Set();
+				let dupId = false;
+				for (const el of document.querySelectorAll('[id]')) {
+					if (ids.has(el.id)) dupId = true;
+					ids.add(el.id);
+				}
+				return {
+					inert: leaf.inert,
+					hidden: leaf.hidden,
+					interactive: leaf.querySelectorAll('a, button, [tabindex]').length,
+					uses,
+					hasFrontContent: frontText.includes('Tinkercad'),
+					hasBackContent: backText.includes('Pamplona Conecta'),
+					dupId,
+				};
+			})()`),
+			{
+				inert: true,
+				hidden: false,
+				interactive: 0,
+				uses: 2,
+				hasFrontContent: true,
+				hasBackContent: true,
+				dupId: false,
+			}
+		);
+		await settle();
+		assert.equal(await evaluate(`document.querySelector('${project} .bk-leaf').hidden`), true);
 	});
 
 	await t.test('same-document project link reveals a hidden destination and restores it through history', async () => {
@@ -110,6 +143,10 @@ test('Interactive books', { timeout: 45000 }, async t => {
 			assert.equal(await evaluate(`${element(frame)}.matches(':focus-visible')`), true);
 			assert.equal(await evaluate(`${element(project)}.getAnimations({subtree:true}).length`), 0);
 		}
+		assert.deepEqual(
+			await evaluate(`['.bk-left', '.bk-right'].map(s => getComputedStyle(document.querySelector('${project} [data-bk-spread]:not([hidden]) ' + s)).transform)`),
+			['none', 'none']
+		);
 		await send('Emulation.setEmulatedMedia', { features: [] });
 	});
 
@@ -117,6 +154,10 @@ test('Interactive books', { timeout: 45000 }, async t => {
 		await viewport(390);
 		await send('Emulation.setTouchEmulationEnabled', { enabled: true });
 		await navigate();
+		assert.deepEqual(
+			await evaluate(`['.bk-left', '.bk-right'].map(s => getComputedStyle(document.querySelector('${project} [data-bk-spread]:not([hidden]) ' + s)).transform)`),
+			['none', 'none']
+		);
 		await evaluate(`${element(frame)}.scrollIntoView({block:'center',behavior:'instant'})`);
 		for (const [x, y, slug] of [[70, 470, 'pamplona-conecta'], [305, 470, 'groundsafe-analytics'], [125, 310, 'groundsafe-analytics']]) {
 			for (const [type, touchPoints] of [['touchStart', [{x:195,y:470}]], ['touchMove', [{x,y}]], ['touchEnd', []]]) {

@@ -1,5 +1,21 @@
 const motion = window.matchMedia('(min-width: 701px) and (prefers-reduced-motion: no-preference)');
 
+const STRIP_ATTRS = ['id', 'tabindex', 'type', 'disabled', 'aria-current', 'aria-label', 'aria-labelledby'];
+
+function cloneSheetVisual(sheet: HTMLElement): HTMLElement {
+	const clone = sheet.cloneNode(true) as HTMLElement;
+	for (const el of Array.from(clone.querySelectorAll<HTMLElement>('a, button'))) {
+		const span = document.createElement('span');
+		if (el.className) span.className = el.className;
+		while (el.firstChild) span.appendChild(el.firstChild);
+		el.replaceWith(span);
+	}
+	for (const node of [clone, ...Array.from(clone.querySelectorAll<HTMLElement>('*'))]) {
+		for (const attr of STRIP_ATTRS) node.removeAttribute(attr);
+	}
+	return clone;
+}
+
 export function initBook(root: HTMLElement) {
 	const frame = root.querySelector<HTMLElement>('[data-bk-frame]')!;
 	const pages = Array.from(frame.querySelectorAll<HTMLElement>('[data-bk-spread]'));
@@ -8,16 +24,39 @@ export function initBook(root: HTMLElement) {
 	const next = controls.querySelector<HTMLButtonElement>('[data-bk-next]')!;
 	const index = Array.from(controls.querySelectorAll('a'));
 	const status = root.querySelector<HTMLElement>('.bk-live')!;
+	const underlay = frame.querySelector<HTMLElement>('.bk-underlay')!;
 	const leaf = frame.querySelector<HTMLElement>('.bk-leaf')!;
+	const frontFace = leaf.querySelector<HTMLElement>('.bk-leaf__face--front')!;
+	const backFace = leaf.querySelector<HTMLElement>('.bk-leaf__face--back')!;
 	const directory = root.querySelector('details')!;
 	let current = 0;
 	let turn: Animation | undefined;
 
-	// The turn illustrates a committed change. It never owns state or copies the DOM.
+	function cleanupTurn() {
+		turn?.cancel();
+		turn = undefined;
+		frame.removeAttribute('data-turn-cover');
+		frame.style.minHeight = '';
+		underlay.hidden = true;
+		underlay.removeAttribute('data-side');
+		underlay.replaceChildren();
+		leaf.hidden = true;
+		leaf.style.removeProperty('--bk-turn-shade');
+		frontFace.replaceChildren();
+		backFace.replaceChildren();
+	}
+
+	// The 3D leaf carries sanitized visual halves of the real pages so ink and paper turn as one.
 	function show(position: number, animate: boolean) {
+		const previousPage = pages[current];
 		const forward = position > current;
-		if (pages[current].contains(document.activeElement)) frame.focus({ preventScroll: true });
+		const shouldAnimate = animate && motion.matches && position !== current;
+		const fromHeight = shouldAnimate ? previousPage.getBoundingClientRect().height : 0;
+
+		cleanupTurn();
+		if (previousPage.contains(document.activeElement)) frame.focus({ preventScroll: true });
 		current = position;
+
 		pages.forEach((page, i) => {
 			page.hidden = i !== current;
 			if (i === current) index[i].setAttribute('aria-current', 'page');
@@ -27,14 +66,52 @@ export function initBook(root: HTMLElement) {
 		next.setAttribute('aria-disabled', String(current === pages.length - 1));
 		status.textContent = `${current + 1} / ${pages.length} — ${index[current].title}`;
 
-		turn?.cancel();
-		if (animate && motion.matches) {
-			turn = leaf.animate([
-				{ transform: 'rotateY(0deg)', opacity: 0 },
-				{ opacity: 1, offset: 0.15 },
-				{ opacity: 1, offset: 0.7 },
-				{ transform: 'rotateY(-180deg)', opacity: 0 },
-			], { duration: 360, easing: 'ease-in-out', direction: forward ? 'normal' : 'reverse' });
+		if (shouldAnimate) {
+			const nextPage = pages[current];
+			const toHeight = nextPage.getBoundingClientRect().height;
+			if (fromHeight > toHeight) frame.style.minHeight = `${fromHeight}px`;
+
+			const fromLeft = previousPage.querySelector<HTMLElement>('.bk-sheet--left')!;
+			const fromRight = previousPage.querySelector<HTMLElement>('.bk-sheet--right')!;
+			const toLeft = nextPage.querySelector<HTMLElement>('.bk-sheet--left')!;
+			const toRight = nextPage.querySelector<HTMLElement>('.bk-sheet--right')!;
+
+			if (forward) {
+				frame.dataset.turnCover = 'left';
+				underlay.dataset.side = 'left';
+				underlay.append(cloneSheetVisual(fromLeft));
+				frontFace.append(cloneSheetVisual(fromRight));
+				backFace.append(cloneSheetVisual(toLeft));
+			} else {
+				frame.dataset.turnCover = 'right';
+				underlay.dataset.side = 'right';
+				underlay.append(cloneSheetVisual(fromRight));
+				frontFace.append(cloneSheetVisual(toRight));
+				backFace.append(cloneSheetVisual(fromLeft));
+			}
+
+			underlay.hidden = false;
+			leaf.hidden = false;
+
+			const activeTurn = leaf.animate(
+				[
+					{ transform: 'rotateY(0deg)', '--bk-turn-shade': 0 },
+					{ '--bk-turn-shade': 0.9, offset: 0.45 },
+					{ '--bk-turn-shade': 0.9, offset: 0.55 },
+					{ transform: 'rotateY(-180deg)', '--bk-turn-shade': 0 },
+				],
+				{
+					duration: 460,
+					easing: 'cubic-bezier(0.4, 0.05, 0.3, 1)',
+					direction: forward ? 'normal' : 'reverse',
+				}
+			);
+			turn = activeTurn;
+			activeTurn.finished
+				.then(() => {
+					if (turn === activeTurn) cleanupTurn();
+				})
+				.catch(() => {});
 		}
 	}
 
@@ -95,7 +172,7 @@ export function initBook(root: HTMLElement) {
 		if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(current + Math.sign(-dx));
 	}, { passive: true });
 
-	motion.addEventListener('change', () => turn?.cancel());
+	motion.addEventListener('change', () => cleanupTurn());
 	window.addEventListener('hashchange', readFragment);
 	frame.tabIndex = 0;
 	controls.hidden = false;
