@@ -8,12 +8,44 @@
    (the CSS policy in motion.css applies only once JS opts in). */
 
 const STORAGE_KEY = 'vf-ambient';
+const MOTION_KEY = 'vf-motion';
 const REDUCED = '(prefers-reduced-motion: reduce)';
 
 export type AmbientPreference = 'on' | 'off';
+export type MotionPreference = 'system' | 'reduced';
+
+/** Stored motion preference (M04-R1): 'system' (default) or 'reduced'.
+ *  A stored 'reduced' can only add reduction — it never overrides an OS
+ *  reduced-motion request, and 'system' never cancels one either. */
+export const getMotionPreference = (): MotionPreference => {
+	try {
+		return window.localStorage.getItem(MOTION_KEY) === 'reduced' ? 'reduced' : 'system';
+	} catch {
+		return 'system';
+	}
+};
+
+export const applyMotionPreference = (
+	preference: MotionPreference,
+	persist = false,
+): boolean => {
+	document.documentElement.dataset.motionPref = preference;
+	if (persist) {
+		try {
+			window.localStorage.setItem(MOTION_KEY, preference);
+		} catch {
+			/* Persistence is optional. */
+		}
+	}
+	const reduced = prefersReducedMotion();
+	window.dispatchEvent(
+		new CustomEvent('motionchange', { detail: { preference, reduced } }),
+	);
+	return reduced;
+};
 
 export const prefersReducedMotion = (): boolean =>
-	window.matchMedia(REDUCED).matches;
+	window.matchMedia(REDUCED).matches || getMotionPreference() === 'reduced';
 
 export const isAmbientEnabled = (preference: AmbientPreference): boolean =>
 	preference === 'on' && !prefersReducedMotion();
@@ -86,4 +118,18 @@ export function initAmbientToggle(): void {
 	window
 		.matchMedia(REDUCED)
 		.addEventListener('change', () => apply(storedPreference()));
+	window.addEventListener('motionchange', () => apply(storedPreference()));
+}
+
+/** Reset only the site preference keys owned by M01/M04-R1 (never clear()). */
+export const PREFERENCE_KEYS = [STORAGE_KEY, MOTION_KEY, 'vf-theme', 'vf-nav-visible', 'vf-nav-position'] as const;
+
+export function clearPreferenceKeys(): void {
+	for (const key of PREFERENCE_KEYS) {
+		try {
+			window.localStorage.removeItem(key);
+		} catch {
+			/* ignore */
+		}
+	}
 }

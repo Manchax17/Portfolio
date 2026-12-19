@@ -1,0 +1,423 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+
+/* M04 Section Navigator — global progress rail synced with the native scroll.
+   Sections mirror the header nav (single list to extend, e.g. Comunidad). */
+const SECTIONS = [
+	{ id: 'inicio', number: '01' },
+	{ id: 'sobre-mi', number: '02' },
+	{ id: 'proyectos', number: '03' },
+	{ id: 'tecnologias', number: '04' },
+] as const;
+
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<nav class="secnav" data-section-navigator aria-label={t.railLabel}>
+	<div class="secnav-track" data-secnav-track>
+		<div class="secnav-rail" aria-hidden="true"></div>
+		<div class="secnav-progress" data-secnav-progress aria-hidden="true"></div>
+		<ol class="secnav-markers">
+			{
+				SECTIONS.map((section, i) => (
+					<li class="secnav-item" data-secnav-item={section.id}>
+						<a
+							class="secnav-marker"
+							href={`#${section.id}`}
+							data-secnav-marker={section.id}
+							aria-label={`${section.number} · ${t.rail[i]}`}
+						>
+							<span class="secnav-dot" aria-hidden="true"></span>
+							<span class="secnav-num" aria-hidden="true">{section.number}</span>
+						</a>
+					</li>
+				))
+			}
+		</ol>
+		<div
+			class="secnav-thumb"
+			data-secnav-thumb
+			role="slider"
+			tabindex="0"
+			aria-label={t.railLabel}
+			aria-valuemin="0"
+			aria-valuemax="100"
+			aria-valuenow="0"
+			aria-valuetext={`${SECTIONS[0].number} · ${t.rail[0]}`}
+		></div>
+	</div>
+</nav>
+
+<style>
+	.secnav {
+		position: fixed;
+		/* M04-R1: left is the default side for first-time visitors. */
+		left: 1rem;
+		top: 50%;
+		transform: translateY(-50%);
+		z-index: 55; /* below header (60), above content and the ambient layer */
+	}
+	:global(html[data-nav-position='right']) .secnav {
+		left: auto;
+		right: 1rem;
+	}
+	:global(html[data-nav='off']) .secnav {
+		display: none;
+	}
+	.secnav-track {
+		/* M04-R2 common geometry: line, progress, markers and thumb all live
+		   inside the same inset range. --secnav-inset is mirrored in JS. */
+		--secnav-inset: 14px;
+		position: relative;
+		width: 3rem;
+		height: 46vh;
+		min-height: 12rem;
+		touch-action: none;
+	}
+	.secnav-rail,
+	.secnav-progress {
+		position: absolute;
+		left: 50%;
+		top: var(--secnav-inset);
+		width: 2px;
+		height: calc(100% - 2 * var(--secnav-inset));
+		transform: translateX(-50%);
+		border-radius: 2px;
+	}
+	.secnav-rail {
+		background: color-mix(in srgb, var(--vf-accent) 35%, transparent);
+	}
+	.secnav-progress {
+		background: var(--vf-accent);
+		transform-origin: top;
+		transform: translateX(-50%) scaleY(0);
+	}
+	.secnav-markers {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	/* Default (no-JS) marker positions inside the inset range; JS repositions
+	   them proportionally to the real section offsets, clamped to the range. */
+	.secnav-item {
+		position: absolute;
+		left: 50%;
+		transform: translate(-50%, -50%);
+	}
+	.secnav-item:nth-child(1) { top: 5%; }
+	.secnav-item:nth-child(2) { top: 36%; }
+	.secnav-item:nth-child(3) { top: 67%; }
+	.secnav-item:nth-child(4) { top: 95%; }
+	.secnav-marker {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.3rem 0.2rem;
+		color: var(--vf-text-muted);
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-decoration: none;
+		/* Number sits toward the page interior; mirrored when on the right. */
+	}
+	:global(html[data-nav-position='right']) .secnav-marker {
+		flex-direction: row-reverse;
+	}
+	.secnav-dot {
+		flex: none;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		border: 2px solid var(--vf-accent);
+		background: var(--vf-bg);
+		transition:
+			background var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease),
+			transform var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
+	}
+	.secnav-marker.is-active .secnav-dot {
+		background: var(--vf-accent);
+		transform: scale(1.35);
+	}
+	.secnav-marker.is-active .secnav-num {
+		color: var(--vf-accent-ink);
+	}
+	.secnav-marker:hover .secnav-num {
+		color: var(--vf-accent-ink);
+	}
+	.secnav-marker:focus-visible,
+	.secnav-thumb:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.secnav-thumb {
+		/* Hollow ring: visually distinct from a marker dot even at 0%/100%,
+		   where thumb and first/last marker share the same point. */
+		position: absolute;
+		left: 50%;
+		top: 14px;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		border: 2px solid var(--vf-accent);
+		background: color-mix(in srgb, var(--vf-bg) 55%, transparent);
+		transform: translate(-50%, -50%);
+		cursor: pointer;
+		pointer-events: none; /* drags are handled at track level */
+	}
+	.secnav-thumb::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: var(--vf-accent);
+		transform: translate(-50%, -50%);
+	}
+	/* Without JS the thumb would be inert/decorative noise: hide it. */
+	:global(html:not(.js)) .secnav-thumb {
+		display: none;
+	}
+	@media (max-width: 48rem) {
+		.secnav {
+			left: 0.35rem;
+		}
+		:global(html[data-nav-position='right']) .secnav {
+			left: auto;
+			right: 0.35rem;
+		}
+		.secnav-track {
+			width: 1.75rem;
+			height: 38vh;
+			min-height: 9rem;
+		}
+		.secnav-num {
+			display: none; /* compact mobile: dot markers only, label stays in aria-label */
+		}
+		.secnav-thumb {
+			width: 44px;
+			height: 44px;
+			border-color: transparent;
+			background: transparent;
+		}
+		.secnav-thumb::after {
+			width: 0.7rem;
+			height: 0.7rem;
+		}
+	}
+</style>
+
+<script>
+	import { prefersReducedMotion } from './motion';
+
+	const track = document.querySelector<HTMLElement>('[data-secnav-track]');
+	const thumb = document.querySelector<HTMLElement>('[data-secnav-thumb]');
+	const progress = document.querySelector<HTMLElement>('[data-secnav-progress]');
+	const page = document.querySelector('.pn-page');
+
+	if (track && thumb && progress && page) {
+		const headerLinks = Array.from(
+			document.querySelectorAll<HTMLAnchorElement>('.vf-nav__link'),
+		);
+		const markers = Array.from(
+			document.querySelectorAll<HTMLAnchorElement>('[data-secnav-marker]'),
+		);
+		const languages = Array.from(
+			document.querySelectorAll<HTMLAnchorElement>('.vf-lang a[hreflang]'),
+		);
+		const sections = headerLinks
+			.map(link => document.getElementById(link.hash.slice(1)))
+			.filter((el): el is HTMLElement => el !== null);
+		let previous: HTMLAnchorElement | undefined;
+		let dragging = false;
+
+		/* --- Existing PortfolioPage navigation logic, moved unchanged --- */
+		function resolveHashSection() {
+			if (location.hash === '#trayectoria') return '#sobre-mi';
+			if (location.hash.startsWith('#bk-projects-')) return '#proyectos';
+			if (location.hash.startsWith('#bk-technologies-')) return '#tecnologias';
+			return location.hash;
+		}
+
+		function markSection() {
+			const threshold = innerHeight * 0.35;
+			const activeHash = resolveHashSection();
+			const current =
+				headerLinks.find((link, i) => {
+					const { top, bottom } = sections[i].getBoundingClientRect();
+					return link.hash === activeHash && top < innerHeight && bottom > threshold;
+				}) ?? headerLinks.find((_, i) => sections[i].getBoundingClientRect().bottom > threshold);
+			if (current === previous) return;
+			previous = current;
+			for (const link of headerLinks) {
+				link.classList.toggle('is-active', link === current);
+				if (link === current) link.setAttribute('aria-current', 'location');
+				else link.removeAttribute('aria-current');
+			}
+			for (const marker of markers) {
+				const active = current !== undefined && marker.hash === current.hash;
+				marker.classList.toggle('is-active', active);
+				if (active) marker.setAttribute('aria-current', 'location');
+				else marker.removeAttribute('aria-current');
+			}
+		}
+
+		function syncLanguage() {
+			const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+			for (const link of languages) {
+				link.setAttribute('href', link.pathname + (target ? location.hash : ''));
+			}
+		}
+		/* --- end moved logic --- */
+
+		const scrollable = () =>
+			Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+		/* M04-R2 common geometry: every element maps scroll ratio r ∈ [0,1]
+		   into the track's inset range (mirrors --secnav-inset in CSS), so the
+		   line ends exactly where the last marker/thumb extreme sits. */
+		const INSET_PX = 14;
+		const insetRatio = () =>
+			Math.min(
+				0.45,
+				INSET_PX / Math.max(1, track.getBoundingClientRect().height),
+			);
+		const mapRatio = (ratio: number) => {
+			const inset = insetRatio();
+			return inset + Math.min(1, Math.max(0, ratio)) * (1 - 2 * inset);
+		};
+
+		function layoutMarkers() {
+			const total = scrollable();
+			for (const marker of markers) {
+				const section = sections.find(s => `#${s.id}` === marker.hash);
+				const item = marker.closest<HTMLElement>('[data-secnav-item]');
+				if (section && item) {
+					item.style.top = `${mapRatio(section.offsetTop / total) * 100}%`;
+				}
+			}
+		}
+
+		function syncProgress() {
+			const ratio = Math.min(1, Math.max(0, window.scrollY / scrollable()));
+			thumb.style.top = `${mapRatio(ratio) * 100}%`;
+			progress.style.transform = `translateX(-50%) scaleY(${ratio})`;
+			thumb.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+		}
+
+		const syncAll = () => {
+			syncLanguage();
+			markSection();
+			syncProgress();
+		};
+
+		let rafId = 0;
+		const onScroll = () => {
+			if (rafId) return;
+			rafId = requestAnimationFrame(() => {
+				rafId = 0;
+				markSection();
+				syncProgress();
+			});
+		};
+
+		window.addEventListener('scroll', onScroll, { passive: true });
+		window.addEventListener('hashchange', syncAll);
+		document.addEventListener('bookchange', () => {
+			syncLanguage();
+			layoutMarkers(); // page flips can shift later section offsets
+		});
+		window.addEventListener('resize', () => {
+			layoutMarkers();
+			syncProgress();
+		});
+		document.fonts?.addEventListener?.('loadingdone', layoutMarkers);
+
+		const ratioFromClientY = (clientY: number) => {
+			const rect = track.getBoundingClientRect();
+			const inset = insetRatio();
+			const raw = (clientY - rect.top) / rect.height;
+			return Math.min(1, Math.max(0, (raw - inset) / (1 - 2 * inset)));
+		};
+		const scrollToRatio = (ratio: number, smooth: boolean) => {
+			window.scrollTo({
+				top: ratio * scrollable(),
+				behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'instant',
+			});
+		};
+
+		track.addEventListener('pointerdown', (event: PointerEvent) => {
+			if (event.pointerType === 'mouse' && event.button !== 0) return;
+			// Markers are real links: let their activation (hash, middle-click,
+			// context menu) happen natively instead of hijacking the gesture.
+			if ((event.target as HTMLElement).closest('[data-secnav-marker]')) return;
+			event.preventDefault();
+			dragging = true;
+			try {
+				track.setPointerCapture(event.pointerId);
+			} catch {
+				/* best-effort */
+			}
+			scrollToRatio(ratioFromClientY(event.clientY), false);
+			thumb.focus({ preventScroll: true });
+		});
+		track.addEventListener('pointermove', (event: PointerEvent) => {
+			if (!dragging) return;
+			scrollToRatio(ratioFromClientY(event.clientY), false);
+		});
+		const endDrag = () => {
+			dragging = false;
+		};
+		track.addEventListener('pointerup', endDrag);
+		track.addEventListener('pointercancel', endDrag);
+		track.addEventListener('lostpointercapture', endDrag);
+		window.addEventListener('keydown', (event: KeyboardEvent) => {
+			if (event.key === 'Escape') endDrag();
+		});
+
+		thumb.addEventListener('keydown', (event: KeyboardEvent) => {
+			const step = (delta: number) => {
+				event.preventDefault();
+				window.scrollBy({
+					top: delta * scrollable(),
+					behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+				});
+			};
+			switch (event.key) {
+				case 'ArrowDown':
+				case 'ArrowRight':
+					step(0.1);
+					break;
+				case 'ArrowUp':
+				case 'ArrowLeft':
+					step(-0.1);
+					break;
+				case 'PageDown':
+					step(0.5);
+					break;
+				case 'PageUp':
+					step(-0.5);
+					break;
+				case 'Home':
+					event.preventDefault();
+					scrollToRatio(0, true);
+					break;
+				case 'End':
+					event.preventDefault();
+					scrollToRatio(1, true);
+					break;
+			}
+		});
+
+		layoutMarkers();
+		syncAll();
+		// Layout shifts (images/fonts) move sections: re-place markers once settled.
+		requestAnimationFrame(layoutMarkers);
+		window.addEventListener('load', layoutMarkers);
+	}
+</script>
