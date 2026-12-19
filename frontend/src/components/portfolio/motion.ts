@@ -2,6 +2,8 @@
    Single source of truth for M02-M05: <html data-ambient="on|off">, kept in
    sync here, persisted in localStorage, and announced via an `ambientchange`
    CustomEvent so effects can pause/resume without a page reload.
+   Default (no stored choice) is OFF since M02-R1: first-time visitors see no
+   ambient layer and nothing flashes in before the toggle is pressed.
    Without JS there is no data-ambient attribute and no ambient layer animates
    (the CSS policy in motion.css applies only once JS opts in). */
 
@@ -17,10 +19,12 @@ export const isAmbientEnabled = (preference: AmbientPreference): boolean =>
 	preference === 'on' && !prefersReducedMotion();
 
 function storedPreference(): AmbientPreference {
+	// M02-R1: ambient effects are OFF by default for first-time visitors;
+	// only an explicit stored choice (or the toggle) turns them on.
 	try {
-		return window.localStorage.getItem(STORAGE_KEY) === 'off' ? 'off' : 'on';
+		return window.localStorage.getItem(STORAGE_KEY) === 'on' ? 'on' : 'off';
 	} catch {
-		return 'on';
+		return 'off';
 	}
 }
 
@@ -46,9 +50,18 @@ export function initAmbientToggle(): void {
 		document.querySelectorAll<HTMLElement>('[data-ambient-toggle]'),
 	);
 	const syncToggles = (enabled: boolean) => {
+		const reduced = prefersReducedMotion();
 		for (const toggle of toggles) {
 			if (toggle instanceof HTMLSelectElement) toggle.value = enabled ? 'on' : 'off';
 			else toggle.setAttribute('aria-pressed', String(enabled));
+			// Explain the effective state: with OS reduced-motion the stored
+			// preference stays, but the effective state is always off.
+			const label = toggle.getAttribute('aria-label');
+			if (reduced && toggle.dataset.reducedTitle) toggle.title = toggle.dataset.reducedTitle;
+			else if (label) toggle.title = label;
+			if (toggle instanceof HTMLButtonElement && reduced)
+				toggle.setAttribute('aria-disabled', 'true');
+			else toggle.removeAttribute('aria-disabled');
 		}
 	};
 

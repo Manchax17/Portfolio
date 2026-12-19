@@ -23,7 +23,8 @@ const { id, number, label } = Astro.props;
 	section {
 		position: relative;
 		isolation: isolate;
-		background: var(--vf-bg);
+		/* No solid background (M02-R2): the body background shows through so the
+		   sakura layer can sit behind this content instead of over it. */
 		border-bottom: 1px solid color-mix(in srgb, var(--vf-accent) 42%, var(--vf-bg));
 		scroll-margin-top: var(--portfolio-header, 5rem);
 		overflow-wrap: anywhere;
