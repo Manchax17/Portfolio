@@ -4,13 +4,20 @@ import PortfolioBand from './PortfolioBand.astro';
 import Workstation from './Workstation.astro';
 
 interface Props { lang: ExperimentLang }
-const t = getExperimentCopy(Astro.props.lang);
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const portraitAlt = lang === 'es'
+	? 'Retrato de Diego Alejandro Contreras'
+	: 'Portrait of Diego Alejandro Contreras';
 ---
 
 <PortfolioBand id="inicio" number="01" label={t.rail[0]}>
 	<div class="intro">
 		<div class="copy">
-			<p class="vf-eyebrow">{t.eyebrow}</p>
+			<div class="introduction">
+				<img class="portrait" src="/images/diego-contreras.webp" alt={portraitAlt} width="240" height="240" />
+				<p class="vf-eyebrow">{t.eyebrow}</p>
+			</div>
 			<h1 id="inicio-title"><span>{t.nameFirst} </span><span>{t.nameLast}</span></h1>
 			<p class="identity"><strong>{t.alias}</strong> · {t.immersive.role}</p>
 			<p class="description">{t.immersive.lede}</p>
@@ -41,7 +48,9 @@ const t = getExperimentCopy(Astro.props.lang);
 <style>
 	.intro { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: min(32vw, 35rem); }
 	.copy { width: 41%; padding: clamp(2rem, 3.1vw, 3.5rem) 0 1.25rem; }
-	.vf-eyebrow { margin-bottom: .4rem; color: var(--vf-accent-ink); letter-spacing: .34em; font-size: .94rem; }
+	.introduction { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; }
+	.portrait { width: clamp(6rem, 8vw, 7rem); height: auto; flex-shrink: 0; border-radius: .75rem; }
+	.vf-eyebrow { margin: 0; color: var(--vf-accent-ink); letter-spacing: .34em; font-size: .94rem; }
 	h1 {
 		margin: 0 0 -.18em;
 		padding-bottom: .18em;
