@@ -1,6 +1,8 @@
 # M04 — Section Navigator
 
-**Estado:** Planificado (sin implementar). **Módulo:** M04. **Objetivo:** Extraer la navegación lateral actual a un componente global `SectionNavigator.astro` arrastrable y sincronizado con el scroll nativo.
+**Estado:** Implementado en `feature/m04-section-navigator` (PR pendiente de revisión). **Módulo:** M04. **Objetivo:** Extraer la navegación lateral actual a un componente global `SectionNavigator.astro` arrastrable y sincronizado con el scroll nativo.
+
+**Entrega M04:** nuevo `SectionNavigator.astro` (fijo a la derecha, `z-index:55` bajo el header) montado en `PortfolioPage.astro`; la lógica de sección activa/idioma/hash se **movió sin cambios** desde `PortfolioPage` (que conserva solo `initAmbientToggle`) y ahora sincroniza a la vez los enlaces del header y los marcadores del navegador. La numeración editorial `.rail` de cada banda se conserva intacta (es contenido de sección, no chrome duplicado). Decisión de numeración (pendiente del propietario desde M00): se mantiene, sin duplicar indicadores en el navegador más allá de los números de marcador. El thumb es un `role=slider` focuseable (flechas/PgUp/PgDn/Home/End, `aria-valuenow/valuetext`); marcadores = enlaces reales a las 4 secciones del header (extensible añadiendo una entrada a la lista `SECTIONS` del componente y al header). Arrastrar track/thumb usa Pointer Events + captura y Esc cancela; clic en marcadores queda nativo (hash real). Sin JS: marcadores-enlace en posiciones CSS por defecto y thumb oculto. Móvil: riel compacto de puntos (números ocultos, nombre en `aria-label`), thumb táctil de 44px. Sakura: el hit-test de M02 ahora cede también ante `[data-section-navigator]`, así un pétalo nunca roba un gesto del navegador.
 
 ## Dependencias
 - Ninguna bloqueante; consume M01 para el indicador. Debe coexistir con la lógica existente de `PortfolioPage.astro`.
@@ -28,10 +30,15 @@ No sustituir la scrollbar nativa; no modificar el motor de libros; no duplicar i
 - Objetivo táctil ≥44px en móvil; foco visible; `aria-current=location` como hoy.
 
 ## Criterios de aceptación verificables
-- [ ] Clic/teclado/hash profundo (`#proyectos`, `#bk-projects-1`, `#trayectoria`) marcan la sección correcta en ES y EN.
-- [ ] Arrastrar hace scroll suave y el scroll manual mueve el indicador (bidireccional, sin bucles).
-- [ ] Sin JS y en móvil: navegación mínima usable; barra nativa intacta.
-- [ ] Cambio de idioma conserva hash/sección (reutiliza `syncLanguage`); build verde.
+- [x] Clic/teclado/hash profundo (`#proyectos`, `#bk-projects-1`, `#trayectoria`) marcan la sección correcta en ES y EN. *(CDP Chrome: marcador → `#proyectos` + header/marcador activos; `#trayectoria` → sobre-mi; slug real `#bk-projects-pamplona-conecta` en EN → proyectos. Nota: `#bk-projects-1` no existe como id — los slugs son nombres de proyecto)*
+- [x] Arrastrar hace scroll suave y el scroll manual mueve el indicador (bidireccional, sin bucles). *(CDP: scroll nativo al fondo → `aria-valuenow=100` + tecnologías activas; arrastre del thumb arriba→0 y abajo→máx ratio 1.0; teclado ArrowDown/End OK)*
+- [x] Sin JS y en móvil: navegación mínima usable; barra nativa intacta. *(dump sin JS: 4 marcadores-enlace presentes; móvil 390: riel compacto, sin overflow-x, thumb visible)*
+- [x] Cambio de idioma conserva hash/sección (reutiliza `syncLanguage`); build verde. *(CDP: EN→ES conserva `#bk-projects-pamplona-conecta` y sección activa; cambio de tema no mueve el scroll; 0 errores de consola)*
+
+## Evidencia (M04)
+- Build verde ES/EN. CDP Chrome (1440 y 390): sincronización bidireccional, arrastre completo, teclado, hashes profundos reales, idioma/tema/redimensionado, prioridad sobre Sakura (con ambient activado, pulsar el thumb no agarra ningún pétalo), sin errores de consola.
+- Capturas locales: `12-m04-desktop-light.png`, `13-m04-mobile-dark.png`, `14-m04-firefox-desktop.png` (EN, navegador visible).
+- Pendiente manual: interacción táctil real del thumb en móvil/Firefox y lector de pantalla (la estructura es `nav` + enlaces con `aria-current` + slider con `aria-valuetext`; no ejecutado con SR real). Reduced-motion: verificado por emulación que el arrastre/teclado funcionan con saltos instantáneos (sin smooth).
 
 ## Pruebas
 Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y `prefers-reduced-motion`; registrar comando y resultado en el checkpoint. Sin suite frontend automatizada hoy (solo backend/Testcontainers, fuera de alcance).

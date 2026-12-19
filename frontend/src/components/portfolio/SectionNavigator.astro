@@ -1,0 +1,373 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+
+/* M04 Section Navigator — global progress rail synced with the native scroll.
+   Sections mirror the header nav (single list to extend, e.g. Comunidad). */
+const SECTIONS = [
+	{ id: 'inicio', number: '01' },
+	{ id: 'sobre-mi', number: '02' },
+	{ id: 'proyectos', number: '03' },
+	{ id: 'tecnologias', number: '04' },
+] as const;
+
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<nav class="secnav" data-section-navigator aria-label={t.railLabel}>
+	<div class="secnav-track" data-secnav-track>
+		<div class="secnav-rail" aria-hidden="true"></div>
+		<div class="secnav-progress" data-secnav-progress aria-hidden="true"></div>
+		<ol class="secnav-markers">
+			{
+				SECTIONS.map((section, i) => (
+					<li class="secnav-item" data-secnav-item={section.id}>
+						<a
+							class="secnav-marker"
+							href={`#${section.id}`}
+							data-secnav-marker={section.id}
+							aria-label={`${section.number} · ${t.rail[i]}`}
+						>
+							<span aria-hidden="true">{section.number}</span>
+						</a>
+					</li>
+				))
+			}
+		</ol>
+		<div
+			class="secnav-thumb"
+			data-secnav-thumb
+			role="slider"
+			tabindex="0"
+			aria-label={t.railLabel}
+			aria-valuemin="0"
+			aria-valuemax="100"
+			aria-valuenow="0"
+			aria-valuetext={`${SECTIONS[0].number} · ${t.rail[0]}`}
+		></div>
+	</div>
+</nav>
+
+<style>
+	.secnav {
+		position: fixed;
+		right: 1rem;
+		top: 50%;
+		transform: translateY(-50%);
+		z-index: 55; /* below header (60), above content and the ambient layer */
+	}
+	.secnav-track {
+		position: relative;
+		width: 2.5rem;
+		height: 46vh;
+		min-height: 12rem;
+		touch-action: none;
+	}
+	.secnav-rail,
+	.secnav-progress {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		width: 2px;
+		height: 100%;
+		transform: translateX(-50%);
+		border-radius: 2px;
+	}
+	.secnav-rail {
+		background: color-mix(in srgb, var(--vf-accent) 35%, transparent);
+	}
+	.secnav-progress {
+		background: var(--vf-accent);
+		transform-origin: top;
+		transform: translateX(-50%) scaleY(0);
+	}
+	.secnav-markers {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	/* Default (no-JS) marker positions; JS repositions them proportionally. */
+	.secnav-item {
+		position: absolute;
+		left: 50%;
+		transform: translate(-50%, -50%);
+	}
+	.secnav-item:nth-child(1) { top: 2%; }
+	.secnav-item:nth-child(2) { top: 35%; }
+	.secnav-item:nth-child(3) { top: 68%; }
+	.secnav-item:nth-child(4) { top: 98%; }
+	.secnav-marker {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2rem;
+		min-height: 2rem;
+		border-radius: 999px;
+		color: var(--vf-text-muted);
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-decoration: none;
+		transition:
+			color var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease),
+			background var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
+	}
+	.secnav-marker:hover {
+		color: var(--vf-accent-ink);
+	}
+	.secnav-marker.is-active {
+		background: var(--vf-accent);
+		color: var(--vf-on-accent);
+	}
+	.secnav-marker:focus-visible,
+	.secnav-thumb:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.secnav-thumb {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		width: 0.8rem;
+		height: 0.8rem;
+		border-radius: 50%;
+		background: var(--vf-accent);
+		box-shadow: 0 0 0 3px var(--vf-bg);
+		transform: translate(-50%, -50%);
+		cursor: pointer;
+	}
+	/* Without JS the thumb would be inert/decorative noise: hide it. */
+	:global(html:not(.js)) .secnav-thumb {
+		display: none;
+	}
+	@media (max-width: 48rem) {
+		.secnav {
+			right: 0.35rem;
+		}
+		.secnav-track {
+			width: 1.75rem;
+			height: 38vh;
+			min-height: 9rem;
+		}
+		.secnav-marker {
+			min-width: 1.75rem;
+			min-height: 1.75rem;
+		}
+		.secnav-marker span {
+			display: none; /* compact mobile: dot markers only, label stays in aria-label */
+		}
+		.secnav-thumb {
+			width: 44px;
+			height: 44px;
+			background: transparent;
+			box-shadow: none;
+		}
+		.secnav-thumb::after {
+			content: '';
+			position: absolute;
+			left: 50%;
+			top: 50%;
+			width: 0.8rem;
+			height: 0.8rem;
+			border-radius: 50%;
+			background: var(--vf-accent);
+			box-shadow: 0 0 0 3px var(--vf-bg);
+			transform: translate(-50%, -50%);
+		}
+	}
+</style>
+
+<script>
+	import { prefersReducedMotion } from './motion';
+
+	const track = document.querySelector<HTMLElement>('[data-secnav-track]');
+	const thumb = document.querySelector<HTMLElement>('[data-secnav-thumb]');
+	const progress = document.querySelector<HTMLElement>('[data-secnav-progress]');
+	const page = document.querySelector('.pn-page');
+
+	if (track && thumb && progress && page) {
+		const headerLinks = Array.from(
+			document.querySelectorAll<HTMLAnchorElement>('.vf-nav__link'),
+		);
+		const markers = Array.from(
+			document.querySelectorAll<HTMLAnchorElement>('[data-secnav-marker]'),
+		);
+		const languages = Array.from(
+			document.querySelectorAll<HTMLAnchorElement>('.vf-lang a[hreflang]'),
+		);
+		const sections = headerLinks
+			.map(link => document.getElementById(link.hash.slice(1)))
+			.filter((el): el is HTMLElement => el !== null);
+		let previous: HTMLAnchorElement | undefined;
+		let dragging = false;
+
+		/* --- Existing PortfolioPage navigation logic, moved unchanged --- */
+		function resolveHashSection() {
+			if (location.hash === '#trayectoria') return '#sobre-mi';
+			if (location.hash.startsWith('#bk-projects-')) return '#proyectos';
+			if (location.hash.startsWith('#bk-technologies-')) return '#tecnologias';
+			return location.hash;
+		}
+
+		function markSection() {
+			const threshold = innerHeight * 0.35;
+			const activeHash = resolveHashSection();
+			const current =
+				headerLinks.find((link, i) => {
+					const { top, bottom } = sections[i].getBoundingClientRect();
+					return link.hash === activeHash && top < innerHeight && bottom > threshold;
+				}) ?? headerLinks.find((_, i) => sections[i].getBoundingClientRect().bottom > threshold);
+			if (current === previous) return;
+			previous = current;
+			for (const link of headerLinks) {
+				link.classList.toggle('is-active', link === current);
+				if (link === current) link.setAttribute('aria-current', 'location');
+				else link.removeAttribute('aria-current');
+			}
+			for (const marker of markers) {
+				const active = current !== undefined && marker.hash === current.hash;
+				marker.classList.toggle('is-active', active);
+				if (active) marker.setAttribute('aria-current', 'location');
+				else marker.removeAttribute('aria-current');
+			}
+		}
+
+		function syncLanguage() {
+			const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+			for (const link of languages) {
+				link.setAttribute('href', link.pathname + (target ? location.hash : ''));
+			}
+		}
+		/* --- end moved logic --- */
+
+		const scrollable = () =>
+			Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+		function layoutMarkers() {
+			const total = scrollable();
+			for (const marker of markers) {
+				const section = sections.find(s => `#${s.id}` === marker.hash);
+				const item = marker.closest<HTMLElement>('[data-secnav-item]');
+				if (section && item) {
+					const top = section.offsetTop;
+					item.style.top = `${(top / total) * 100}%`;
+				}
+			}
+		}
+
+		function syncProgress() {
+			const ratio = Math.min(1, Math.max(0, window.scrollY / scrollable()));
+			thumb.style.top = `${ratio * 100}%`;
+			progress.style.transform = `translateX(-50%) scaleY(${ratio})`;
+			thumb.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+		}
+
+		const syncAll = () => {
+			syncLanguage();
+			markSection();
+			syncProgress();
+		};
+
+		let rafId = 0;
+		const onScroll = () => {
+			if (rafId) return;
+			rafId = requestAnimationFrame(() => {
+				rafId = 0;
+				markSection();
+				syncProgress();
+			});
+		};
+
+		window.addEventListener('scroll', onScroll, { passive: true });
+		window.addEventListener('hashchange', syncAll);
+		document.addEventListener('bookchange', syncLanguage);
+		window.addEventListener('resize', () => {
+			layoutMarkers();
+			syncProgress();
+		});
+		document.fonts?.addEventListener?.('loadingdone', layoutMarkers);
+
+		const ratioFromClientY = (clientY: number) => {
+			const rect = track.getBoundingClientRect();
+			return Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+		};
+		const scrollToRatio = (ratio: number, smooth: boolean) => {
+			window.scrollTo({
+				top: ratio * scrollable(),
+				behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'instant',
+			});
+		};
+
+		track.addEventListener('pointerdown', (event: PointerEvent) => {
+			if (event.pointerType === 'mouse' && event.button !== 0) return;
+			// Markers are real links: let their activation (hash, middle-click,
+			// context menu) happen natively instead of hijacking the gesture.
+			if ((event.target as HTMLElement).closest('[data-secnav-marker]')) return;
+			event.preventDefault();
+			dragging = true;
+			try {
+				track.setPointerCapture(event.pointerId);
+			} catch {
+				/* best-effort */
+			}
+			scrollToRatio(ratioFromClientY(event.clientY), false);
+			thumb.focus({ preventScroll: true });
+		});
+		track.addEventListener('pointermove', (event: PointerEvent) => {
+			if (!dragging) return;
+			scrollToRatio(ratioFromClientY(event.clientY), false);
+		});
+		const endDrag = () => {
+			dragging = false;
+		};
+		track.addEventListener('pointerup', endDrag);
+		track.addEventListener('pointercancel', endDrag);
+		track.addEventListener('lostpointercapture', endDrag);
+		window.addEventListener('keydown', (event: KeyboardEvent) => {
+			if (event.key === 'Escape') endDrag();
+		});
+
+		thumb.addEventListener('keydown', (event: KeyboardEvent) => {
+			const step = (delta: number) => {
+				event.preventDefault();
+				window.scrollBy({
+					top: delta * scrollable(),
+					behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+				});
+			};
+			switch (event.key) {
+				case 'ArrowDown':
+				case 'ArrowRight':
+					step(0.1);
+					break;
+				case 'ArrowUp':
+				case 'ArrowLeft':
+					step(-0.1);
+					break;
+				case 'PageDown':
+					step(0.5);
+					break;
+				case 'PageUp':
+					step(-0.5);
+					break;
+				case 'Home':
+					event.preventDefault();
+					scrollToRatio(0, true);
+					break;
+				case 'End':
+					event.preventDefault();
+					scrollToRatio(1, true);
+					break;
+			}
+		});
+
+		layoutMarkers();
+		syncAll();
+		// Layout shifts (images/fonts) move sections: re-place markers once settled.
+		requestAnimationFrame(layoutMarkers);
+		window.addEventListener('load', layoutMarkers);
+	}
+</script>

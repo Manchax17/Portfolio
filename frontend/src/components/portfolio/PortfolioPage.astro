@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
 import PortfolioHeader from './PortfolioHeader.astro';
+import SectionNavigator from './SectionNavigator.astro';
 import SakuraAmbient from './SakuraAmbient.astro';
 import PortfolioHero from './PortfolioHero.astro';
 import PortfolioDesktop from './PortfolioDesktop.astro';
@@ -23,6 +24,7 @@ const t = getExperimentCopy(lang);
 	<noscript><p class="vf-noscript">{t.noscript}</p></noscript>
 
 	<PortfolioHeader {lang} />
+	<SectionNavigator {lang} />
 	<SakuraAmbient />
 
 	<main id="main" class="vf-main pn-page">
@@ -36,62 +38,6 @@ const t = getExperimentCopy(lang);
 	<script>
 		import { initAmbientToggle } from './motion';
 		initAmbientToggle();
-		const page = document.querySelector('.pn-page');
-		if (page) {
-			const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.vf-nav__link'));
-			const sections = links.map(link => document.getElementById(link.hash.slice(1))!);
-			const languages = Array.from(document.querySelectorAll<HTMLAnchorElement>('.vf-lang a[hreflang]'));
-			let previous: HTMLAnchorElement | undefined;
-
-			function resolveHashSection() {
-				if (location.hash === '#trayectoria') return '#sobre-mi';
-				if (location.hash.startsWith('#bk-projects-')) return '#proyectos';
-				if (location.hash.startsWith('#bk-technologies-')) return '#tecnologias';
-				return location.hash;
-			}
-
-			function markSection() {
-				const threshold = innerHeight * 0.35;
-				const activeHash = resolveHashSection();
-				const current =
-					links.find((link, i) => {
-						const { top, bottom } = sections[i].getBoundingClientRect();
-						return link.hash === activeHash && top < innerHeight && bottom > threshold;
-					}) ?? links.find((_, i) => sections[i].getBoundingClientRect().bottom > threshold);
-				if (current === previous) return;
-				previous = current;
-				for (const link of links) {
-					link.classList.toggle('is-active', link === current);
-					if (link === current) link.setAttribute('aria-current', 'location');
-					else link.removeAttribute('aria-current');
-				}
-			}
-
-			function syncLanguage() {
-				const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
-				for (const link of languages) {
-					link.setAttribute('href', link.pathname + (target ? location.hash : ''));
-				}
-			}
-
-			const syncAll = () => {
-				syncLanguage();
-				markSection();
-			};
-
-			let rafId = 0;
-			const onScroll = () => {
-				if (rafId) return;
-				rafId = requestAnimationFrame(() => {
-					rafId = 0;
-					markSection();
-				});
-			};
-
-			window.addEventListener('scroll', onScroll, { passive: true });
-			window.addEventListener('hashchange', syncAll);
-			document.addEventListener('bookchange', syncLanguage);
-			syncAll();
-		}
+		/* Section navigation/highlight moved verbatim to SectionNavigator.astro (M04). */
 	</script>
 </Layout>
