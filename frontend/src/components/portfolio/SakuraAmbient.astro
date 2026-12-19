@@ -52,6 +52,9 @@ const petals = Array.from({ length: CONFIG.desktopPetals }, () => {
 		))
 	}
 </div>
+{/* M02-R2: temporary top layer. A grabbed petal is moved here (same fullscreen
+    coordinates, so no jump) and returned to the ambient layer on release. */}
+<div class="sakura-top" data-ambient-effect data-sakura-top aria-hidden="true"></div>
 
 <style>
 	.sakura {
@@ -60,7 +63,18 @@ const petals = Array.from({ length: CONFIG.desktopPetals }, () => {
 		--sakura-scale: 1;
 		position: fixed;
 		inset: 0;
-		z-index: 40;
+		/* M02-R2 depth order: page background < petals (z 0, before <main> in
+		   DOM) < section content (positioned, later in DOM) < header (z 60)
+		   < held petal (top layer, z 70). Petals therefore fall behind cards,
+		   photos and books, visible only over the page background. */
+		z-index: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.sakura-top {
+		position: fixed;
+		inset: 0;
+		z-index: 70;
 		overflow: hidden;
 		pointer-events: none;
 	}
@@ -77,9 +91,21 @@ const petals = Array.from({ length: CONFIG.desktopPetals }, () => {
 		border-radius: 90% 4% 90% 4%;
 		background: linear-gradient(135deg, var(--sakura-a), var(--sakura-b));
 		opacity: 0;
-		/* Nothing moves without JS (html.js is added pre-paint by Layout). */
+		/* M02-R1: only petals take pointer events; the layer itself stays none.
+		   touch-action:none is scoped to the petal box so page scroll elsewhere
+		   (and book gestures) are untouched. A modest ::after halo makes the
+		   6-16px petals grabbable; see the interactive-below hit-test in JS. */
+		pointer-events: auto;
+		touch-action: none;
+		/* M02-R2: the native cursor is never changed (no grab/grabbing). */
+		/* Nothing animates until M01 sets data-ambient="on" (default off). */
 	}
-	:global(html.js) .sakura-petal {
+	.sakura-petal::after {
+		content: '';
+		position: absolute;
+		inset: -7px;
+	}
+	:global(html[data-ambient='on']) .sakura-petal {
 		animation: sakura-fall var(--sakura-duration) linear infinite;
 		animation-delay: calc(var(--sakura-phase) * -1);
 	}
@@ -123,11 +149,236 @@ const petals = Array.from({ length: CONFIG.desktopPetals }, () => {
 </style>
 
 <script>
+	import { prefersReducedMotion } from './motion';
+
 	const layer = document.querySelector<HTMLElement>('[data-sakura]');
-	if (layer) {
-		const sync = () =>
+	const topLayer = document.querySelector<HTMLElement>('[data-sakura-top]');
+	if (layer && topLayer) {
+		const syncPause = () =>
 			layer.classList.toggle('is-paused', document.visibilityState !== 'visible');
-		sync();
-		document.addEventListener('visibilitychange', sync);
+		syncPause();
+		document.addEventListener('visibilitychange', syncPause);
+
+		/* M02-R1 drag: CSS owns the ambient fall; JS only takes over the grabbed
+		   petal. Grab freezes it at its exact visual spot (no jump), Pointer
+		   Events + capture move it, and on release a short WAAPI inertia glide
+		   hands over to a WAAPI resume-fall that ends off-screen — where the
+		   CSS loop restarts invisibly, so the handoff has no visible jump. */
+		const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+		interface DragState {
+			petal: HTMLElement;
+			pointerId: number;
+			baseLeft: number;
+			baseTop: number;
+			angle: number;
+			durationMs: number;
+			dx: number;
+			dy: number;
+			samples: { x: number; y: number; t: number }[];
+		}
+		let drag: DragState | undefined;
+
+		const rotationOf = (petal: HTMLElement) => {
+			const m = getComputedStyle(petal).transform;
+			if (!m || m === 'none') return 0;
+			const [a, b] = m.slice(m.indexOf('(') + 1).split(',').map(Number);
+			return (Math.atan2(b, a) * 180) / Math.PI;
+		};
+
+		const restorePetal = (petal: HTMLElement) => {
+			if (petal.parentElement !== layer) layer.append(petal);
+			petal.getAnimations().forEach(anim => anim.cancel());
+			petal.classList.remove('is-held');
+			petal.style.animation = '';
+			petal.style.left = '';
+			petal.style.top = '';
+			petal.style.transform = '';
+			petal.style.opacity = '';
+		};
+
+		const resumeFall = (state: DragState, fromDx: number, fromDy: number) => {
+			const vh = window.innerHeight;
+			const endDy = 1.08 * vh - state.baseTop;
+			const progress = clamp((state.baseTop + fromDy + 0.06 * vh) / (1.14 * vh), 0.04, 0.97);
+			const anim = state.petal.animate(
+				[
+					{
+						transform: `translate3d(${fromDx}px, ${fromDy}px, 0) rotate(${state.angle}deg)`,
+						opacity: getComputedStyle(state.petal).opacity,
+					},
+					{
+						transform: `translate3d(${fromDx}px, ${endDy}px, 0) rotate(${state.angle + 150}deg)`,
+						opacity: 0,
+						offset: 1,
+					},
+				],
+				{ duration: Math.max(300, state.durationMs * (1 - progress)), easing: 'linear' },
+			);
+			anim.onfinish = () => {
+				if (!drag || drag.petal === state.petal) restorePetal(state.petal);
+			};
+		};
+
+		const release = (withInertia: boolean) => {
+			if (!drag) return;
+			const state = drag;
+			drag = undefined;
+			if (state.petal.parentElement !== layer) layer.append(state.petal);
+			state.petal.classList.remove('is-held');
+			let dx = state.dx;
+			let dy = state.dy;
+			if (withInertia && state.samples.length > 1) {
+				const last = state.samples[state.samples.length - 1];
+				const prev =
+					[...state.samples].reverse().find(s => last.t - s.t >= 60) ??
+					state.samples[0];
+				const dt = Math.max(16, last.t - prev.t);
+				const vx = ((last.x - prev.x) / dt) * 1000;
+				const vy = ((last.y - prev.y) / dt) * 1000;
+				const gx = clamp(vx * 0.22, -140, 140);
+				const gy = clamp(vy * 0.22, -140, 140);
+				if (Math.abs(gx) > 2 || Math.abs(gy) > 2) {
+					state.petal.animate(
+						[
+							{ transform: `translate3d(${dx}px, ${dy}px, 0) rotate(${state.angle}deg)` },
+							{ transform: `translate3d(${dx + gx}px, ${dy + gy}px, 0) rotate(${state.angle}deg)` },
+						],
+						{ duration: 300, easing: 'cubic-bezier(.17,.84,.44,1)', fill: 'forwards' },
+					);
+					dx += gx;
+					dy += gy;
+				}
+			}
+			resumeFall(state, dx, dy);
+		};
+
+		const cancelDrag = () => {
+			if (drag) release(false);
+		};
+
+		// Depth rule (M02-R2): petals fall behind content, so the browser's
+		// hit-test targets the content above them — the petal itself would
+		// never receive pointerdown. Listen in capture phase on document and
+		// hit-test ourselves: only gestures over free background (transparent
+		// containers above the petal) are taken; anything over an opaque,
+		// interactive, media or text element is left completely untouched.
+		const blocksGrab = (el: Element) => {
+			// html/body paint the page backdrop itself — petals are meant to
+			// be grabbed over it, so they never block.
+			if (el === document.body || el === document.documentElement) return false;
+			if (el.closest('a,button,input,select,textarea,[role="button"]')) return true;
+			if (el.closest('p,h1,h2,h3,h4,h5,h6,li,td,th,code,pre,blockquote,label')) return true;
+			if (['IMG', 'SVG', 'CANVAS', 'VIDEO'].includes(el.tagName)) return true;
+			const style = getComputedStyle(el);
+			if (style.backgroundImage !== 'none') return true;
+			const alpha = Number(style.backgroundColor.match(/[\d.]+(?=\))/)?.[0] ?? 1);
+			return alpha > 0.05;
+		};
+		const grabbablePetalAt = (x: number, y: number): HTMLElement | undefined => {
+			const stack = document.elementsFromPoint(x, y);
+			const petal = stack.find(el =>
+				el.classList.contains('sakura-petal'),
+			) as HTMLElement | undefined;
+			if (!petal || stack.slice(0, stack.indexOf(petal)).some(blocksGrab)) return undefined;
+			return petal;
+		};
+		// Touch: the real target is the content above the petal (its
+		// touch-action allows scrolling), so also cancel the gesture's scroll
+		// — but only when a grab is valid; every other touch scrolls normally.
+		document.addEventListener(
+			'touchstart',
+			(event: TouchEvent) => {
+				if (drag || prefersReducedMotion()) return;
+				if (document.documentElement.dataset.ambient === 'off') return;
+				const touch = event.touches[0];
+				if (touch && grabbablePetalAt(touch.clientX, touch.clientY))
+					event.preventDefault();
+			},
+			{ capture: true, passive: false },
+		);
+		document.addEventListener(
+			'pointerdown',
+			(event: PointerEvent) => {
+			if (drag || prefersReducedMotion()) return;
+			if (event.pointerType === 'mouse' && event.button !== 0) return;
+			if (document.documentElement.dataset.ambient === 'off') return;
+
+			const petal = grabbablePetalAt(event.clientX, event.clientY);
+			if (!petal) return;
+
+			event.preventDefault();
+			event.stopPropagation();
+			const rect = petal.getBoundingClientRect();
+			const cssDuration = parseFloat(
+				getComputedStyle(petal).getPropertyValue('--sakura-duration'),
+			);
+			drag = {
+				petal,
+				pointerId: event.pointerId,
+				baseLeft: rect.left,
+				baseTop: rect.top,
+				angle: rotationOf(petal),
+				durationMs: Number.isFinite(cssDuration) ? cssDuration * 1000 : 12000,
+				dx: 0,
+				dy: 0,
+				samples: [{ x: event.clientX, y: event.clientY, t: performance.now() }],
+			};
+			petal.getAnimations().forEach(anim => anim.cancel());
+			petal.style.animation = 'none';
+			petal.style.left = `${rect.left}px`;
+			petal.style.top = `${rect.top}px`;
+			petal.style.transform = `rotate(${drag.angle}deg)`;
+			petal.style.opacity = getComputedStyle(petal).opacity;
+			petal.classList.add('is-held');
+			topLayer.append(petal); // elevate to the temporary held layer (same fullscreen coords)
+			try {
+				petal.setPointerCapture(event.pointerId);
+			} catch {
+				/* Capture is best-effort; window move/up listeners still clean up safely. */
+			}
+			},
+			true,
+		);
+
+		window.addEventListener('pointermove', (event: PointerEvent) => {
+			if (!drag || event.pointerId !== drag.pointerId) return;
+			const first = drag.samples[0];
+			const size = drag.petal.getBoundingClientRect();
+			drag.dx = clamp(
+				event.clientX - first.x,
+				-drag.baseLeft,
+				window.innerWidth - drag.baseLeft - size.width,
+			);
+			drag.dy = clamp(
+				event.clientY - first.y,
+				-drag.baseTop,
+				window.innerHeight - drag.baseTop - size.height,
+			);
+			drag.petal.style.transform = `translate3d(${drag.dx}px, ${drag.dy}px, 0) rotate(${drag.angle}deg)`;
+			drag.samples.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+			if (drag.samples.length > 12) drag.samples.shift();
+		});
+
+		const endDrag = (event: PointerEvent, inertia: boolean) => {
+			if (drag && event.pointerId === drag.pointerId) release(inertia);
+		};
+		window.addEventListener('pointerup', (e: PointerEvent) => endDrag(e, true));
+		window.addEventListener('pointercancel', (e: PointerEvent) => endDrag(e, false));
+		layer.addEventListener('lostpointercapture', () => cancelDrag());
+		topLayer.addEventListener('lostpointercapture', () => cancelDrag());
+
+		// Safe release if effects are switched off, motion is reduced, or the tab hides mid-drag.
+		window.addEventListener('ambientchange', (e: Event) => {
+			if (!(e as CustomEvent<{ enabled: boolean }>).detail?.enabled) cancelDrag();
+		});
+		window
+			.matchMedia('(prefers-reduced-motion: reduce)')
+			.addEventListener('change', (e: MediaQueryListEvent) => {
+				if (e.matches) cancelDrag();
+			});
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState !== 'visible') cancelDrag();
+		});
 	}
 </script>

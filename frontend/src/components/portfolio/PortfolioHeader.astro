@@ -51,7 +51,8 @@ const nav = [
 				type="button"
 				class="ambient-toggle"
 				data-ambient-toggle
-				aria-pressed="true"
+				data-reduced-title={t.ambientReduced}
+				aria-pressed="false"
 				aria-label={t.ambientLabel}
 				title={t.ambientLabel}
 			>
@@ -90,19 +91,33 @@ const nav = [
 
 <style>
 	.ambient-toggle {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 2rem;
-		height: 2rem;
-		border: 1px solid var(--vf-border);
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 1px solid transparent;
 		border-radius: 999px;
-		background: transparent;
-		color: var(--vf-accent-ink);
+		background: var(--vf-accent);
+		color: var(--vf-on-accent);
 		cursor: pointer;
 	}
 	.ambient-toggle[aria-pressed='false'] {
-		opacity: 0.45;
+		background: transparent;
+		border-color: var(--vf-border);
+		color: var(--vf-accent-ink);
+		opacity: 0.55;
+	}
+	.ambient-toggle[aria-pressed='false']::after {
+		content: '';
+		position: absolute;
+		left: 18%;
+		right: 18%;
+		top: 50%;
+		height: 1.5px;
+		background: currentColor;
+		transform: rotate(-38deg);
 	}
 	.ambient-toggle:focus-visible {
 		outline: 2px solid var(--vf-accent);
