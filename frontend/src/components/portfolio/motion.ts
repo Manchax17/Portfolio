@@ -1,0 +1,76 @@
+/* M01 Motion Foundation — shared ambient-motion preference.
+   Single source of truth for M02-M05: <html data-ambient="on|off">, kept in
+   sync here, persisted in localStorage, and announced via an `ambientchange`
+   CustomEvent so effects can pause/resume without a page reload.
+   Without JS there is no data-ambient attribute and no ambient layer animates
+   (the CSS policy in motion.css applies only once JS opts in). */
+
+const STORAGE_KEY = 'vf-ambient';
+const REDUCED = '(prefers-reduced-motion: reduce)';
+
+export type AmbientPreference = 'on' | 'off';
+
+export const prefersReducedMotion = (): boolean =>
+	window.matchMedia(REDUCED).matches;
+
+export const isAmbientEnabled = (preference: AmbientPreference): boolean =>
+	preference === 'on' && !prefersReducedMotion();
+
+function storedPreference(): AmbientPreference {
+	try {
+		return window.localStorage.getItem(STORAGE_KEY) === 'off' ? 'off' : 'on';
+	} catch {
+		return 'on';
+	}
+}
+
+export function applyAmbientPreference(preference: AmbientPreference, persist = false): boolean {
+	const enabled = isAmbientEnabled(preference);
+	document.documentElement.dataset.ambient = enabled ? 'on' : 'off';
+	if (persist) {
+		try {
+			window.localStorage.setItem(STORAGE_KEY, preference);
+		} catch {
+			/* Persistence is optional. */
+		}
+	}
+	window.dispatchEvent(new CustomEvent('ambientchange', { detail: { enabled } }));
+	return enabled;
+}
+
+/** Wire any [data-ambient-toggle] control (button/select) added by M02+.
+ *  Safe to call when no toggle exists yet: it still applies the stored
+ *  preference, reacts to OS reduced-motion changes, and keeps toggles synced. */
+export function initAmbientToggle(): void {
+	const toggles = Array.from(
+		document.querySelectorAll<HTMLElement>('[data-ambient-toggle]'),
+	);
+	const syncToggles = (enabled: boolean) => {
+		for (const toggle of toggles) {
+			if (toggle instanceof HTMLSelectElement) toggle.value = enabled ? 'on' : 'off';
+			else toggle.setAttribute('aria-pressed', String(enabled));
+		}
+	};
+
+	const apply = (preference: AmbientPreference, persist = false) =>
+		syncToggles(applyAmbientPreference(preference, persist));
+
+	apply(storedPreference());
+
+	for (const toggle of toggles) {
+		if (toggle instanceof HTMLSelectElement) {
+			toggle.addEventListener('change', () =>
+				apply(toggle.value === 'off' ? 'off' : 'on', true),
+			);
+		} else {
+			toggle.addEventListener('click', () => {
+				const current = document.documentElement.dataset.ambient === 'on';
+				apply(current ? 'off' : 'on', true);
+			});
+		}
+	}
+
+	window
+		.matchMedia(REDUCED)
+		.addEventListener('change', () => apply(storedPreference()));
+}

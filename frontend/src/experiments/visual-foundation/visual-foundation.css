@@ -251,7 +251,7 @@ svg {
 	font-weight: 700;
 	text-decoration: none;
 	transform: translateY(-180%);
-	transition: transform 120ms ease;
+	transition: transform var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
 }
 
 .vf-skip-link:focus {

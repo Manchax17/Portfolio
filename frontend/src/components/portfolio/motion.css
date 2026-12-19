@@ -1,0 +1,33 @@
+/* M01 Motion Foundation — shared motion tokens and ambient-effect policy.
+   Consumers (M02-M05) must reference these tokens instead of magic values,
+   animate only transform/opacity, and tag decorative ambient layers with
+   [data-ambient-effect]. The global reduced-motion kill-switch lives in
+   visual-foundation.css; the rules below additionally gate ambient layers. */
+:root {
+	--motion-duration-fast: 120ms;
+	--motion-duration-medium: 240ms;
+	--motion-duration-slow: 480ms;
+	--motion-duration-ambient: 12s;
+	--motion-easing-standard: ease;
+	--motion-easing-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
+	--motion-distance-sm: 0.5rem;
+	--motion-distance-md: 1rem;
+}
+
+/* Ambient switch off (motion.ts sets data-ambient on <html>): no ambient layer renders. */
+html[data-ambient='off'] [data-ambient-effect] {
+	display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--motion-duration-fast: 0.01ms;
+		--motion-duration-medium: 0.01ms;
+		--motion-duration-slow: 0.01ms;
+	}
+
+	/* Ambient layers are decorative: hide them outright under reduced motion. */
+	[data-ambient-effect] {
+		display: none !important;
+	}
+}
