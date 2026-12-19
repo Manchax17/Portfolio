@@ -10,7 +10,7 @@
 |---|---|---|
 | A00 | [Documentación y diseño](A00_DOCUMENTATION.md) | Este documento |
 | A01 | [Contenedor DesktopAccessories](A01_CONTAINER.md) | Implementado (pendiente revisión) |
-| A02 | [Mascota Virtual](A02_VIRTUAL_PET.md) | Planificado (dep. A01) |
+| A02 | [Mascota Virtual](A02_VIRTUAL_PET.md) | Implementado (pendiente revisión) |
 | A03 | [Motor de Audio 8 Bits](A03_AUDIO_8BIT.md) | Planificado (dep. A02) |
 | A04 | [Reproductor de Discos](A04_DISC_PLAYER.md) | Planificado (dep. A01) |
 | A05 | [Integración de Preferencias](A05_PREFERENCES.md) | Planificado (dep. A02+A04) |

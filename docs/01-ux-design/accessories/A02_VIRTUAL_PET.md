@@ -1,6 +1,8 @@
 # A02 — Mascota Virtual
 
-**Estado:** Planificado (sin implementar). **Módulo:** A02. **Objetivo:** Mascota estilo Tamagotchi original: dispositivo retro, pantalla LCD pixel-art, cuidados, persistencia y descanso sin muerte.
+**Estado:** Implementado en `feature/a02-virtual-pet` (pendiente de revisión). **Módulo:** A02. **Objetivo:** Mascota estilo Tamagotchi original: dispositivo retro, pantalla LCD pixel-art, cuidados, persistencia y descanso sin muerte.
+
+**Entrega A02:** `VirtualPet.astro` (slot `pet` de DesktopAccessories) + `pet.ts` (lógica pura) + `pet-sprites.ts` (sprites SVG propios 12×11 por estado/acción). Dispositivo redondeado Pink Noir, pantalla LCD con retícula, sprite server-rendered inicial (visible sin JS), barras Hambre/Felicidad/Limpieza, nombre editable (defecto **Bit**) y edad en días. Botones A Alimentar (+25 hambre/+5 felicidad), B Jugar (+25 felicidad/−8 hambre/−6 limpieza), C Limpiar (+35 limpieza/+3 felicidad), todo clampeado 0–100. Reacciones: sprites eat/play/clean + animación breve por acción (sin animación con reduced-motion). Decay aprobado: hambre −1/6h, felicidad −1/12h, limpieza −1/24h por tiempo real entre `lastSeenAt` y ahora (idempotente: `lastSeenAt` avanza en cada guardado; recargar no doble-aplica). Ausencia ≥7 días ⇒ **descanso**: el desgaste se aplica hasta suelos seguros (hambre 10, felicidad 15, limpieza 10) y el estado es `sleeping`; cualquier acción despierta. **Sin muerte nunca.** Datos corruptos/incompatibles ⇒ mascota nueva segura (parseo validado). Cada acción despacha `window` `CustomEvent('petaction', {detail:{action,status,state}})` — interfaz lista para A03, sin Web Audio en este módulo. Recálculo al cargar y al volver la pestaña visible; sin intervalos continuos.
 
 ## Dependencias
 - A01 (contenedor). Audio llega en A03 (la mascota emite eventos, no sonido directo).
@@ -31,11 +33,16 @@ No copiar personajes/sprites de Tamagotchi reales; sin sonidos en A02 (van en A0
 - Sin intervalos por frame: recalcular al cargar, al volver la pestaña visible y tras cada acción; tick opcional ≥30s solo si la pestaña está visible.
 
 ## Criterios de aceptación verificables
-- [ ] Primera visita: mascota creada con stats iniciales y nombre; persiste tras recarga.
-- [ ] Alimentar/Jugar/Limpiar cambian stats en la dirección esperada y se guardan.
-- [ ] Decay simulado (reloj manipulado en test): stats bajan con el tiempo; ausencia larga ⇒ descanso, nunca muerte ni reset.
-- [ ] Edad = días desde creación; nombre editable persiste.
-- [ ] Sin JS: dispositivo y sprite inicial visibles; botones inertes.
+- [x] Primera visita: mascota creada con stats iniciales y nombre; persiste tras recarga. *(CDP: Bit 80/80/90 edad 0; persiste tras reload)*
+- [x] Alimentar/Jugar/Limpiar cambian stats en la dirección esperada y se guardan. *(CDP con clics reales: feed 100/85, play felicidad 100 y limpieza 84, clean 100; eventos `petaction` feed/play/clean capturados para A03)*
+- [x] Decay simulado (reloj manipulado en test): stats bajan con el tiempo; ausencia larga ⇒ descanso, nunca muerte ni reset. *(2d ⇒ 72/76/88 exacto; 30d ⇒ resting con suelos 10/20/60 y estado «Descansando»; feed despierta a 35)*
+- [x] Edad = días desde creación; nombre editable persiste. *(renombre a «Mochi» persiste tras recarga; edad testeada en lógica pura: 0 y 3 días)*
+- [x] Sin JS: dispositivo y sprite inicial visibles; botones inertes. *(sprite SVG server-rendered en el HTML)*
+
+## Evidencia (A02)
+- **Prueba automatizada versionada:** `frontend/scripts/check-pet-state.mjs` — 26 checks (creación, tasas exactas de decay por hora, idempotencia, clamps, descanso 7d exacto, suelos, despertar, corrupción `not-json`/versión errónea/NaN, round-trip) en verde con `node frontend/scripts/check-pet-state.mjs`. Decisión documentada: tras ausencia larga el desgaste se aplica hasta los suelos (no congela valores altos).
+- CDP Chrome: acciones/renombre/decay/descanso/corrupción/teclado (Enter sobre botón focuseado, tras ajustar el evento sintético con `text:'\r'`), reduced-motion detiene la animación del sprite, móvil sin overflow, 0 errores de consola. Capturas locales: `33-a02-bit-light-desktop.png`, `34-a02-bit-en-dark.png`, `35-a02-bit-mobile.png`.
+- Pendiente manual: revisión visual del propietario (expresividad del sprite), SR real, táctil real en dispositivo.
 
 ## Pruebas
 Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y reduced-motion; registrar comando/resultados en checkpoint. Evidencia visual en `docs/01-ux-design/evidence/a0x-*/` (local, convención existente). Sin suite frontend: validación CDP cuando aplique.
