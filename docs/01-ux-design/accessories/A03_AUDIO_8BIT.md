@@ -1,14 +1,17 @@
 # A03 — Motor de Audio 8 Bits
 
-**Estado:** Planificado (sin implementar). **Módulo:** A03. **Objetivo:** Sonidos originales de 8 bits con Web Audio API para la mascota, desactivados por defecto.
+**Estado:** Planificado (sin implementar; alcance actualizado en M05-R1 → renumerado aquí como actualización A02-R1). **Módulo:** A03. **Objetivo:** Motor de audio compartido de 8 bits (Web Audio API) para mascota, escritorio virtual, terminal y Codec; desactivado por defecto.
 
 ## Dependencias
-- A02 (eventos de acción/estado). Sin dependencia de A04.
+- A02 (`petaction` es el primer consumidor). Sin dependencia de A04.
 
 ## Alcance
-- `pet-sound.ts`: API `playPetSound('feed'|'play'|'clean'|'happy'|'sleep')` con secuencias de osciladores (cuadrada/triangular), envolventes cortas y ganancia baja.
-- Contexto creado/reanudado solo tras gesto del usuario; melodías 100% originales, sin archivos ni samples.
-- Respeta el interruptor de A05 (clave `vf-pet-sound`, defecto **off**): si está off, API no-op.
+- **Motor compartido, no exclusivo de la mascota:** registro centralizado de efectos (`registerSound(id, sequence)` + `playSound(id, category)`), `AudioContext` único reutilizable creado/reanudado solo tras gesto explícito del usuario.
+- Volumen global (gain maestro ≤0.15) y **categorías independientes** (p. ej. `pet`, futuras `desktop`, `terminal`, `codec`) con activación por categoría; los efectos de mascota actuales (`feed|play|clean|happy|sleep`) son la primera categoría registrada vía `pet-sound.ts` como adaptador sobre el motor.
+- Gestión segura de reproducción simultánea: límite de voces por categoría, corte/reinicio limpio de secuencias solapadas, nada de capas infinitas.
+- Melodías 100% originales sintetizadas (osciladores cuadrada/triangular + envolventes), sin archivos ni samples.
+- Respeta el interruptor de A05 (clave `vf-pet-sound`, defecto **off**): si está off, API no-op. Activación siempre explícita por interacción; jamás autoplay.
+- Consumidores futuros previstos sin trabajo extra: escritorio virtual (aperturas/sonidos de ventana), terminal (teclas/errores) y Codec (blips de diálogo).
 
 ## Exclusiones
 No música de terceros ni ringtones conocidos; sin autoplay bajo ninguna circunstancia; sin APIs de audio alternativas.

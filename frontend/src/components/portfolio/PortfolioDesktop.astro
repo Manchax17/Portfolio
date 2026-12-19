@@ -3,6 +3,7 @@ import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual
 import MountainArt from '../../experiments/visual-foundation/MountainArt.astro';
 import PortfolioBand from './PortfolioBand.astro';
 import DesktopAccessories from './DesktopAccessories.astro';
+import VirtualPet from './VirtualPet.astro';
 import './desktop.css';
 
 interface Props { lang: ExperimentLang }
@@ -72,7 +73,9 @@ const files = [
 			</div>
 		</div>
 	</div>
-	<DesktopAccessories lang={Astro.props.lang} />
+	<DesktopAccessories lang={Astro.props.lang}>
+		<VirtualPet slot="pet" lang={Astro.props.lang} />
+	</DesktopAccessories>
 </PortfolioBand>
 
 <script>

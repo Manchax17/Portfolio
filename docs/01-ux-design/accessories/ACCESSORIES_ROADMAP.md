@@ -23,5 +23,22 @@
 ## Protocolo de continuidad
 Igual que en motion: `AGENTS.md` → este índice (`README.md` de accessories) → módulo asignado (+dependencias) → `.local/HANDOFF.md`; verificar rama/SHA; continuar desde `.local/PROGRESS.md`; checkpoint con módulo, SHA, archivos, pruebas, pendientes y siguiente acción exacta. «Terminado» solo con evidencia verificable.
 
+## Extensiones comprometidas posteriores a A06 (aprobadas, no iniciadas)
+
+### Virtual Desktop
+- Gestor de ventanas reutilizable (abrir/cerrar/enfocar/arrastrar según alcance que se defina).
+- Dos instancias independientes del escritorio (profesional y de accesorios) sin compartir estado de ventanas.
+- **Escritorio profesional:** terminal Bash simulada, `fastfetch` personalizado, sistema de archivos virtual, explorador y visor Markdown con los archivos ya existentes (`trayectoria.md`, `about.md`, `projects/`, `technologies.md`).
+- **Escritorio de accesorios:** VirtualPet y DiscPlayer como ventanas (el contenedor A01 se adapta sin rehacer componentes; el estado `vf-pet` no depende del contenedor).
+- Integración con el motor de audio compartido (A03): categorias `desktop`/`terminal`.
+
+### Codec Communication
+- Interfaz original inspirada en las comunicaciones de Metal Gear Solid (sin assets ni nombres de la franquicia).
+- Ubicación propuesta: pantalla derecha de la portada.
+- Personaje desconocido a la izquierda; retrato estilizado del propietario a la derecha (**fotografía de referencia pendiente de entrega**).
+- Diálogos, animaciones y efectos sonoros originales vía el motor compartido (categoría `codec`).
+
+Ambas extensiones son fases comprometidas posteriores a A06; códigos de módulo por asignar. No se implementan en A02-R1 ni en A03–A06 salvo lo ya descrito.
+
 ## Definición de terminado de la fase
 A01–A06 con criterios verificados e informe A06; los pendientes de dispositivo real quedan listados sin maquillar.

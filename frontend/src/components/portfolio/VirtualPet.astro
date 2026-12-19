@@ -1,0 +1,427 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+import { spriteSvg } from './pet-sprites';
+
+/* A02 VirtualPet ("Bit"): original retro device + pixel-art sprite.
+   Server renders a complete static pet (no-JS safe); pet.ts hydrates state. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<div class="pet" data-pet>
+	<div class="pet-device">
+		<div class="pet-screen">
+			<div class="pet-sprite" data-pet-sprite aria-hidden="true" set:html={spriteSvg('normal')} />
+			<div
+				class="pet-status"
+				data-pet-status
+				role="status"
+				aria-live="polite"
+				data-current="normal"
+				data-normal={t.petStatusNormal}
+				data-happy={t.petStatusHappy}
+				data-hungry={t.petStatusHungry}
+				data-dirty={t.petStatusDirty}
+				data-sleeping={t.petStatusResting}
+			>{t.petStatusNormal}</div>
+			<div class="pet-stats">
+				<div class="pet-stat">
+					<span>{t.petHunger}</span>
+					<span class="pet-bar"><i data-pet-bar="hunger" style="width:80%"></i></span>
+					<span class="pet-stat-val" data-pet-val="hunger">80</span>
+				</div>
+				<div class="pet-stat">
+					<span>{t.petHappiness}</span>
+					<span class="pet-bar"><i data-pet-bar="happiness" style="width:80%"></i></span>
+					<span class="pet-stat-val" data-pet-val="happiness">80</span>
+				</div>
+				<div class="pet-stat">
+					<span>{t.petCleanliness}</span>
+					<span class="pet-bar"><i data-pet-bar="cleanliness" style="width:90%"></i></span>
+					<span class="pet-stat-val" data-pet-val="cleanliness">90</span>
+				</div>
+			</div>
+		</div>
+
+		<div class="pet-name-row">
+			<span class="pet-name" data-pet-name>Bit</span>
+			<button type="button" class="pet-edit" data-pet-edit aria-label={t.petEditName} title={t.petEditName}>
+				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+				</svg>
+			</button>
+			<span class="pet-age"><span data-pet-age>0</span> {t.petAge}</span>
+		</div>
+		<form class="pet-rename" data-pet-rename hidden>
+			<input data-pet-name-input type="text" maxlength="24" autocomplete="off" aria-label={t.petEditName} />
+			<button type="submit" class="pet-save">{t.petSaveName}</button>
+			<button type="button" class="pet-cancel" data-pet-cancel aria-label={t.petCancelName}>{t.petCancelName}</button>
+		</form>
+
+		<div class="pet-buttons">
+			<div class="pet-control">
+				<button type="button" class="pet-btn" data-pet-action="feed" aria-label={t.petFeed} title={t.petFeed}>
+					<span class="pet-btn-letter" aria-hidden="true">A</span>
+				</button>
+				<span class="pet-btn-label" aria-hidden="true">{t.petFeed}</span>
+			</div>
+			<div class="pet-control">
+				<button type="button" class="pet-btn" data-pet-action="play" aria-label={t.petPlay} title={t.petPlay}>
+					<span class="pet-btn-letter" aria-hidden="true">B</span>
+				</button>
+				<span class="pet-btn-label" aria-hidden="true">{t.petPlay}</span>
+			</div>
+			<div class="pet-control">
+				<button type="button" class="pet-btn" data-pet-action="clean" aria-label={t.petClean} title={t.petClean}>
+					<span class="pet-btn-letter" aria-hidden="true">C</span>
+				</button>
+				<span class="pet-btn-label" aria-hidden="true">{t.petClean}</span>
+			</div>
+		</div>
+	</div>
+</div>
+
+<style>
+	.pet {
+		display: flex;
+		justify-content: center;
+		height: 100%;
+	}
+	.pet-device {
+		width: min(100%, 19rem);
+		padding: 1.1rem 1.1rem 1.25rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 2.2rem;
+		background: linear-gradient(160deg, var(--vf-surface-elevated), var(--vf-surface));
+		box-shadow: var(--vf-shadow-sm);
+	}
+	.pet-screen {
+		border: 2px solid var(--vf-border-strong);
+		border-radius: 1rem;
+		padding: 0.8rem 0.9rem 0.7rem;
+		background:
+			linear-gradient(color-mix(in srgb, var(--vf-accent) 10%, transparent) 1px, transparent 1px),
+			linear-gradient(90deg, color-mix(in srgb, var(--vf-accent) 10%, transparent) 1px, transparent 1px),
+			linear-gradient(180deg, var(--vf-surface-inset), var(--vf-bg));
+		background-size: 6px 6px, 6px 6px, 100% 100%;
+		text-align: center;
+	}
+	.pet-sprite {
+		/* Container-relative: shrinks with the future window/instance width. */
+		width: min(6.5rem, 62%);
+		aspect-ratio: 12 / 11;
+		height: auto;
+		margin: 0.2rem auto 0;
+		animation: pet-bob 2.4s ease-in-out infinite alternate;
+	}
+	.pet-sprite svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	@keyframes pet-bob {
+		from { transform: translateY(0); }
+		to { transform: translateY(-3px); }
+	}
+	.pet-sprite.act-feed { animation: pet-eat 0.5s ease-in-out 2; }
+	.pet-sprite.act-play { animation: pet-wiggle 0.6s ease-in-out; }
+	.pet-sprite.act-clean { animation: pet-shine 0.5s ease-in-out; }
+	@keyframes pet-eat {
+		0%, 100% { transform: translateY(0) scale(1); }
+		40% { transform: translateY(3px) scale(1.04); }
+	}
+	@keyframes pet-wiggle {
+		0%, 100% { transform: rotate(0deg); }
+		25% { transform: rotate(-4deg) translateY(-4px); }
+		60% { transform: rotate(4deg) translateY(-2px); }
+	}
+	@keyframes pet-shine {
+		0%, 100% { opacity: 1; }
+		50% { opacity: 0.55; }
+	}
+	.pet-status {
+		min-height: 1.1rem;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--vf-accent-ink);
+	}
+	.pet-stats {
+		display: grid;
+		gap: 0.3rem;
+		margin-top: 0.5rem;
+		text-align: left;
+	}
+	.pet-stat {
+		display: grid;
+		grid-template-columns: 4.6rem 1fr 1.8rem;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.68rem;
+		font-weight: 600;
+		color: var(--vf-text-secondary);
+	}
+	.pet-bar {
+		height: 0.45rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--vf-text-muted) 30%, transparent);
+		overflow: hidden;
+	}
+	.pet-bar i {
+		display: block;
+		height: 100%;
+		border-radius: 999px;
+		background: var(--vf-accent);
+		transition: width var(--motion-duration-medium, 240ms) var(--motion-easing-standard, ease);
+	}
+	.pet-bar i.is-low {
+		background: #d64560;
+	}
+	.pet-stat-val {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.pet-name-row {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		margin-top: 0.85rem;
+	}
+	.pet-name {
+		font-weight: 700;
+		font-size: 1.05rem;
+		color: var(--vf-text);
+	}
+	.pet-edit {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.9rem;
+		height: 1.9rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		cursor: pointer;
+	}
+	.pet-edit:focus-visible,
+	.pet-btn:focus-visible,
+	.pet-save:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.pet-age {
+		font-size: 0.78rem;
+		color: var(--vf-text-muted);
+	}
+	.pet-rename {
+		display: flex;
+		gap: 0.45rem;
+		justify-content: center;
+		margin-top: 0.55rem;
+	}
+	.pet-rename[hidden] {
+		display: none;
+	}
+	.pet-rename input {
+		width: 9rem;
+		min-height: 2rem;
+		padding: 0.3rem 0.6rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.5rem;
+		background: var(--vf-bg);
+		color: var(--vf-text);
+		font: inherit;
+		font-size: 0.85rem;
+	}
+	.pet-save {
+		min-height: 2rem;
+		padding: 0.3rem 0.8rem;
+		border: 0;
+		border-radius: 0.5rem;
+		background: var(--vf-accent);
+		color: var(--vf-on-accent);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.pet-cancel {
+		min-height: 2rem;
+		padding: 0.3rem 0.7rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.5rem;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		cursor: pointer;
+	}
+	.pet-cancel:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.pet-buttons {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-top: 0.95rem;
+		padding: 0 0.15rem;
+	}
+	.pet-control {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.3rem;
+		min-width: 44px;
+	}
+	.pet-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		min-width: 44px;
+		min-height: 44px;
+		border-radius: 50%;
+		border: 1px solid var(--vf-border-strong);
+		background: linear-gradient(180deg, var(--vf-surface-elevated), var(--vf-surface));
+		color: var(--vf-text);
+		cursor: pointer;
+		box-shadow: 0 2px 0 var(--vf-border-strong);
+		transition: transform var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
+	}
+	.pet-btn:active {
+		transform: translateY(2px);
+		box-shadow: none;
+	}
+	.pet-btn-letter {
+		font-weight: 800;
+		font-size: 1.15rem;
+		line-height: 1;
+		color: var(--vf-accent-ink);
+	}
+	.pet-btn-label {
+		font-size: 0.68rem;
+		font-weight: 600;
+		white-space: nowrap;
+		color: var(--vf-text-muted);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pet-sprite,
+		.pet-sprite.act-feed,
+		.pet-sprite.act-play,
+		.pet-sprite.act-clean {
+			animation: none;
+		}
+		.pet-bar i {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import {
+		applyAction,
+		loadPet,
+		petAgeDays,
+		petStatus,
+		savePet,
+		type PetAction,
+		type PetState,
+		type PetStatus,
+	} from './pet';
+	import { spriteSvg, type PetSprite } from './pet-sprites';
+
+	const root = document.querySelector<HTMLElement>('[data-pet]');
+	if (root) {
+		const spriteEl = root.querySelector<HTMLElement>('[data-pet-sprite]')!;
+		const statusEl = root.querySelector<HTMLElement>('[data-pet-status]')!;
+		const nameEl = root.querySelector<HTMLElement>('[data-pet-name]')!;
+		const ageEl = root.querySelector<HTMLElement>('[data-pet-age]')!;
+		const renameForm = root.querySelector<HTMLFormElement>('[data-pet-rename]')!;
+		const renameInput = root.querySelector<HTMLInputElement>('[data-pet-name-input]')!;
+		let state: PetState = loadPet();
+		let reactionTimer = 0;
+
+		const render = (sprite?: PetSprite) => {
+			const status = petStatus(state);
+			spriteEl.innerHTML = spriteSvg(sprite ?? status);
+			nameEl.textContent = state.name;
+			ageEl.textContent = String(petAgeDays(state, Date.now()));
+			for (const key of ['hunger', 'happiness', 'cleanliness'] as const) {
+				const bar = root.querySelector<HTMLElement>(`[data-pet-bar="${key}"]`);
+				const val = root.querySelector<HTMLElement>(`[data-pet-val="${key}"]`);
+				if (bar) {
+					bar.style.width = `${state[key]}%`;
+					bar.classList.toggle('is-low', state[key] < 35);
+				}
+				if (val) val.textContent = String(state[key]);
+			}
+			const statusText = statusEl.dataset[status];
+			if (statusEl.dataset.current !== status && statusText) {
+				statusEl.dataset.current = status;
+				statusEl.textContent = statusText;
+			}
+		};
+
+		for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-pet-action]')) {
+			btn.addEventListener('click', () => {
+				const action = btn.dataset.petAction as PetAction;
+				state = applyAction(state, action, Date.now());
+				savePet(state);
+				const sprite: PetSprite =
+					action === 'feed' ? 'eat' : action === 'play' ? 'play' : 'clean';
+				spriteEl.classList.add(`act-${action}`);
+				render(sprite);
+				// A03 hook: sound engine will subscribe to this event.
+				window.dispatchEvent(
+					new CustomEvent('petaction', { detail: { action, status: petStatus(state), state } }),
+				);
+				window.clearTimeout(reactionTimer);
+				reactionTimer = window.setTimeout(() => {
+					spriteEl.classList.remove(`act-${action}`);
+					render();
+				}, 950);
+			});
+		}
+
+		root.querySelector<HTMLButtonElement>('[data-pet-edit]')?.addEventListener('click', () => {
+			renameForm.hidden = !renameForm.hidden;
+			if (!renameForm.hidden) {
+				renameInput.value = state.name;
+				renameInput.focus();
+				renameInput.select();
+			}
+		});
+		const editButton = root.querySelector<HTMLButtonElement>('[data-pet-edit]');
+		const closeRename = () => {
+			renameForm.hidden = true;
+			editButton?.focus({ preventScroll: true });
+		};
+		root.querySelector<HTMLButtonElement>('[data-pet-cancel]')?.addEventListener('click', closeRename);
+		renameInput.addEventListener('keydown', (event: KeyboardEvent) => {
+			if (event.key === 'Escape') closeRename();
+		});
+		renameForm.addEventListener('submit', (event: SubmitEvent) => {
+			event.preventDefault();
+			const next = renameInput.value.trim().slice(0, 24);
+			if (next) {
+				state = { ...state, name: next, lastSeenAt: Date.now() };
+				savePet(state);
+				render();
+			}
+			closeRename();
+		});
+
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') {
+				state = loadPet();
+				render();
+			}
+		});
+
+		render();
+	}
+</script>
