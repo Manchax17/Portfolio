@@ -9,7 +9,7 @@
 6. **M06** Integrated Validation — matriz completa + Netlify Deploy Preview.
 **D01** es independiente (trackear deployments en GitHub) y puede ir en paralelo; no implementarlo dentro de M01–M06.
 
-**Estado (2026-12-19):** M01 ✔ (#16), M02+R1+R2 ✔ (#18/#19/#20), M03 ✔ (#17), M04+M04-R1+M04-R2 ✔ (#21), M05 implementado (`feature/m05-section-transitions`, pendiente de revisión/fusión; incluye navegador desactivado por defecto). Siguiente: M06 (solo tras integrar M05). D01 sigue sin implementar.
+**Estado (2026-12-19):** M01 ✔ (#16), M02+R1+R2 ✔ (#18/#19/#20), M03 ✔ (#17), M04+M04-R1+M04-R2 ✔ (#21), M05+M05-R1 implementados (PR #22 pendiente de revisión/fusión), M06 ejecutado sobre la candidata (veredicto: apto condicionado a fusionar #22). El roadmap de animación queda cerrado salvo pendientes manuales con dispositivo real y D01 (independiente, sin implementar).
 
 ## Estrategia Git (por módulo)
 - Partir de `origin/develop` actualizado; una rama por módulo (`feature/motion-foundation`, `feature/hero-typewriter`, `feature/sakura-ambient`, `feature/section-navigator`, `feature/section-transitions`, `docs/motion-validation`, `docs/github-deployments`).
