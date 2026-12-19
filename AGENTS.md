@@ -132,3 +132,4 @@ Todo cambio debe aspirar a:
 - Arquitectura: `docs/00-discovery/ARCHITECTURE.md`.
 - ADRs: `docs/adr/README.md`.
 - Plan modular de motion (M00–M06) y continuidad entre agentes: `docs/01-ux-design/motion/README.md`; tracking de despliegues: `docs/deployment/GITHUB_DEPLOYMENTS.md`. Leer solo el módulo asignado + `.local/HANDOFF.md` (privado, no versionado).
+- Fase de accesorios de escritorio (A00–A06, solo planificación hasta autorización por módulo): `docs/01-ux-design/accessories/README.md`.
