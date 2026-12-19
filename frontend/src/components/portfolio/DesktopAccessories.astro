@@ -1,0 +1,57 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+
+/* A01: static container for the desktop accessories (VirtualPet in A02,
+   DiscPlayer in A04). Rendered inside #sobre-mi after the interactive
+   desktop; spaces are honest empty frames until those modules land. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<section class="accessories" data-reveal="body" data-accessories aria-label={t.accessoriesLabel}>
+	<div class="accessory-panel" data-accessory="pet" role="region" aria-label={t.accessoriesPetLabel}>
+		<slot name="pet" />
+	</div>
+	<div class="accessory-panel" data-accessory="disc" role="region" aria-label={t.accessoriesDiscLabel}>
+		<slot name="disc" />
+	</div>
+</section>
+
+<style>
+	.accessories {
+		/* Span the full band width (rail + content columns) under the desktop. */
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.25rem;
+		margin-top: 1.5rem;
+	}
+	.accessory-panel {
+		position: relative;
+		min-height: 17rem;
+		padding: 1.25rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 1.25rem;
+		background: var(--vf-surface);
+	}
+	/* Subtle retro/Y2K inner frame; the actual devices render inside the slots. */
+	.accessory-panel::after {
+		content: '';
+		position: absolute;
+		inset: 0.55rem;
+		border: 1px dashed color-mix(in srgb, var(--vf-accent) 45%, transparent);
+		border-radius: 0.8rem;
+		pointer-events: none;
+	}
+	@media (max-width: 64rem) {
+		.accessories {
+			grid-template-columns: 1fr;
+		}
+		.accessory-panel {
+			min-height: 14rem;
+		}
+	}
+</style>
