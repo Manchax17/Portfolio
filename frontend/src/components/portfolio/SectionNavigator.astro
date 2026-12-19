@@ -293,6 +293,11 @@ const t = getExperimentCopy(lang);
 		};
 
 		function layoutMarkers() {
+			// M05-R1 regression guard: while the navigator is hidden
+			// (display:none, the new default) the track measures 0px tall and
+			// insetRatio() would pin every marker to the track centre. Only
+			// measure with a real track; navchange re-runs this when shown.
+			if (track.getBoundingClientRect().height < 10) return;
 			const total = scrollable();
 			for (const marker of markers) {
 				const section = sections.find(s => `#${s.id}` === marker.hash);
@@ -336,6 +341,15 @@ const t = getExperimentCopy(lang);
 			layoutMarkers();
 			syncProgress();
 		});
+		window.addEventListener('navchange', () => {
+			if (document.documentElement.dataset.nav === 'on') {
+				layoutMarkers();
+				syncProgress();
+			}
+		});
+		window.addEventListener('transitionschange', () => layoutMarkers());
+		// Content height changes (book flips, late images/fonts) shift targets.
+		new ResizeObserver(() => layoutMarkers()).observe(page);
 		document.fonts?.addEventListener?.('loadingdone', layoutMarkers);
 
 		const ratioFromClientY = (clientY: number) => {
