@@ -77,7 +77,26 @@ const petals = Array.from({ length: CONFIG.desktopPetals }, () => {
 		border-radius: 90% 4% 90% 4%;
 		background: linear-gradient(135deg, var(--sakura-a), var(--sakura-b));
 		opacity: 0;
+		/* M02-R1: only petals take pointer events; the layer itself stays none.
+		   touch-action:none is scoped to the petal box so page scroll elsewhere
+		   (and book gestures) are untouched. A modest ::after halo makes the
+		   6-16px petals grabbable; see the interactive-below hit-test in JS. */
+		pointer-events: auto;
+		touch-action: none;
+		cursor: grab;
 		/* Nothing moves without JS (html.js is added pre-paint by Layout). */
+	}
+	.sakura-petal::after {
+		content: '';
+		position: absolute;
+		inset: -7px;
+	}
+	.sakura-petal.is-held {
+		cursor: grabbing;
+	}
+	:global(html.sakura-dragging),
+	:global(html.sakura-dragging *) {
+		cursor: grabbing !important;
 	}
 	:global(html.js) .sakura-petal {
 		animation: sakura-fall var(--sakura-duration) linear infinite;
@@ -123,11 +142,200 @@ const petals = Array.from({ length: CONFIG.desktopPetals }, () => {
 </style>
 
 <script>
+	import { prefersReducedMotion } from './motion';
+
 	const layer = document.querySelector<HTMLElement>('[data-sakura]');
 	if (layer) {
-		const sync = () =>
+		const syncPause = () =>
 			layer.classList.toggle('is-paused', document.visibilityState !== 'visible');
-		sync();
-		document.addEventListener('visibilitychange', sync);
+		syncPause();
+		document.addEventListener('visibilitychange', syncPause);
+
+		/* M02-R1 drag: CSS owns the ambient fall; JS only takes over the grabbed
+		   petal. Grab freezes it at its exact visual spot (no jump), Pointer
+		   Events + capture move it, and on release a short WAAPI inertia glide
+		   hands over to a WAAPI resume-fall that ends off-screen — where the
+		   CSS loop restarts invisibly, so the handoff has no visible jump. */
+		const INTERACTIVE = 'a,button,input,select,textarea,[role="button"]';
+		const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+		interface DragState {
+			petal: HTMLElement;
+			pointerId: number;
+			baseLeft: number;
+			baseTop: number;
+			angle: number;
+			durationMs: number;
+			dx: number;
+			dy: number;
+			samples: { x: number; y: number; t: number }[];
+		}
+		let drag: DragState | undefined;
+
+		const rotationOf = (petal: HTMLElement) => {
+			const m = getComputedStyle(petal).transform;
+			if (!m || m === 'none') return 0;
+			const [a, b] = m.slice(m.indexOf('(') + 1).split(',').map(Number);
+			return (Math.atan2(b, a) * 180) / Math.PI;
+		};
+
+		const restorePetal = (petal: HTMLElement) => {
+			petal.getAnimations().forEach(anim => anim.cancel());
+			petal.classList.remove('is-held');
+			petal.style.animation = '';
+			petal.style.left = '';
+			petal.style.top = '';
+			petal.style.transform = '';
+			petal.style.opacity = '';
+		};
+
+		const resumeFall = (state: DragState, fromDx: number, fromDy: number) => {
+			const vh = window.innerHeight;
+			const endDy = 1.08 * vh - state.baseTop;
+			const progress = clamp((state.baseTop + fromDy + 0.06 * vh) / (1.14 * vh), 0.04, 0.97);
+			const anim = state.petal.animate(
+				[
+					{
+						transform: `translate3d(${fromDx}px, ${fromDy}px, 0) rotate(${state.angle}deg)`,
+						opacity: getComputedStyle(state.petal).opacity,
+					},
+					{
+						transform: `translate3d(${fromDx}px, ${endDy}px, 0) rotate(${state.angle + 150}deg)`,
+						opacity: 0,
+						offset: 1,
+					},
+				],
+				{ duration: Math.max(300, state.durationMs * (1 - progress)), easing: 'linear' },
+			);
+			anim.onfinish = () => {
+				if (!drag || drag.petal === state.petal) restorePetal(state.petal);
+			};
+		};
+
+		const release = (withInertia: boolean) => {
+			if (!drag) return;
+			const state = drag;
+			drag = undefined;
+			document.documentElement.classList.remove('sakura-dragging');
+			state.petal.classList.remove('is-held');
+			let dx = state.dx;
+			let dy = state.dy;
+			if (withInertia && state.samples.length > 1) {
+				const last = state.samples[state.samples.length - 1];
+				const prev =
+					[...state.samples].reverse().find(s => last.t - s.t >= 60) ??
+					state.samples[0];
+				const dt = Math.max(16, last.t - prev.t);
+				const vx = ((last.x - prev.x) / dt) * 1000;
+				const vy = ((last.y - prev.y) / dt) * 1000;
+				const gx = clamp(vx * 0.22, -140, 140);
+				const gy = clamp(vy * 0.22, -140, 140);
+				if (Math.abs(gx) > 2 || Math.abs(gy) > 2) {
+					state.petal.animate(
+						[
+							{ transform: `translate3d(${dx}px, ${dy}px, 0) rotate(${state.angle}deg)` },
+							{ transform: `translate3d(${dx + gx}px, ${dy + gy}px, 0) rotate(${state.angle}deg)` },
+						],
+						{ duration: 300, easing: 'cubic-bezier(.17,.84,.44,1)', fill: 'forwards' },
+					);
+					dx += gx;
+					dy += gy;
+				}
+			}
+			resumeFall(state, dx, dy);
+		};
+
+		const cancelDrag = () => {
+			if (drag) release(false);
+		};
+
+		layer.addEventListener('pointerdown', (event: PointerEvent) => {
+			const petal = (event.target as HTMLElement).closest<HTMLElement>('.sakura-petal');
+			if (!petal || drag || prefersReducedMotion()) return;
+			if (event.pointerType === 'mouse' && event.button !== 0) return;
+			if (document.documentElement.dataset.ambient === 'off') return;
+
+			// Functional elements win: if an interactive element sits under the
+			// petal, give this gesture back to the page instead of grabbing.
+			const below = document
+				.elementsFromPoint(event.clientX, event.clientY)
+				.find(el => el !== petal && el !== layer);
+			if (below?.closest(INTERACTIVE)) {
+				petal.style.pointerEvents = 'none';
+				window.addEventListener('pointerup', () => (petal.style.pointerEvents = ''), {
+					once: true,
+				});
+				return;
+			}
+
+			event.preventDefault();
+			const rect = petal.getBoundingClientRect();
+			const cssDuration = parseFloat(
+				getComputedStyle(petal).getPropertyValue('--sakura-duration'),
+			);
+			drag = {
+				petal,
+				pointerId: event.pointerId,
+				baseLeft: rect.left,
+				baseTop: rect.top,
+				angle: rotationOf(petal),
+				durationMs: Number.isFinite(cssDuration) ? cssDuration * 1000 : 12000,
+				dx: 0,
+				dy: 0,
+				samples: [{ x: event.clientX, y: event.clientY, t: performance.now() }],
+			};
+			petal.getAnimations().forEach(anim => anim.cancel());
+			petal.style.animation = 'none';
+			petal.style.left = `${rect.left}px`;
+			petal.style.top = `${rect.top}px`;
+			petal.style.transform = `rotate(${drag.angle}deg)`;
+			petal.style.opacity = getComputedStyle(petal).opacity;
+			petal.classList.add('is-held');
+			document.documentElement.classList.add('sakura-dragging');
+			try {
+				petal.setPointerCapture(event.pointerId);
+			} catch {
+				/* Capture is best-effort; move/up listeners still clean up safely. */
+			}
+		});
+
+		layer.addEventListener('pointermove', (event: PointerEvent) => {
+			if (!drag || event.pointerId !== drag.pointerId) return;
+			const first = drag.samples[0];
+			const size = drag.petal.getBoundingClientRect();
+			drag.dx = clamp(
+				event.clientX - first.x,
+				-drag.baseLeft,
+				window.innerWidth - drag.baseLeft - size.width,
+			);
+			drag.dy = clamp(
+				event.clientY - first.y,
+				-drag.baseTop,
+				window.innerHeight - drag.baseTop - size.height,
+			);
+			drag.petal.style.transform = `translate3d(${drag.dx}px, ${drag.dy}px, 0) rotate(${drag.angle}deg)`;
+			drag.samples.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+			if (drag.samples.length > 12) drag.samples.shift();
+		});
+
+		const endDrag = (event: PointerEvent, inertia: boolean) => {
+			if (drag && event.pointerId === drag.pointerId) release(inertia);
+		};
+		layer.addEventListener('pointerup', (e: PointerEvent) => endDrag(e, true));
+		layer.addEventListener('pointercancel', (e: PointerEvent) => endDrag(e, false));
+		layer.addEventListener('lostpointercapture', () => cancelDrag());
+
+		// Safe release if effects are switched off, motion is reduced, or the tab hides mid-drag.
+		window.addEventListener('ambientchange', (e: Event) => {
+			if (!(e as CustomEvent<{ enabled: boolean }>).detail?.enabled) cancelDrag();
+		});
+		window
+			.matchMedia('(prefers-reduced-motion: reduce)')
+			.addEventListener('change', (e: MediaQueryListEvent) => {
+				if (e.matches) cancelDrag();
+			});
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState !== 'visible') cancelDrag();
+		});
 	}
 </script>

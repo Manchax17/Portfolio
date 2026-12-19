@@ -46,9 +46,18 @@ export function initAmbientToggle(): void {
 		document.querySelectorAll<HTMLElement>('[data-ambient-toggle]'),
 	);
 	const syncToggles = (enabled: boolean) => {
+		const reduced = prefersReducedMotion();
 		for (const toggle of toggles) {
 			if (toggle instanceof HTMLSelectElement) toggle.value = enabled ? 'on' : 'off';
 			else toggle.setAttribute('aria-pressed', String(enabled));
+			// Explain the effective state: with OS reduced-motion the stored
+			// preference stays, but the effective state is always off.
+			const label = toggle.getAttribute('aria-label');
+			if (reduced && toggle.dataset.reducedTitle) toggle.title = toggle.dataset.reducedTitle;
+			else if (label) toggle.title = label;
+			if (toggle instanceof HTMLButtonElement && reduced)
+				toggle.setAttribute('aria-disabled', 'true');
+			else toggle.removeAttribute('aria-disabled');
 		}
 	};
 
