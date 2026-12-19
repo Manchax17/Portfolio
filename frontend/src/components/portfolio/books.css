@@ -125,9 +125,6 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	align-items: stretch;
 	min-height: clamp(23rem, 24vw, 27rem);
-	color: #271c32;
-	font-size: clamp(.92rem, 1.08vw, 1.12rem);
-	line-height: 1.38;
 }
 .bk-spread[hidden], :root.js .bk:not([data-ready]) .bk-spread:not(:first-of-type) { display: none; }
 .bk-spread + .bk-spread { margin-top: 1rem; }
@@ -138,7 +135,10 @@
 	flex-direction: column;
 	min-width: 0;
 	min-height: 100%;
-	perspective: 1400px;
+	/* Ink belongs to the sheet, including inert copies outside the spread. */
+	color: #271c32;
+	font-size: clamp(.92rem, 1.08vw, 1.12rem);
+	line-height: 1.38;
 }
 .bk-sheet-paper {
 	position: absolute;
@@ -160,15 +160,18 @@
 	margin-block: auto;
 	min-width: 0;
 }
+/* BookArt's outer edge opens from x=76 to x=35 (500-unit half).
+   Follow that rake on an inset print plane, not a full-width padding box.
+   Reserve more of the decorated outer edge, and keep the gutter and lower curve clear. */
 .bk-left {
-	padding: 11.5% 11.5% 15.5% 17.5%;
+	margin: 12% 12% 17% 20%;
 	transform-origin: right center;
-	transform: rotateX(4.2deg) rotateY(-5.5deg) skewY(-0.75deg);
+	transform: skewY(-1.2deg) skewX(-3deg);
 }
 .bk-right {
-	padding: 11.5% 17.5% 15.5% 11.5%;
+	margin: 12% 20% 17% 12%;
 	transform-origin: left center;
-	transform: rotateX(4.2deg) rotateY(5.5deg) skewY(0.75deg);
+	transform: skewY(1.2deg) skewX(3deg);
 }
 .bk-page :focus-visible { outline-color: #781644; }
 .bk-folio, .bk-count {
@@ -196,7 +199,7 @@
 	font-weight: 600;
 }
 .bk-links { column-gap: 1.1rem; border-top: 1px solid #dcb7c7; }
-.bk-links a, .bk-example {
+.bk-links > *, .bk-example {
 	display: flex;
 	align-items: center;
 	min-height: 44px;
@@ -205,6 +208,7 @@
 	font-weight: 700;
 	gap: .25em;
 	text-underline-offset: .22em;
+	text-decoration: underline;
 }
 .bk-page a:hover { color: #4c0c30; background-color: #8c295214; }
 .bk-page img {
@@ -316,8 +320,7 @@
 .bk-underlay[hidden], .bk-leaf[hidden] { display: none; }
 .bk-leaf .bk-sheet, .bk-underlay .bk-sheet {
 	width: 100%;
-	height: 100%;
-	perspective: none;
+	min-height: 0;
 }
 .bk-leaf .bk-sheet-paper, .bk-underlay .bk-sheet-paper { filter: none; }
 .bk-controls:not([hidden]), :root.js .bk-controls { display: flex; justify-content: center; align-items: center; }
@@ -364,8 +367,8 @@
 	.bk-head { grid-column: 1; grid-row: 1; margin-top: 3.5rem; }
 	.bk-head .bk-label { display: none; }
 	.bk-directory summary { padding-inline: .65rem; }
-	.bk-left { padding: 13% 11.5% 19% 17.5%; }
-	.bk-right { padding: 13% 17.5% 19% 11.5%; }
+	.bk-left { margin: 13% 12% 19% 20%; }
+	.bk-right { margin: 13% 20% 19% 12%; }
 	.bk-tags li { font-size: .81rem; }
 	.bk-tools { gap: .5rem; }
 }
@@ -396,7 +399,7 @@
 	}
 	.bk-sheet-paper, .bk-underlay, .bk-leaf { display: none; }
 	.bk-sheet { display: block; position: static; perspective: none; min-height: 0; }
-	.bk-page { position: static; padding: 0; transform: none; }
+	.bk-page { position: static; margin: 0; transform: none; }
 	.bk-count { position: absolute; top: 1rem; bottom: auto; right: 6%; margin-top: 0; }
 	.bk-left h3:first-child { padding-right: 3rem; }
 	.bk-page img { max-height: 13rem; object-fit: contain; background: #f5f5f7; }

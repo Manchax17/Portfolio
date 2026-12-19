@@ -2,8 +2,10 @@ const motion = window.matchMedia('(min-width: 701px) and (prefers-reduced-motion
 
 const STRIP_ATTRS = ['id', 'tabindex', 'type', 'disabled', 'aria-current', 'aria-label', 'aria-labelledby'];
 
-function cloneSheetVisual(sheet: HTMLElement): HTMLElement {
+function cloneSheetVisual(sheet: HTMLElement, height: number): HTMLElement {
 	const clone = sheet.cloneNode(true) as HTMLElement;
+	// Each face retains its own spread's geometry, even when adjacent entries differ in height.
+	clone.style.height = `${height}px`;
 	for (const el of Array.from(clone.querySelectorAll<HTMLElement>('a, button'))) {
 		const span = document.createElement('span');
 		if (el.className) span.className = el.className;
@@ -37,6 +39,7 @@ export function initBook(root: HTMLElement) {
 		turn = undefined;
 		frame.removeAttribute('data-turn-cover');
 		frame.style.minHeight = '';
+		pages.forEach(page => { page.inert = false; });
 		underlay.hidden = true;
 		underlay.removeAttribute('data-side');
 		underlay.replaceChildren();
@@ -69,6 +72,8 @@ export function initBook(root: HTMLElement) {
 		if (shouldAnimate) {
 			const nextPage = pages[current];
 			const toHeight = nextPage.getBoundingClientRect().height;
+			// The destination is selected immediately, but its links are not yet exposed.
+			nextPage.inert = true;
 			if (fromHeight > toHeight) frame.style.minHeight = `${fromHeight}px`;
 
 			const fromLeft = previousPage.querySelector<HTMLElement>('.bk-sheet--left')!;
@@ -79,15 +84,15 @@ export function initBook(root: HTMLElement) {
 			if (forward) {
 				frame.dataset.turnCover = 'left';
 				underlay.dataset.side = 'left';
-				underlay.append(cloneSheetVisual(fromLeft));
-				frontFace.append(cloneSheetVisual(fromRight));
-				backFace.append(cloneSheetVisual(toLeft));
+				underlay.append(cloneSheetVisual(fromLeft, fromHeight));
+				frontFace.append(cloneSheetVisual(fromRight, fromHeight));
+				backFace.append(cloneSheetVisual(toLeft, toHeight));
 			} else {
 				frame.dataset.turnCover = 'right';
 				underlay.dataset.side = 'right';
-				underlay.append(cloneSheetVisual(fromRight));
-				frontFace.append(cloneSheetVisual(toRight));
-				backFace.append(cloneSheetVisual(fromLeft));
+				underlay.append(cloneSheetVisual(fromRight, fromHeight));
+				frontFace.append(cloneSheetVisual(toRight, toHeight));
+				backFace.append(cloneSheetVisual(fromLeft, fromHeight));
 			}
 
 			underlay.hidden = false;
