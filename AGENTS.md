@@ -131,3 +131,4 @@ Todo cambio debe aspirar a:
 - Requisitos: `docs/00-discovery/REQUIREMENTS.md`.
 - Arquitectura: `docs/00-discovery/ARCHITECTURE.md`.
 - ADRs: `docs/adr/README.md`.
+- Plan modular de motion (M00–M06) y continuidad entre agentes: `docs/01-ux-design/motion/README.md`; tracking de despliegues: `docs/deployment/GITHUB_DEPLOYMENTS.md`. Leer solo el módulo asignado + `.local/HANDOFF.md` (privado, no versionado).
