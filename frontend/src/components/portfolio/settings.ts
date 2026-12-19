@@ -85,6 +85,8 @@ function syncControls(): void {
 			input.checked = input.value === motion;
 		});
 	const nav = getNavPreferences();
+	const positionGroup = document.querySelector<HTMLElement>('[data-nav-position-group]');
+	if (positionGroup) positionGroup.hidden = !nav.visible;
 	document
 		.querySelector<HTMLButtonElement>('button[data-nav-toggle]')
 		?.setAttribute('aria-pressed', String(nav.visible));
@@ -107,15 +109,40 @@ export function initSettings(): void {
 	applyNavPreferences(getNavPreferences());
 	syncControls();
 
+	const backdrop = document.querySelector<HTMLElement>('[data-settings-backdrop]');
+	const mobileQuery = window.matchMedia('(max-width: 48rem)');
+	let savedScroll: number | undefined;
+
 	const setOpen = (open: boolean, focusPanel = true) => {
 		panel.classList.toggle('is-open', open);
+		backdrop?.classList.toggle('is-visible', open && mobileQuery.matches);
 		gear.setAttribute('aria-expanded', String(open));
+		if (open && mobileQuery.matches) {
+			// Bottom-sheet mode: lock background scroll, restore on close.
+			savedScroll = window.scrollY;
+			document.body.style.overflow = 'hidden';
+		}
+		if (!open && savedScroll !== undefined) {
+			document.body.style.overflow = '';
+			window.scrollTo(0, savedScroll);
+			savedScroll = undefined;
+		}
 		if (open && focusPanel) {
 			panel.querySelector<HTMLElement>('input,button,a,[tabindex]')?.focus();
 		}
 		if (!open) gear.focus({ preventScroll: true });
 	};
 	const isOpen = () => panel.classList.contains('is-open');
+
+	mobileQuery.addEventListener('change', () => {
+		if (!isOpen()) return;
+		backdrop?.classList.toggle('is-visible', mobileQuery.matches);
+		if (!mobileQuery.matches && savedScroll !== undefined) {
+			document.body.style.overflow = '';
+			window.scrollTo(0, savedScroll);
+			savedScroll = undefined;
+		}
+	});
 
 	gear.addEventListener('click', () => setOpen(!isOpen()));
 	document.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -146,12 +173,18 @@ export function initSettings(): void {
 			}),
 		);
 
+	document
+		.querySelector<HTMLButtonElement>('[data-settings-close]')
+		?.addEventListener('click', () => setOpen(false));
+
 	const navToggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
 	navToggle?.addEventListener('click', () => {
 		const prefs = getNavPreferences();
 		const next = { ...prefs, visible: !prefs.visible };
 		applyNavPreferences(next, true);
 		navToggle.setAttribute('aria-pressed', String(next.visible));
+		const positionGroup = document.querySelector<HTMLElement>('[data-nav-position-group]');
+		if (positionGroup) positionGroup.hidden = !next.visible;
 	});
 
 	document
