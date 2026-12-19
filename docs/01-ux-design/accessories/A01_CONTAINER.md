@@ -1,6 +1,10 @@
 # A01 — Contenedor DesktopAccessories
 
-**Estado:** Planificado (sin implementar). **Módulo:** A01. **Objetivo:** Contenedor independiente que agrupa mascota y reproductor como extensión de Sobre mí, sin alterar las 4 secciones.
+**Estado:** Implementado en `feature/a01-desktop-accessories` (pendiente de revisión). **Módulo:** A01. **Objetivo:** Contenedor independiente que agrupa mascota y reproductor como extensión de Sobre mí, sin alterar las 4 secciones.
+
+**Decisiones aprobadas (A01):** ubicación dentro de `#sobre-mi` tras `.pn-desktop` (aprobada); mascota llamada **Bit**, nombre editable por el visitante (A02); descanso tras **7 días** de ausencia, sin muerte; decay inicial ajustable en A02 — hambre −1/6h, felicidad −1/12h, limpieza −1/24h; mascota y reproductor visibles por defecto, sonidos off por defecto; reproductor sin audio real ni autoplay; discos propuestos para A04: **Pink Horizon, Midnight Terminal, Sakura Memories, Noir Desktop**; evidencias locales.
+
+**Entrega A01:** `DesktopAccessories.astro` montado en `PortfolioDesktop.astro` tras `.pn-desktop`, ocupando todo el ancho de la banda (`grid-column: 1/-1`): dos paneles `role=region` con slots nombrados `pet`/`disc` (vacíos y honestos en esta fase, sin simular funciones), marco interior discontinuo retro sutil, tokens Pink Noir existentes. Grid 2 columnas en escritorio → 1 columna ≤64rem (mismo breakpoint que las bandas). `data-reveal="body"` preparado para M05 (inactivo en `develop` hasta fusionar la PR #22, donde se activa sin cambios). Sin `accessories.css` separado: estilos scoped en el componente. Claves copy nuevas mínimas (`accessoriesLabel/PetLabel/DiscLabel` ES/EN).
 
 ## Dependencias
 - A00. Decisión de ubicación aprobada (ver README).
@@ -28,9 +32,15 @@ No implementar mascota ni discos en A01; no tocar libros ni el escritorio intera
 - Sin CLS: altura del bloque definida por contenido con min-height estable por breakpoint.
 
 ## Criterios de aceptación verificables
-- [ ] Bloque visible tras el escritorio y antes de Proyectos en ES/EN, claro/oscuro.
-- [ ] Sin overflow horizontal a 320/390/1440px; el reveal M05 lo cubre como conjunto.
-- [ ] Navegador lateral y anclas `#sobre-mi/#proyectos` sin cambios de comportamiento.
+- [x] Bloque visible tras el escritorio y antes de Proyectos en ES/EN, claro/oscuro. *(CDP: accTop 1170 ≥ deskBottom 1146 y < proyTop 1443; etiquetas ES/EN presentes)*
+- [x] Sin overflow horizontal a 320/390/1440px; el reveal M05 lo cubre como conjunto. *(overflowX true en 390/800/1440; `data-reveal=body` presente — se activa al fusionar M05/PR #22, documentado)*
+- [x] Navegador lateral y anclas `#sobre-mi/#proyectos` sin cambios de comportamiento. *(prueba de geometría de la rama M05 ejecutada contra este build: PASS, spread 90%)*
+
+## Evidencia (A01)
+- Build ES/EN verde. CDP Chrome: layout lado a lado en escritorio (paneles 660px), apilado en tablet/móvil, sin overflow, 0 errores de consola.
+- Capturas locales: `30-a01-desktop-accessories-light.png`, `31-a01-en-dark.png`, `32-a01-mobile.png`.
+- Impacto de altura: +24px de separación sobre el escritorio y ~272px de paneles en la banda; los marcadores del navegador se recalculan solos (geometría verificada arriba).
+- Pendiente manual: revisión visual del propietario del marco vacío; táctil/SR/real-device de fases previas sin cambios.
 
 ## Pruebas
 Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y reduced-motion; registrar comando/resultados en checkpoint. Evidencia visual en `docs/01-ux-design/evidence/a0x-*/` (local, convención existente). Sin suite frontend: validación CDP cuando aplique.

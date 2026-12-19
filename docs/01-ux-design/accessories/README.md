@@ -9,7 +9,7 @@
 | ID | Doc | Estado |
 |---|---|---|
 | A00 | [Documentación y diseño](A00_DOCUMENTATION.md) | Este documento |
-| A01 | [Contenedor DesktopAccessories](A01_CONTAINER.md) | Planificado |
+| A01 | [Contenedor DesktopAccessories](A01_CONTAINER.md) | Implementado (pendiente revisión) |
 | A02 | [Mascota Virtual](A02_VIRTUAL_PET.md) | Planificado (dep. A01) |
 | A03 | [Motor de Audio 8 Bits](A03_AUDIO_8BIT.md) | Planificado (dep. A02) |
 | A04 | [Reproductor de Discos](A04_DISC_PLAYER.md) | Planificado (dep. A01) |
@@ -30,13 +30,8 @@ Orden: **A01 → A02 → A03 → A04 → A05 → A06**. A04 es independiente de 
 - Preferencias en el panel existente (categoría Accesorios): claves `vf-pet-visible` / `vf-disc-visible` (default on, a confirmar) y `vf-pet-sound` (default off), incluidas en el reset vía `PREFERENCE_KEYS`.
 - Sin dependencias, sin servicios externos, sin backend; JS solo para interacción/estado (nada por frame).
 
-## Decisiones pendientes del propietario
-1. Ubicación: ¿dentro de `#sobre-mi` tras el escritorio (recomendado) o franja entre secciones?
-2. Nombre por defecto de la mascota y si es editable in-page (A02).
-3. Umbral de «descanso» por ausencia (propuesta: ≥7 días) y valores de decaimiento.
-4. Nombres/diseños de los 3 discos (propuestas genéricas hasta aprobación; nada de artistas reales).
-5. Defaults de visibilidad (propuesta: ambos visibles, sonidos off).
-6. ¿Se versiona la evidencia visual de esta fase o queda local como en fases previas?
+## Decisiones aprobadas (2026-12-19)
+Ubicación dentro de `#sobre-mi` tras el escritorio ✔ · Mascota **Bit**, nombre editable ✔ · Descanso a los **7 días**, sin muerte ✔ · Decay inicial A02: hambre −1/6h, felicidad −1/12h, limpieza −1/24h ✔ · Mascota y reproductor visibles por defecto, sonidos off ✔ · Discos A04: Pink Horizon, Midnight Terminal, Sakura Memories, Noir Desktop ✔ · Evidencias locales ✔ · Reproductor sin audio real ni autoplay ✔.
 
 ## Exclusiones vigentes
 Sin tocar libros, escritorio interactivo, Sakura, typewriter, navegador (salvo su coexistencia) ni el diseño aprobado; sin M05-rework, foro, backend ni D01; sin implementar nada durante A00.
