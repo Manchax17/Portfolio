@@ -9,6 +9,11 @@ import {
 	getMotionPreference,
 	type MotionPreference,
 } from './motion';
+import {
+	applyTransitionsPreference,
+	getTransitionsPreference,
+	isTransitionsEnabled,
+} from './transitions';
 
 export type NavPosition = 'left' | 'right';
 export interface NavPreferences {
@@ -19,12 +24,14 @@ export interface NavPreferences {
 const NAV_VISIBLE_KEY = 'vf-nav-visible';
 const NAV_POSITION_KEY = 'vf-nav-position';
 
-export const DEFAULT_NAV_PREFERENCES: NavPreferences = { visible: true, position: 'left' };
+/** M05: the side navigator is OFF by default for first-time visitors;
+ *  only an explicitly stored 'on' shows it. */
+export const DEFAULT_NAV_PREFERENCES: NavPreferences = { visible: false, position: 'left' };
 
 export const getNavPreferences = (): NavPreferences => {
 	try {
 		return {
-			visible: window.localStorage.getItem(NAV_VISIBLE_KEY) !== 'off',
+			visible: window.localStorage.getItem(NAV_VISIBLE_KEY) === 'on',
 			position: window.localStorage.getItem(NAV_POSITION_KEY) === 'right' ? 'right' : 'left',
 		};
 	} catch {
@@ -58,6 +65,7 @@ export function resetPreferences(): void {
 	}
 	applyAmbientPreference('off');
 	applyMotionPreference('system');
+	applyTransitionsPreference('on');
 	applyNavPreferences({ ...DEFAULT_NAV_PREFERENCES });
 	syncControls();
 }
@@ -78,8 +86,11 @@ function syncControls(): void {
 		});
 	const nav = getNavPreferences();
 	document
-		.querySelector<HTMLInputElement>('button[data-nav-toggle]')
+		.querySelector<HTMLButtonElement>('button[data-nav-toggle]')
 		?.setAttribute('aria-pressed', String(nav.visible));
+	document
+		.querySelector<HTMLButtonElement>('button[data-transitions-toggle]')
+		?.setAttribute('aria-pressed', String(isTransitionsEnabled(getTransitionsPreference())));
 	document
 		.querySelectorAll<HTMLInputElement>('input[name="settings-nav-position"]')
 		.forEach(input => {
@@ -154,6 +165,16 @@ export function initSettings(): void {
 					);
 			}),
 		);
+
+	const transitionsToggle =
+		document.querySelector<HTMLButtonElement>('[data-transitions-toggle]');
+	transitionsToggle?.addEventListener('click', () => {
+		const next = getTransitionsPreference() === 'on' ? 'off' : 'on';
+		transitionsToggle.setAttribute(
+			'aria-pressed',
+			String(applyTransitionsPreference(next, true)),
+		);
+	});
 
 	document
 		.querySelector<HTMLButtonElement>('[data-settings-reset]')

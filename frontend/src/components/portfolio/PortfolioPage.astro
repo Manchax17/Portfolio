@@ -37,7 +37,9 @@ const t = getExperimentCopy(lang);
 
 	<script>
 		import { initAmbientToggle } from './motion';
+		import { initSectionTransitions } from './transitions';
 		initAmbientToggle();
-		/* Section navigation/highlight moved verbatim to SectionNavigator.astro (M04). */
+		initSectionTransitions();
+		/* Section navigation/highlight lives in SectionNavigator.astro (M04). */
 	</script>
 </Layout>

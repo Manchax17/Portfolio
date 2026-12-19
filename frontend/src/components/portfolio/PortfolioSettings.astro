@@ -90,6 +90,19 @@ const t = getExperimentCopy(lang);
 			</div>
 		</fieldset>
 
+		<div class="settings-group settings-row">
+			<span id="settings-transitions-label">{t.transitionsLabel}</span>
+			<button
+				type="button"
+				class="settings-switch"
+				data-transitions-toggle
+				aria-pressed="true"
+				aria-labelledby="settings-transitions-label"
+			>
+				<span class="settings-switch-track" aria-hidden="true"></span>
+			</button>
+		</div>
+
 		<fieldset class="settings-group">
 			<legend>{t.navSectionLabel}</legend>
 			<div class="settings-row">
@@ -98,7 +111,7 @@ const t = getExperimentCopy(lang);
 					type="button"
 					class="settings-switch"
 					data-nav-toggle
-					aria-pressed="true"
+					aria-pressed="false"
 					aria-labelledby="settings-nav-label"
 				>
 					<span class="settings-switch-track" aria-hidden="true"></span>

@@ -8,6 +8,8 @@
 	--motion-duration-medium: 240ms;
 	--motion-duration-slow: 480ms;
 	--motion-duration-ambient: 12s;
+	--motion-duration-reveal: 520ms;
+	--motion-distance-reveal: 14px;
 	--motion-easing-standard: ease;
 	--motion-easing-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
 	--motion-distance-sm: 0.5rem;
@@ -19,11 +21,29 @@ html[data-ambient='off'] [data-ambient-effect] {
 	display: none !important;
 }
 
+/* M05 section transitions: hidden state exists only when transitions are
+   effectively on (html[data-transitions='on'], set pre-paint by Layout and
+   maintained by transitions.ts). The module adds .is-revealed once via
+   IntersectionObserver; reduced-motion forces the effective state off. */
+html[data-transitions='on'] [data-reveal] {
+	transition:
+		opacity var(--motion-duration-reveal, 520ms) var(--motion-easing-decelerate, ease),
+		transform var(--motion-duration-reveal, 520ms) var(--motion-easing-decelerate, ease);
+}
+html[data-transitions='on'] [data-reveal='body'] {
+	transition-delay: 110ms;
+}
+html[data-transitions='on'] [data-reveal]:not(.is-revealed) {
+	opacity: 0;
+	transform: translateY(var(--motion-distance-reveal, 14px));
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--motion-duration-fast: 0.01ms;
 		--motion-duration-medium: 0.01ms;
 		--motion-duration-slow: 0.01ms;
+		--motion-duration-reveal: 0.01ms;
 	}
 
 	/* Ambient layers are decorative: hide them outright under reduced motion. */
@@ -38,6 +58,7 @@ html[data-motion-pref='reduced'] {
 	--motion-duration-fast: 0.01ms;
 	--motion-duration-medium: 0.01ms;
 	--motion-duration-slow: 0.01ms;
+	--motion-duration-reveal: 0.01ms;
 }
 html[data-motion-pref='reduced'] [data-ambient-effect] {
 	display: none !important;
