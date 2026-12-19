@@ -1,0 +1,63 @@
+<!-- Shared drawings; the pages and every link remain HTML. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+	<defs>
+		<linearGradient id="bk-binding">
+			<stop stop-color="#9d456c" />
+			<stop offset=".035" stop-color="#f5a2bf" />
+			<stop offset=".23" stop-color="#c6658d" />
+			<stop offset=".78" stop-color="#9a456e" />
+			<stop offset="1" stop-color="#572543" />
+		</linearGradient>
+		<linearGradient id="bk-vellum">
+			<stop stop-color="#f9cdd9" />
+			<stop offset=".1" stop-color="#fff1f2" />
+			<stop offset=".52" stop-color="#fff6f5" />
+			<stop offset=".85" stop-color="#ffe7eb" />
+			<stop offset=".955" stop-color="#fbd9e3" />
+			<stop offset=".99" stop-color="#eec0d1" />
+			<stop offset="1" stop-color="#cf9aaf" />
+		</linearGradient>
+		<linearGradient id="bk-edge" x2="0" y2="1">
+			<stop stop-color="#ffe6ec" />
+			<stop offset=".87" stop-color="#efbccc" />
+			<stop offset="1" stop-color="#8f6279" />
+		</linearGradient>
+		<path id="bk-sheet" d="M500 37C457 -5 268 -6 97 16Q79 18 76 32L35 347Q33 363 49 362C222 355 435 322 500 371Z" />
+		<g id="bk-half" stroke-linejoin="round">
+			<path fill="url(#bk-binding)" stroke="#813458" stroke-width="2" d="M500 46Q321 4 87 26Q57 26 54 48L3 368Q0 390 29 389C196 386 416 359 476 389Q480 397 500 397Z" />
+			<path fill="none" stroke="#ffb8d1" stroke-width="2" d="M500 392Q483 392 479 385C418 354 184 380 30 384Q4 384 9 364L58 50Q61 33 78 32" />
+			<g fill="url(#bk-edge)" stroke="#a3748b" stroke-width="1.3">
+				<use href="#bk-sheet" transform="translate(-20 17) scale(1.04 1)" />
+				<use href="#bk-sheet" transform="translate(-16 13) scale(1.032 1)" />
+				<use href="#bk-sheet" transform="translate(-11 9) scale(1.022 1)" />
+				<use href="#bk-sheet" transform="translate(-6 5) scale(1.012 1)" />
+			</g>
+			<use href="#bk-sheet" fill="url(#bk-vellum)" stroke="#cb91a8" stroke-width="1.2" />
+			<g fill="none" stroke="#d691a9" opacity=".46">
+				<path d="M488 48C417 6 261 12 93 31L52 346C245 337 404 313 488 351" />
+				<path d="M94 55L117 29M93 44Q107 44 106 30M54 321L76 345M53 332Q67 333 65 345" stroke-width="2" />
+				<path d="M101 35l6 3 -7 4ZM60 334l6 7 -8 -1Z" fill="#d691a9" />
+			</g>
+		</g>
+		<symbol id="bk-half-left" viewBox="0 0 500 400" preserveAspectRatio="none">
+			<use href="#bk-half" />
+		</symbol>
+		<symbol id="bk-half-right" viewBox="0 0 500 400" preserveAspectRatio="none">
+			<use href="#bk-half" transform="translate(500 0) scale(-1 1)" />
+		</symbol>
+		<symbol id="bk-volume" viewBox="0 0 1000 400" preserveAspectRatio="none">
+			<use href="#bk-half" />
+			<use href="#bk-half" transform="translate(1000 0) scale(-1 1)" />
+		</symbol>
+		<symbol id="bk-ridge" viewBox="0 0 1000 200" preserveAspectRatio="none">
+			<path fill="currentColor" opacity=".35" d="M0 158L112 112 189 57 224 62 263 32 310 79 379 106 416 99 510 144 609 148 746 186 1000 200H0Z" />
+			<path fill="currentColor" opacity=".45" d="M0 183L83 141 139 125 205 80 241 44 267 35 329 89 405 130 485 144 563 168 821 200H0Z" />
+			<path fill="currentColor" opacity=".4" d="M0 200L118 152 157 143 248 99 270 120 317 129 378 165 558 200Z" />
+			<g fill="none" stroke="currentColor" stroke-width="1.2">
+				<path d="M0 180L87 126 153 100 217 56 263 32 302 68 338 81 402 122 520 147 695 189" />
+				<path d="M0 189L116 136 164 120 220 70 263 32 237 85 197 124 123 166 0 200M263 32L283 93 311 120 352 142 481 176 597 200" />
+				<path d="M103 200L198 158 235 120 263 32 301 86 382 132 394 129 473 151 606 178M0 183L124 155 176 123 226 87 263 32 267 74 300 112 368 154 453 191" />
+			</g>
+		</symbol>
+	</defs>
+</svg>

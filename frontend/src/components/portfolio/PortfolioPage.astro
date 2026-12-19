@@ -1,0 +1,92 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+import PortfolioHeader from './PortfolioHeader.astro';
+import PortfolioHero from './PortfolioHero.astro';
+import PortfolioDesktop from './PortfolioDesktop.astro';
+import Books from './Books.astro';
+import PortfolioFooter from './PortfolioFooter.astro';
+import './portfolio.css';
+
+interface Props {
+	lang: ExperimentLang;
+}
+
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<Layout lang={lang} title={t.immersive.metaTitle} description={t.immersive.metaDescription}>
+	<a class="vf-skip-link" href="#main">{t.skip}</a>
+	<noscript><p class="vf-noscript">{t.noscript}</p></noscript>
+
+	<PortfolioHeader {lang} />
+
+	<main id="main" class="vf-main pn-page">
+		<PortfolioHero {lang} />
+		<PortfolioDesktop {lang} />
+		<Books {lang} />
+	</main>
+
+	<PortfolioFooter {lang} />
+
+	<script>
+		const page = document.querySelector('.pn-page');
+		if (page) {
+			const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.vf-nav__link'));
+			const sections = links.map(link => document.getElementById(link.hash.slice(1))!);
+			const languages = Array.from(document.querySelectorAll<HTMLAnchorElement>('.vf-lang a[hreflang]'));
+			let previous: HTMLAnchorElement | undefined;
+
+			function resolveHashSection() {
+				if (location.hash === '#trayectoria') return '#sobre-mi';
+				if (location.hash.startsWith('#bk-projects-')) return '#proyectos';
+				if (location.hash.startsWith('#bk-technologies-')) return '#tecnologias';
+				return location.hash;
+			}
+
+			function markSection() {
+				const threshold = innerHeight * 0.35;
+				const activeHash = resolveHashSection();
+				const current =
+					links.find((link, i) => {
+						const { top, bottom } = sections[i].getBoundingClientRect();
+						return link.hash === activeHash && top < innerHeight && bottom > threshold;
+					}) ?? links.find((_, i) => sections[i].getBoundingClientRect().bottom > threshold);
+				if (current === previous) return;
+				previous = current;
+				for (const link of links) {
+					link.classList.toggle('is-active', link === current);
+					if (link === current) link.setAttribute('aria-current', 'location');
+					else link.removeAttribute('aria-current');
+				}
+			}
+
+			function syncLanguage() {
+				const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+				for (const link of languages) {
+					link.setAttribute('href', link.pathname + (target ? location.hash : ''));
+				}
+			}
+
+			const syncAll = () => {
+				syncLanguage();
+				markSection();
+			};
+
+			let rafId = 0;
+			const onScroll = () => {
+				if (rafId) return;
+				rafId = requestAnimationFrame(() => {
+					rafId = 0;
+					markSection();
+				});
+			};
+
+			window.addEventListener('scroll', onScroll, { passive: true });
+			window.addEventListener('hashchange', syncAll);
+			document.addEventListener('bookchange', syncLanguage);
+			syncAll();
+		}
+	</script>
+</Layout>

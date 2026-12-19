@@ -1,0 +1,84 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+import PortfolioBand from './PortfolioBand.astro';
+import Workstation from './Workstation.astro';
+
+interface Props { lang: ExperimentLang }
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const portraitAlt = lang === 'es'
+	? 'Retrato de Diego Alejandro Contreras'
+	: 'Portrait of Diego Alejandro Contreras';
+---
+
+<PortfolioBand id="inicio" number="01" label={t.rail[0]}>
+	<div class="intro">
+		<div class="copy">
+			<div class="introduction">
+				<img class="portrait" src="/images/diego-contreras.webp" alt={portraitAlt} width="240" height="240" />
+				<p class="vf-eyebrow">{t.eyebrow}</p>
+			</div>
+			<h1 id="inicio-title"><span>{t.nameFirst} </span><span>{t.nameLast}</span></h1>
+			<p class="identity"><strong>{t.alias}</strong> · {t.immersive.role}</p>
+			<p class="description">{t.immersive.lede}</p>
+			<div class="actions">
+				<a class="vf-button vf-button--primary" href="#proyectos">{t.explore} <span aria-hidden="true">→</span></a>
+				<a class="vf-button vf-button--secondary" href="#sobre-mi">
+					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="6" r="3.7"/><path d="M2 18q0-6 8-6t8 6Z"/></svg>
+					{t.about}
+				</a>
+			</div>
+			<ul class="vf-socials" aria-label={t.socialLabel}>
+				<li><a href="https://github.com/Manchax17">
+					<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
+						<path d="M12 1a11 11 0 0 0-3.5 21.4c.5.1.8-.2.8-.6V20c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.3-1.6-1.3-1.6-.9-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.8 2.7 1.3 3.4.9.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.5-2.2 1.2-3-.1-.3-.5-1.4.1-3 0 0 .9-.3 3.1 1.1a11 11 0 0 1 5.6 0c2.2-1.4 3.1-1.1 3.1-1.1.6 1.6.2 2.7.1 3 .7.8 1.2 1.8 1.2 3 0 4.3-2.6 5.2-5.1 5.5.4.4.7 1.1.7 2.1v2.8c0 .4.3.7.8.6A11 11 0 0 0 12 1Z"/>
+					</svg>{t.github}
+				</a></li>
+				<li><a href="https://www.linkedin.com/in/diego-contreras-652aa61b7/">
+					<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
+						<path fill-rule="evenodd" d="M3 1H21Q23 1 23 3V21Q23 23 21 23H3Q1 23 1 21V3Q1 1 3 1ZM5 9V19H8V9ZM6.5 4a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6ZM10 9V19H13V14Q13 11.5 15 11.5T17 14V19H20V13Q20 6.5 13 10V9Z"/>
+					</svg>{t.linkedin}
+				</a></li>
+			</ul>
+		</div>
+		<Workstation />
+	</div>
+</PortfolioBand>
+
+<style>
+	.intro { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: min(32vw, 35rem); }
+	.copy { width: 41%; padding: clamp(2rem, 3.1vw, 3.5rem) 0 1.25rem; }
+	.introduction { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; }
+	.portrait { width: clamp(6rem, 8vw, 7rem); height: auto; flex-shrink: 0; border-radius: .75rem; }
+	.vf-eyebrow { margin: 0; color: var(--vf-accent-ink); letter-spacing: .34em; font-size: .94rem; }
+	h1 {
+		margin: 0 0 -.18em;
+		padding-bottom: .18em;
+		font-size: min(4vw, 4.2rem);
+		line-height: 1.08;
+		letter-spacing: -.055em;
+		font-weight: 750;
+	}
+	h1 span:last-child { display: block; color: var(--vf-accent); font-size: 1.23em; }
+	.identity { font: 500 clamp(.95rem, 1.3vw, 1.25rem)/1.5 ui-monospace, monospace; margin: .6rem 0; }
+	.description { margin: 0; line-height: 1.55; max-width: min(41ch, 95%); font-size: clamp(1rem, 1.2vw, 1.2rem); }
+	.actions { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; margin: 1.35rem 0 .65rem; }
+	.vf-button--secondary { border-color: var(--vf-accent); }
+	.vf-socials { column-gap: 2rem; }
+	@media (prefers-reduced-motion: reduce) {
+		.vf-button { transition: none; transform: none; }
+	}
+	@media (max-width: 64rem) {
+		.copy { padding-top: .8rem; width: 46%; }
+		h1 { font-size: 4.8vw; }
+		.actions { gap: .5rem; }
+		.vf-button { padding-inline: .8rem; font-size: .85rem; }
+	}
+	@media (max-width: 48rem) {
+		.copy { width: 100%; padding: .45rem 0 .5rem; }
+		h1 { font-size: clamp(2rem, 10.6vw, 3.6rem); }
+		.description { max-width: 46ch; }
+		.actions { margin: 1rem 0 .3rem; }
+		.vf-button { padding-inline: .7rem; }
+	}
+</style>

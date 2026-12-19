@@ -1,0 +1,15 @@
+---
+import Layout from './Layout.astro';
+
+interface Props {
+	lang: 'es' | 'en';
+	title: string;
+	description: string;
+}
+
+const { lang, title, description } = Astro.props;
+---
+
+<Layout lang={lang} title={title} description={description} noindex={true}>
+	<slot />
+</Layout>

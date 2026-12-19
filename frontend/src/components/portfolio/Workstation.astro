@@ -1,0 +1,159 @@
+---
+// A distant treeline and its reflection in the monitor share the same silhouette.
+const trees = Array.from({ length: 45 }, (_, i) => ({
+	x: 20 * i, y: 343 - Math.round(24 * Math.sin(i / 4)), size: .45 + (i * 7 % 13) / 18,
+}));
+---
+
+<svg class="studio" viewBox="0 0 900 480" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+	<defs>
+		<linearGradient id="pn-sky" x2="0" y2="1">
+			<stop stop-color="light-dark(#bda2e8,#402f5b)"/>
+			<stop offset=".4" stop-color="light-dark(#ffc5df,#c96090)"/>
+			<stop offset=".68" stop-color="light-dark(#ffefd9,#ffa18f)"/>
+			<stop offset="1" stop-color="var(--vf-sky-bottom)"/>
+		</linearGradient>
+		<linearGradient id="pn-haze" x2="1" y2="0">
+			<stop stop-color="var(--vf-bg)"/><stop offset=".42" stop-color="var(--vf-bg)" stop-opacity=".9"/><stop offset="1" stop-color="var(--vf-bg)" stop-opacity="0"/>
+		</linearGradient>
+		<linearGradient id="pn-far" x2=".1" y2="1">
+			<stop stop-color="light-dark(#8865ad,#3d294f)"/><stop offset="1" stop-color="light-dark(#eebbda,#935077)"/>
+		</linearGradient>
+		<linearGradient id="pn-metal" x2=".94" y2=".25">
+			<stop stop-color="var(--vf-metal)"/><stop offset=".24" stop-color="var(--vf-sun)"/>
+			<stop offset=".59" stop-color="var(--vf-desk)"/><stop offset=".93" stop-color="var(--vf-metal)"/><stop offset="1" stop-color="#ffc3d6"/>
+		</linearGradient>
+		<linearGradient id="pn-table" x2=".15" y2="1">
+			<stop stop-color="var(--vf-desk-edge)"/><stop offset=".44" stop-color="light-dark(#f8cede,#714359)"/><stop offset="1" stop-color="var(--vf-bg-soft)"/>
+		</linearGradient>
+		<linearGradient id="pn-leaf" x2=".8" y2=".2">
+			<stop stop-color="light-dark(#61304f,#21162d)"/><stop offset=".7" stop-color="light-dark(#e579a0,#694158)"/><stop offset="1" stop-color="light-dark(#ffa0bd,#bc627a)"/>
+		</linearGradient>
+		<radialGradient id="pn-glow">
+			<stop stop-color="#fffad1"/><stop offset=".32" stop-color="#ffbd95" stop-opacity=".66"/><stop offset="1" stop-color="#ff85a1" stop-opacity="0"/>
+		</radialGradient>
+		<radialGradient id="pn-shade"><stop stop-color="#1e0e28" stop-opacity=".84"/><stop offset="1" stop-color="#1e0e28" stop-opacity="0"/></radialGradient>
+		<path id="pn-pine" d="M0-67-10-41-5-43-15-24-8-26-20-4-3-7-3 12H3V-7L20-4 8-26 15-24 5-43 10-41Z"/>
+		<g id="pn-landscape">
+			<path fill="url(#pn-sky)" d="M0 0H900V390H0Z"/>
+			<circle fill="url(#pn-glow)" cx="316" cy="176" r="154"/>
+			<circle fill="#fff4dc" cx="316" cy="176" r="33"/>
+			<g fill="#ffeadb" opacity=".38">
+				<path d="M45 49q49-4 78 17 21-7 45 10l103 14-271-9ZM458 71l122-17q30-25 74-20 30-36 91-22L900 0v30Z"/>
+				<path d="M162 122l260-19-87 18ZM0 159l267-6-162 11ZM291 184l90-7 64 3-143 7Z"/>
+			</g>
+			<path d="M0 208l107-43 40 22 81-22 98 47 66-45 70 33 119-63 82 51 95-23 102-45 40 26v177H0Z" fill="var(--vf-desk-edge)"/>
+			<path d="M0 247l85-39 55 5 42-24 30-30 18-7 12-15 21 23 16 5 39 41 28 7 22 18 66-29 33 7 59-27 30-31 17-6 50-56 64 72 16 7 63 47 56-24 78 14v187H0Z" fill="url(#pn-far)"/>
+			<path d="M108 244l104-85 18-7 12-15-11 25-23 10-17 34-6-10ZM242 137l21 23 16 5 39 41-39-22-15-15 19 36-35-38 1 18-10-20-28 34ZM573 145l50-56 64 72 16 7 31 28-74-44-24-28 12 36-25-35-11 10 5-17-29 28-48 33Z" fill="light-dark(#ffecfa,#ffc4ce)" opacity=".82"/>
+			<path d="M0 179l78 13 26 29 59 11 27 27 92 17 95-33 43-23 98-15 46-28 86 49 53 10 89-44 108-21v193H0Z" fill="var(--vf-ridge-2)" opacity=".72"/>
+			<path d="M0 234q117-34 226 65l64-12 32-17 62-5 74-36 107 38 77-13 87-26 56-2 115-39v196H0Z" fill="var(--vf-ridge-3)"/>
+			<g fill="var(--vf-ridge-4)">
+				{trees.map(({ x, y, size }) => <use href="#pn-pine" transform={`translate(${x} ${y}) scale(${size})`}/>)}
+				<path d="M0 327Q130 290 253 334T572 302L900 290V390H0Z"/>
+			</g>
+		</g>
+		<g id="pn-leaf-shape">
+			<path d="M0 0Q-22-46 27-101 20-70 34-56 43-29 0 0Z" fill="url(#pn-leaf)" stroke="#ffccd5" stroke-opacity=".4"/>
+			<path d="M0 12Q17-28 27-99M11-23l-13-14m17 4 15-14m-12 2-6-22" fill="none" stroke="#ffc8c4" stroke-opacity=".55"/>
+		</g>
+		<pattern id="pn-keys" width="17" height="11" patternUnits="userSpaceOnUse"><rect width="15" height="8" rx="2" fill="var(--vf-sun)"/></pattern>
+		<clipPath id="pn-screen"><path d="M392 99 764 31 704 333 350 324Z"/></clipPath>
+	</defs>
+
+	<use href="#pn-landscape"/>
+	<path d="M0 0H128V385H0Z" fill="var(--vf-desk)"/>
+	<path d="M0 112 900 79M0 272H900M129 0V399M355 0V384M654 0V374M842 0V376M0 367H900" fill="none" stroke="url(#pn-metal)" stroke-width="17"/>
+	<path d="M0 104 900 71M0 264H900M121 0V395M347 0V369M834 0V376M0 359H900" fill="none" stroke="var(--vf-ridge-4)" stroke-width="5" opacity=".68"/>
+	<path fill="url(#pn-table)" d="M0 389 900 368V480H0Z"/>
+	<path d="M18 426 663 480H0Z" fill="var(--vf-desk-edge)" opacity=".5"/>
+	<path d="M0 0H186V480H0Z" fill="url(#pn-haze)"/>
+
+	<g class="foreground">
+		<ellipse fill="url(#pn-shade)" cx="524" cy="410" rx="224" ry="21"/>
+		<path d="M505 345H595L602 385Q605 400 576 405L463 410 451 403 527 386Z" fill="url(#pn-metal)" stroke="var(--vf-metal)" stroke-width="3"/>
+		<path d="M504 349H592L600 381H525Z" fill="#28132d" opacity=".52"/>
+		<path d="M326 335 373 99Q375 87 393 83L765 13Q792 8 786 38L724 351Q721 369 706 369L339 355Q326 354 326 335Z" fill="url(#pn-metal)" stroke="#ffd5dd" stroke-width="2"/>
+		<path d="M330 320 376 98Q378 87 393 84L765 12Q785 11 780 32L716 337Q714 349 702 348L342 337Q328 337 330 320Z" fill="#25182e"/>
+		<g clip-path="url(#pn-screen)">
+			<use href="#pn-landscape" transform="matrix(.76 -.08 -.11 .8 234 74)"/>
+			<path d="M371 117 704 39 480 323H350Z" fill="#fff" opacity=".085"/>
+			<g transform="matrix(1 -.065 -.16 1 466 160)">
+				<rect x="4" y="7" width="212" height="137" rx="10" fill="#28182f" opacity=".38"/>
+				<rect width="212" height="137" rx="10" fill="#211627" opacity=".88" stroke="#ffd2e2" stroke-width="2"/>
+				<path d="M0 21V10Q0 0 10 0H202Q212 0 212 10V21Z" fill="var(--vf-accent-soft)"/>
+				{['#e25a76','#ebb558','#65b190'].map((color, i) => <circle cx={12 + i * 12} cy="10" r="4" fill={color}/>)}
+				<g font-family="monospace" font-size="14" fill="#fff1fc">
+					<text x="12" y="45">manchax17@portfolio:~</text>
+					<text x="12" y="68" fill="#ffabc9">$ whoami</text>
+					<text x="12" y="91">Diego Contreras</text>
+					<text x="12" y="115" fill="#ffabc9">$ ▍</text>
+				</g>
+			</g>
+		</g>
+		<circle cx="525" cy="347" r="4" fill="#40213c"/>
+
+		<ellipse fill="url(#pn-shade)" cx="184" cy="417" rx="90" ry="12"/>
+		<g transform="translate(140 358)">
+			<path d="M0 0Q-6-80-50-118M0 0Q10-83 78-90M0 1 6-85M0 0Q-11-54-67-56" stroke="var(--vf-ridge-5)" stroke-width="4" fill="none"/>
+			{[[-17,-66,-47,1],[13,-58,41,.94],[-1,-47,-6,1.14],[-18,-31,-73,.92],[12,-33,56,.84],[-5,-19,-41,.74]].map(([x,y,a,s]) => <use href="#pn-leaf-shape" transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`}/>)}
+			<path d="M-38-13H37L29 50Q22 65-25 55Q-34 49-38-13Z" fill="url(#pn-metal)" stroke="var(--vf-desk-edge)" stroke-width="2"/>
+			<ellipse cy="-13" rx="38" ry="5" fill="#49253f" stroke="var(--vf-sun)"/>
+		</g>
+		<circle cx="287" cy="349" r="110" fill="url(#pn-glow)"/>
+		<ellipse fill="url(#pn-shade)" cx="298" cy="409" rx="69" ry="12"/>
+		<rect x="258" y="372" width="67" height="33" rx="6" fill="url(#pn-metal)" stroke="var(--vf-ridge-2)"/>
+		<rect x="251" y="302" width="81" height="81" rx="12" fill="light-dark(#fff5e7,#ffb4ae)" stroke="#ffedcb" stroke-width="2"/>
+		<circle cx="288" cy="343" r="63" fill="url(#pn-glow)"/>
+		<path d="M300 302V383" stroke="#d98f95" opacity=".5"/>
+		<ellipse fill="url(#pn-shade)" cx="273" cy="425" rx="93" ry="12"/>
+		{[0,1].map(i => <g transform={`translate(${205 + 4*i} ${408 - 14*i}) rotate(${i ? -3 : 3})`}>
+			<path d="M0 0H90V14H0Z" fill="url(#pn-metal)" stroke="var(--vf-ridge-4)" stroke-width="3"/>
+			<path d="M0 0 18-7H100L90 0Z" fill="var(--vf-desk-edge)"/>
+		</g>)}
+
+		<ellipse fill="url(#pn-shade)" cx="499" cy="446" rx="197" ry="23"/>
+		<g transform="matrix(1 .043 -1 .48 393 408)">
+			<rect x="10" y="10" width="278" height="61" rx="8" fill="var(--vf-ridge-4)"/>
+			<rect width="278" height="61" rx="7" fill="url(#pn-metal)" stroke="var(--vf-sun)" stroke-width="2"/>
+			<rect x="3" y="3" width="272" height="55" rx="5" fill="url(#pn-keys)"/>
+			<rect x="94" y="44" width="98" height="10" rx="3" fill="var(--vf-sun)"/>
+		</g>
+		<ellipse fill="url(#pn-shade)" cx="693" cy="446" rx="66" ry="13"/>
+		<path d="M646 438Q677 406 723 426Q742 438 709 442Q633 454 646 438Z" fill="url(#pn-metal)" stroke="var(--vf-metal)" stroke-width="2"/>
+		<path d="M681 433 699 423" stroke="var(--vf-metal)" stroke-width="2"/>
+
+		<ellipse fill="url(#pn-shade)" cx="811" cy="437" rx="90" ry="17"/>
+		<ellipse cx="810" cy="425" rx="64" ry="12" fill="url(#pn-metal)" stroke="var(--vf-ridge-4)" stroke-width="4"/>
+		<rect x="803" y="243" width="14" height="182" fill="url(#pn-metal)"/>
+		<path d="M754 349C709 169 892 174 862 337" fill="none" stroke="#2e1d35" stroke-width="24"/>
+		<path d="M754 334C721 168 891 192 862 331" fill="none" stroke="url(#pn-metal)" stroke-width="17"/>
+		{[765,843].map((x, i) => <g transform={`translate(${x} 360) rotate(${i ? 21 : -15})`}>
+			<ellipse rx="33" ry="49" fill="#24162d" stroke="var(--vf-metal)" stroke-width="6"/>
+			<ellipse cx={i ? 12 : -14} rx="26" ry="44" fill="url(#pn-metal)" stroke="#f0a1bb" stroke-width="2"/>
+			<ellipse cx={i ? 17 : -17} rx="21" ry="36" fill="var(--vf-desk-edge)"/>
+		</g>)}
+		<path d="M847 355l-8 6 7 6m15-12 8 6-7 6m-10 5 4-22" fill="none" stroke="var(--vf-text)" stroke-width="2.5"/>
+	</g>
+	<g transform="translate(879 0)">
+		<path d="M0 0Q-39 43 2 86T-10 162" fill="none" stroke="var(--vf-ridge-4)" stroke-width="3"/>
+		{[0,1,2,3,4].map(i => <use href="#pn-leaf-shape" transform={`translate(${i < 2 ? -14 : 1} ${i*30}) rotate(${i%2 ? 130 : 200}) scale(${.64-i*.065})`}/>)}
+	</g>
+</svg>
+
+<style>
+	.studio {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: 56%;
+		height: 100%;
+		z-index: -1;
+		pointer-events: none;
+	}
+	@media (max-width: 64rem) { .studio { width: 55%; } }
+	@media (48rem < width < 78rem) {
+		.foreground { transform-origin: center 95%; transform: scaleY(.78); }
+	}
+	@media (max-width: 48rem) {
+		.studio { position: relative; width: calc(100% / .92); max-width: none; justify-self: center; height: auto; }
+	}
+</style>

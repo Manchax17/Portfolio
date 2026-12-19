@@ -1,0 +1,115 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+import MountainArt from '../../experiments/visual-foundation/MountainArt.astro';
+import PortfolioBand from './PortfolioBand.astro';
+import './desktop.css';
+
+interface Props { lang: ExperimentLang }
+const t = getExperimentCopy(Astro.props.lang);
+const im = t.immersive;
+const files = [
+	{ id: 'trayectoria', name: 'trayectoria.md', cmd: 'cat', prompt: 'cat trayectoria.md', output: im.files.trayectoria.body.join('\n') },
+	{ id: 'about', name: 'about.md', cmd: 'whoami', prompt: 'whoami', output: `${t.nameFirst} ${t.nameLast.slice(0, -1)}\n${t.alias}` },
+	{ id: 'projects', name: 'projects/', cmd: 'ls', prompt: 'ls projects/', output: 'Portfolio/' },
+	{ id: 'technologies', name: 'technologies.md', cmd: null, prompt: 'technologies.md', output: im.stack },
+] as const;
+---
+
+<PortfolioBand id="sobre-mi" number="02" label={t.rail[1]}>
+	<div class="pn-desktop" id="trayectoria">
+		<div class="pn-intro">
+			<p class="pn-kicker"><span aria-hidden="true">&gt;_</span> {t.about}</p>
+			<h2 id="sobre-mi-title">{im.title}</h2>
+			<p>{im.intro}</p>
+			<div class="pn-files" role="group" aria-label={im.explorerLabel} hidden>
+				{files.map(({ id, name }) => (
+					<button type="button" data-file={id} aria-controls={`im-file-${id}`}>
+						<svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true">
+							<path d={id === 'projects' ? 'M2 4H8L10 6H18V17H2ZM2 9H18' : 'M4 2H12L16 6V18H4ZM11 2V7H16M7 11H13M7 14H12'}/>
+						</svg>
+						{name}
+					</button>
+				))}
+			</div>
+		</div>
+		<div class="pn-monitor" role="group" aria-label={im.desktopLabel}>
+			<MountainArt id="pn-wallpaper" class="pn-wallpaper" />
+			<div class="pn-taskbar" hidden>
+				<span>~/portfolio</span>
+				<span id="im-active-title"></span>
+				<svg width="45" height="16" aria-hidden="true" stroke="currentColor" stroke-width="1.8" fill="none">
+					<path d="M2 5q8-7 16 0M5 8q5-5 10 0M8 11q2-2 4 0M25 4h16v9H25ZM43 7v3M28 8h9"/>
+				</svg>
+			</div>
+			<div class="pn-windows">
+				<section class="pn-editor" aria-label={im.editorTitle}>
+					{files.map(({ id, name }) => (
+						<article id={`im-file-${id}`}>
+							<div class="pn-bar"><i aria-hidden="true"></i>{name}</div>
+							<div class="pn-lines">
+								<h3>{im.files[id].heading}</h3>
+								{im.files[id].body.map(line => <p>{line}</p>)}
+								{(id === 'projects' || id === 'trayectoria') && <a href="#proyectos">{t.explore} →</a>}
+								{id === 'technologies' && <a href="#tecnologias">{t.nav.technologies} →</a>}
+							</div>
+						</article>
+					))}
+				</section>
+				<section class="pn-terminal" aria-label="Terminal" hidden>
+					<div class="pn-bar"><i aria-hidden="true"></i>Terminal</div>
+					<div id="im-terminal-output" role="status" aria-atomic="true">
+						{files.map(({ id, prompt, output, cmd }) => (
+							<div data-result={id} hidden><strong>{cmd && '$ '}{prompt}</strong><pre>{output}</pre></div>
+						))}
+					</div>
+					<div class="pn-commands">
+						{files.map(({ cmd, prompt, id }) => cmd && (
+							<button type="button" data-cmd={cmd} data-open={id} aria-controls={`im-terminal-output im-file-${id}`}>{prompt}</button>
+						))}
+					</div>
+				</section>
+			</div>
+		</div>
+	</div>
+</PortfolioBand>
+
+<script>
+	const desktop = document.querySelector('.pn-desktop');
+	if (desktop) {
+		const explorer = desktop.querySelector<HTMLElement>('.pn-files')!;
+		const terminal = desktop.querySelector<HTMLElement>('.pn-terminal')!;
+		const editor = desktop.querySelector<HTMLElement>('.pn-editor')!;
+		const title = desktop.querySelector<HTMLElement>('#im-active-title')!;
+		const buttons = desktop.querySelectorAll('button');
+		const pages = desktop.querySelectorAll('article');
+		const results = desktop.querySelectorAll<HTMLElement>('[data-result]');
+
+		function activate(inTerminal: boolean) {
+			terminal.classList.toggle('is-active', inTerminal);
+			editor.classList.toggle('is-active', !inTerminal);
+			explorer.classList.toggle('is-active', !inTerminal);
+			title.textContent = inTerminal ? 'Terminal' : editor.querySelector('article:not([hidden]) .pn-bar')!.textContent;
+		}
+
+		function select(id: string, inTerminal: boolean) {
+			for (const button of buttons) button.setAttribute('aria-pressed', String((button.dataset.file ?? button.dataset.open) === id));
+			for (const page of pages) page.hidden = page.id !== `im-file-${id}`;
+			for (const result of results) result.hidden = result.dataset.result !== id;
+			activate(inTerminal);
+		}
+
+		for (const button of buttons) {
+			button.addEventListener('click', () => select(button.dataset.file ?? button.dataset.open!, !!button.dataset.cmd));
+		}
+		for (const pane of [explorer, terminal, editor]) {
+			pane.addEventListener('focusin', () => activate(pane === terminal));
+			pane.addEventListener('pointerdown', () => activate(pane === terminal));
+		}
+		select('trayectoria', false);
+		for (const el of [explorer, terminal, title.parentElement!]) el.hidden = false;
+		(desktop as HTMLElement).dataset.ready = 'true';
+		window.addEventListener('hashchange', () => {
+			if (location.hash === '#trayectoria' || location.hash === '#sobre-mi') select('trayectoria', false);
+		});
+	}
+</script>

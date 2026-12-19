@@ -1,0 +1,32 @@
+---
+import Books from '../../components/portfolio/Books.astro';
+import type { ExperimentLang } from '../visual-foundation/copy';
+import { getBooksCopy } from './books';
+import './books.css';
+
+interface Props {
+	lang: ExperimentLang;
+	immersivePath: string;
+}
+
+const { lang, immersivePath } = Astro.props;
+const copy = getBooksCopy(lang);
+---
+
+<h1 id="inicio" class="vf-visually-hidden">{copy.metaTitle}</h1>
+<Books lang={lang} />
+<a class="bk-back" href={immersivePath}>← {copy.backToImmersive}</a>
+
+<script>
+	// The comparison shell has its own header. The product owns its locale switcher.
+	const languages = document.querySelectorAll<HTMLAnchorElement>('.vf-lang a[hreflang]');
+	function syncLanguage() {
+		const target = document.getElementById(location.hash.slice(1));
+		for (const link of languages) {
+			link.setAttribute('href', link.pathname + (target ? location.hash : ''));
+		}
+	}
+	window.addEventListener('hashchange', syncLanguage);
+	document.addEventListener('bookchange', syncLanguage);
+	syncLanguage();
+</script>

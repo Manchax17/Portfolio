@@ -1,0 +1,57 @@
+---
+import PortfolioHero from '../../components/portfolio/PortfolioHero.astro';
+import PortfolioDesktop from '../../components/portfolio/PortfolioDesktop.astro';
+import { getExperimentCopy, type ExperimentLang } from '../visual-foundation/copy';
+import './immersive.css';
+
+interface Props {
+	lang: ExperimentLang;
+	basePath: string;
+	f02aPath: string;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<PortfolioHero {lang} />
+<PortfolioDesktop {lang} />
+
+<div class="im-links">
+	<section id="proyectos">
+		<h2>{t.nav.projects}</h2>
+		<a href="https://github.com/Manchax17/Portfolio">{t.immersive.repository} ↗</a>
+	</section>
+	<section id="tecnologias">
+		<h2>{t.nav.technologies}</h2>
+		<p>{t.immersive.stack}</p>
+	</section>
+	<section id="comunidad">
+		<h2>{t.nav.community}</h2>
+		<a href="https://github.com/Manchax17">{t.immersive.community} ↗</a>
+	</section>
+</div>
+
+<script>
+	if (document.querySelector('.im-links')) {
+		const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.vf-nav__link'));
+		const sections = links.map(link => document.getElementById(link.hash.slice(1))!);
+		let previous: HTMLAnchorElement | undefined;
+		function markSection() {
+			const threshold = innerHeight * .35;
+			const current = links.find((link, i) => {
+				const { top, bottom } = sections[i].getBoundingClientRect();
+				return link.hash === location.hash && top < innerHeight && bottom > threshold;
+			}) ?? links.find((_, i) => sections[i].getBoundingClientRect().bottom > threshold);
+			if (current === previous) return;
+			previous = current;
+			for (const link of links) {
+				link.classList.toggle('is-active', link === current);
+				if (link === current) link.setAttribute('aria-current', 'location');
+				else link.removeAttribute('aria-current');
+			}
+		}
+		window.addEventListener('scroll', markSection, { passive: true });
+		window.addEventListener('hashchange', markSection);
+		markSection();
+	}
+</script>

@@ -1,0 +1,110 @@
+---
+import type { ExperimentLang } from './copy';
+import { getExperimentCopy } from './copy';
+
+interface Props {
+	lang: ExperimentLang;
+}
+
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+
+const sections =
+	lang === 'es'
+		? [
+				{
+					id: 'sobre-mi',
+					index: '02',
+					kicker: 'Sobre mí',
+					title: 'La trayectoria se cuenta con contexto.',
+					text: 'La Desktop Experience, la terminal narrativa y la trayectoria completa se prototipan en F02-B.',
+					status: 'Pendiente F02-B',
+				},
+				{
+					id: 'proyectos',
+					index: '03',
+					kicker: 'Proyectos',
+					title: 'Casos editoriales, no tarjetas genéricas.',
+					text: 'El Project Book y su alternativa de lista se prototipan en F02-C.',
+					status: 'Pendiente F02-C',
+				},
+				{
+					id: 'tecnologias',
+					index: '04',
+					kicker: 'Tecnologías',
+					title: 'Stack con evidencia y sin porcentajes.',
+					text: 'El Technology Book compartirá principios con el Project Book cuando se valide el motor.',
+					status: 'Pendiente F02-C',
+				},
+				{
+					id: 'comunidad',
+					index: '05',
+					kicker: 'Comunidad',
+					title: 'Una comunidad propia, con datos reales.',
+					text: 'La sección de portada y el foro se integran en fases posteriores; aquí solo se valida la entrada visual.',
+					status: 'Pendiente F12',
+				},
+			]
+		: [
+				{
+					id: 'sobre-mi',
+					index: '02',
+					kicker: 'About',
+					title: 'The trajectory is told with context.',
+					text: 'The Desktop Experience, narrative terminal and full trajectory are prototyped in F02-B.',
+					status: 'Pending F02-B',
+				},
+				{
+					id: 'proyectos',
+					index: '03',
+					kicker: 'Projects',
+					title: 'Editorial cases, not generic cards.',
+					text: 'The Project Book and its list alternative are prototyped in F02-C.',
+					status: 'Pending F02-C',
+				},
+				{
+					id: 'tecnologias',
+					index: '04',
+					kicker: 'Technologies',
+					title: 'A stack with evidence, not percentages.',
+					text: 'The Technology Book will share principles with the Project Book once the engine is validated.',
+					status: 'Pending F02-C',
+				},
+				{
+					id: 'comunidad',
+					index: '05',
+					kicker: 'Community',
+					title: 'A community of our own, with real data.',
+					text: 'The home section and the forum are integrated in later phases; only the visual entry is validated here.',
+					status: 'Pending F12',
+				},
+			];
+---
+
+<div class="vf-previews">
+	<div class="vf-shell">
+		<div class="vf-previews__intro">
+			<p class="vf-kicker">{lang === 'es' ? 'Mapa de la página única' : 'Single-page map'}</p>
+			<h2>{lang === 'es' ? 'Lo que sigue, sin fingir que ya existe.' : 'What comes next, without pretending it already exists.'}</h2>
+			<p>
+				{lang === 'es'
+					? 'Estas entradas validan jerarquía, anclas y ritmo editorial. No son las secciones definitivas.'
+					: 'These entries validate hierarchy, anchors and editorial rhythm. They are not the final sections.'}
+			</p>
+		</div>
+
+		<div class="vf-previews__list">
+			{sections.map((section) => (
+				<section id={section.id} class="vf-preview" aria-labelledby={`${section.id}-title`}>
+					<div class="vf-preview__index" aria-hidden="true">{section.index}</div>
+					<div class="vf-preview__copy">
+						<p class="vf-kicker">{section.kicker}</p>
+						<h3 id={`${section.id}-title`}>{section.title}</h3>
+						<p>{section.text}</p>
+					</div>
+					<span class="vf-chip">{section.status}</span>
+				</section>
+			))}
+		</div>
+	</div>
+</div>

@@ -1,0 +1,137 @@
+/* The bevel and the wallpaper grow with the windows, never the other way round. */
+.pn-desktop {
+	--mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+	display: grid;
+	grid-template-columns: 27% minmax(0, 1fr);
+	gap: 4%;
+	align-items: center;
+	padding: 2.3rem 1vw 3.7rem 0;
+	scroll-margin-top: var(--portfolio-header, 5rem);
+}
+.pn-desktop::before {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	content: '';
+	background: radial-gradient(ellipse at 85% 95%, var(--vf-accent-soft), transparent 58%);
+}
+.pn-intro p { margin: .6rem 0; line-height: 1.5; }
+.pn-intro .pn-kicker { color: var(--vf-accent); font-weight: 700; font-size: 1.15rem; }
+.pn-kicker span { font: 700 1.3rem var(--mono); margin-right: .3em; }
+.pn-intro h2 { font-size: clamp(1.85rem, 2.25vw, 2.6rem); line-height: 1.4; letter-spacing: -.04em; margin: 0; }
+.pn-files:not([hidden]), :root.js .pn-files { display: grid; gap: .5rem; margin-top: 1.35rem; }
+.pn-desktop button {
+	display: flex;
+	align-items: center;
+	gap: .75rem;
+	min-height: 44px;
+	cursor: pointer;
+	text-align: left;
+	border: 1px solid var(--vf-border-strong);
+	border-radius: .55rem;
+	padding: .4rem 1rem;
+	background: var(--vf-surface);
+	color: var(--vf-text);
+	font: 600 .95rem/1.4 var(--mono);
+	box-shadow: var(--vf-shadow-sm);
+}
+.pn-files button:hover, .pn-files button[aria-pressed=true] { border-color: var(--vf-accent); background: var(--vf-accent-soft); }
+.pn-files button[aria-pressed=true]::after { content: '›'; margin-left: auto; }
+.pn-files svg { color: var(--vf-accent-ink); flex-shrink: 0; }
+.pn-monitor {
+	position: relative;
+	border: .5rem solid #302337;
+	border-bottom-width: .88rem;
+	border-radius: 1.1rem;
+	box-shadow: 0 1px 0 2px var(--vf-metal), 0 20px 32px #30112529;
+	font: .95rem/1.5 var(--mono);
+}
+.pn-monitor::after {
+	content: '';
+	position: absolute;
+	top: calc(100% + .88rem);
+	left: 38%;
+	width: 24%;
+	height: 1.8rem;
+	background: linear-gradient(#43293f, var(--vf-metal) 60%, var(--vf-desk), #633252);
+	clip-path: polygon(30% 0, 70% 0, 74% 80%, 100% 90%, 99% 100%, 1% 100%, 0 90%, 26% 80%);
+}
+.pn-wallpaper { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: .6rem; z-index: -1; }
+.pn-taskbar:not([hidden]), :root.js .pn-taskbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 2.15rem;
+	border-radius: .6rem .6rem 0 0;
+	padding: .42rem .9rem;
+	background: var(--vf-surface-inset);
+	font-size: .875rem;
+	gap: .5rem;
+}
+.pn-taskbar span:last-of-type { font-weight: 700; color: var(--vf-accent-ink); }
+.pn-windows {
+	display: grid;
+	gap: 1rem;
+	padding: clamp(.8rem, 1.8vw, 2rem);
+}
+.pn-windows:has(.pn-terminal:not([hidden])), :root.js .pn-windows { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+:root.js .pn-desktop:not([data-ready]) .pn-editor article:not(:first-child) { display: none; }
+:root.js .pn-desktop:not([data-ready]) .pn-terminal { display: block; }
+:root.js .pn-desktop:not([data-ready]) [data-result]:first-child { display: block; }
+.pn-windows section {
+	align-self: start;
+	border-radius: .78rem;
+	background: var(--vf-surface);
+	box-shadow: 0 9px 20px #23092d4d;
+	border: 1px solid var(--vf-border-strong);
+}
+.pn-windows .is-active { outline: 2px solid var(--vf-accent); }
+.pn-bar {
+	display: flex;
+	align-items: center;
+	gap: 2.7rem;
+	background: var(--vf-surface-inset);
+	border-radius: .7rem .7rem 0 0;
+	padding: .55rem .85rem;
+	font-weight: 700;
+	border-bottom: 1px solid var(--vf-border);
+}
+.pn-bar i { width: .6rem; height: .6rem; border-radius: 50%; background: #ec5373; box-shadow: .95rem 0 #e8aa58, 1.9rem 0 #68ad92; }
+.pn-lines { counter-reset: line; padding: .6rem 1rem 1rem .85rem; }
+.pn-lines > * { display: flex; align-items: baseline; gap: .9rem; margin: .5rem 0; }
+.pn-lines > *::before { counter-increment: line; content: counter(line) / ''; font: .875rem var(--mono); color: var(--vf-text-secondary); }
+.pn-lines a { min-height: 44px; align-items: center; font-weight: 700; }
+.pn-lines h3 { color: var(--vf-accent-ink); font-size: 1.15rem; }
+.pn-lines h3::before { content: counter(line) '  ##' / ''; white-space: pre; }
+.pn-windows .pn-terminal {
+	--vf-focus: #ffb1d6;
+	align-self: end;
+	margin-top: 1.7rem;
+	background: #211727;
+	color: #fff3fa;
+	font-size: .9rem;
+}
+.pn-terminal .pn-bar { background: #39263e; border-color: #674060; }
+#im-terminal-output { padding: .75rem 1rem; }
+#im-terminal-output strong { color: #ffb6d6; }
+#im-terminal-output pre { font: inherit; margin: .4rem 0 0; white-space: pre-wrap; }
+.pn-commands { display: flex; flex-wrap: wrap; padding: .5rem; gap: .45rem; border-top: 1px solid #59415b; }
+.pn-commands button { font-size: .875rem; background: #33223a; color: #fff3fa; border-color: #a77b9c; padding: .25rem .55rem; box-shadow: none; }
+.pn-commands button:hover { border-color: #fff; }
+.pn-commands button[aria-pressed=true] { background: #ffb6d6; color: #30182b; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+	/* The shared reduced-motion duration still creates transitions. */
+	.pn-desktop :is(a, button), .pn-windows section { transition-property: none; }
+}
+@media (max-width: 58rem) {
+	.pn-desktop { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 0 0 3rem; }
+	.pn-files:not([hidden]), :root.js .pn-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 43rem) {
+	.pn-monitor { border-width: .35rem; border-bottom-width: .88rem; }
+	.pn-taskbar svg { display: none; }
+	.pn-windows:has(.pn-terminal:not([hidden])), :root.js .pn-windows { grid-template-columns: minmax(0, 1fr); }
+	.pn-windows .pn-terminal { margin-top: 0; }
+	.pn-lines { padding-inline: .6rem; }
+	.pn-files:not([hidden]), :root.js .pn-files { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+}
