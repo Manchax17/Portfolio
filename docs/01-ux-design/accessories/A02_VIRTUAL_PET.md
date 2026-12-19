@@ -61,5 +61,14 @@ Rama `feature/a02-virtual-pet` desde `develop` actualizado (con PR #22 integrada
 4. Crear estado/persistencia y una sola sprite (normal) con las 3 acciones; resto de sprites en iteración siguiente del mismo módulo.
 5. Actualizar docs del módulo + checkpoints privados antes de finalizar; guardar checkpoint si falta contexto.
 
+## A02-R1 — Refinamiento visual (2026-12-19)
+
+- **Botones A/B/C:** los círculos contienen solo la letra; Alimentar/Jugar/Limpiar van **debajo** de cada botón, en una sola línea (`white-space:nowrap`, verificados a 320px de contenedor), distribuidos con `space-between` y separación al borde inferior de la carcasa. Área táctil 52×52px (≥44). Respuesta táctil: desplazamiento de 2px al pulsar (sin cursor personalizado; el nativo se preserva). Nombres accesibles y tooltips intactos.
+- **Renombre:** el formulario solo aparece con el icono de edición; **Enter guarda** y **Escape o el botón Cancelar** descartan, regresando a la presentación compacta nombre+edad y devolviendo el foco al botón de edición.
+- **Preparación escritorio virtual:** sprite dimensionado por el contenedor (`width: min(6.5rem, 62%)` + `aspect-ratio`), sin unidades de viewport en el dispositivo; componente autocontenido y estado `vf-pet` independiente del futuro contenedor de ventana. Sin gestor de ventanas en esta fase.
+- **A03 redefinido** como motor de audio **compartido** (registro central de efectos, contexto único, volumen global, categorías independientes —`pet` primero; futuras `desktop`/`terminal`/`codec`—, gestión de voces simultáneas, activación solo tras interacción, off por defecto). Sin implementar audio en R1.
+- **Extensiones comprometidas** registradas en el roadmap: **Virtual Desktop** (gestor de ventanas reutilizable, dos instancias —profesional con terminal Bash simulada, fastfetch personalizado, FS virtual, explorador/visor Markdown con los archivos existentes; y de accesorios con VirtualPet+DiscPlayer—) y **Codec Communication** (interfaz inspirada en MGS en la pantalla derecha de la portada, desconocido izquierda / retrato estilizado del propietario derecha, **foto de referencia pendiente de entrega**). No iniciadas.
+- **Validación R1:** `check-pet-state.mjs` 26/26 re-ejecutado; build ES/EN; CDP Chrome: botones solo-letra 52px, etiquetas una línea (nowrap computado), acciones sin regresión, Escape/Cancelar/Enter del renombre, 320px sin overflow, 0 errores de consola. Capturas locales: `36-a02r1-bit-light-desktop.png`, `37-a02r1-bit-mobile320.png`, `38-a02r1-bit-en-dark.png`. Pendientes sin cambios: SR/táctil/reales.
+
 ## Definición de terminado
 Todos los criterios marcados con evidencia (comando/captura/check), build verde y checkpoint actualizado. Sin evidencia, el estado sigue «en curso».
