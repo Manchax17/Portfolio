@@ -119,6 +119,10 @@
 .pn-commands button { font-size: .875rem; background: #33223a; color: #fff3fa; border-color: #a77b9c; padding: .25rem .55rem; box-shadow: none; }
 .pn-commands button:hover { border-color: #fff; }
 .pn-commands button[aria-pressed=true] { background: #ffb6d6; color: #30182b; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+	/* The shared reduced-motion duration still creates transitions. */
+	.pn-desktop :is(a, button), .pn-windows section { transition-property: none; }
+}
 @media (max-width: 58rem) {
 	.pn-desktop { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 0 0 3rem; }
 	.pn-files:not([hidden]), :root.js .pn-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
