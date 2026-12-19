@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
 import PortfolioHeader from './PortfolioHeader.astro';
+import SakuraAmbient from './SakuraAmbient.astro';
 import PortfolioHero from './PortfolioHero.astro';
 import PortfolioDesktop from './PortfolioDesktop.astro';
 import Books from './Books.astro';
@@ -22,6 +23,7 @@ const t = getExperimentCopy(lang);
 	<noscript><p class="vf-noscript">{t.noscript}</p></noscript>
 
 	<PortfolioHeader {lang} />
+	<SakuraAmbient />
 
 	<main id="main" class="vf-main pn-page">
 		<PortfolioHero {lang} />

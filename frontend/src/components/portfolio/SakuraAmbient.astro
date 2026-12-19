@@ -1,0 +1,133 @@
+---
+/* M02 Sakura Ambient — decorative cherry-blossom layer.
+   Bounded, server-rendered CSS animation: no per-frame JS, no DOM churn,
+   transform/opacity only. Density/size/duration are centralized here. */
+const CONFIG = {
+	desktopPetals: 14,
+	mobilePetals: 6, // enforced in CSS (petals beyond this are hidden on small screens)
+	sizeMinPx: 6,
+	sizeMaxPx: 16,
+	durationMinS: 8,
+	durationMaxS: 18,
+	swayMinVw: 3,
+	swayMaxVw: 8,
+	alphaMin: 0.35,
+	alphaMax: 0.75,
+	seed: 20261219,
+} as const;
+
+// Deterministic PRNG so SSR output is stable (no hydration mismatch, no CLS).
+function mulberry32(seed: number) {
+	return () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+const rand = mulberry32(CONFIG.seed);
+const between = (min: number, max: number) => min + rand() * (max - min);
+
+const petals = Array.from({ length: CONFIG.desktopPetals }, () => {
+	const duration = between(CONFIG.durationMinS, CONFIG.durationMaxS);
+	return {
+		left: between(2, 96).toFixed(2),
+		size: between(CONFIG.sizeMinPx, CONFIG.sizeMaxPx).toFixed(1),
+		duration: duration.toFixed(2),
+		phase: (rand() * duration).toFixed(2), // negative delay: petals start mid-fall
+		sway: between(CONFIG.swayMinVw, CONFIG.swayMaxVw).toFixed(2),
+		rotation: Math.round(between(160, 420)),
+		alpha: between(CONFIG.alphaMin, CONFIG.alphaMax).toFixed(2),
+	};
+});
+---
+
+<div class="sakura" data-ambient-effect data-sakura aria-hidden="true">
+	{
+		petals.map(petal => (
+			<span
+				class="sakura-petal"
+				style={`--sakura-left:${petal.left}%;--sakura-size:${petal.size}px;--sakura-duration:${petal.duration}s;--sakura-phase:${petal.phase}s;--sakura-sway:${petal.sway}vw;--sakura-rotation:${petal.rotation}deg;--sakura-alpha:${petal.alpha}`}
+			/>
+		))
+	}
+</div>
+
+<style>
+	.sakura {
+		--sakura-a: #f9d3e0;
+		--sakura-b: #e79bb8;
+		--sakura-scale: 1;
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	:global([data-theme='dark']) .sakura {
+		--sakura-a: #e5a3bf;
+		--sakura-b: #c26a92;
+	}
+	.sakura-petal {
+		position: absolute;
+		top: 0;
+		left: var(--sakura-left);
+		width: calc(var(--sakura-size) * var(--sakura-scale));
+		height: calc(var(--sakura-size) * 1.35 * var(--sakura-scale));
+		border-radius: 90% 4% 90% 4%;
+		background: linear-gradient(135deg, var(--sakura-a), var(--sakura-b));
+		opacity: 0;
+		/* Nothing moves without JS (html.js is added pre-paint by Layout). */
+	}
+	:global(html.js) .sakura-petal {
+		animation: sakura-fall var(--sakura-duration) linear infinite;
+		animation-delay: calc(var(--sakura-phase) * -1);
+	}
+	.sakura.is-paused .sakura-petal {
+		animation-play-state: paused;
+	}
+	@keyframes sakura-fall {
+		0% {
+			transform: translate3d(calc(var(--sakura-sway) * -1), -6vh, 0) rotate(0deg);
+			opacity: 0;
+		}
+		12% {
+			opacity: var(--sakura-alpha);
+		}
+		35% {
+			transform: translate3d(var(--sakura-sway), 38vh, 0)
+				rotate(calc(var(--sakura-rotation) * 0.35));
+		}
+		65% {
+			transform: translate3d(calc(var(--sakura-sway) * -0.7), 72vh, 0)
+				rotate(calc(var(--sakura-rotation) * 0.7));
+			opacity: var(--sakura-alpha);
+		}
+		88% {
+			opacity: var(--sakura-alpha);
+		}
+		100% {
+			transform: translate3d(calc(var(--sakura-sway) * 0.5), 108vh, 0)
+				rotate(var(--sakura-rotation));
+			opacity: 0;
+		}
+	}
+	@media (max-width: 48rem) {
+		.sakura {
+			--sakura-scale: 0.8;
+		}
+		.sakura-petal:nth-child(n + 7) {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	const layer = document.querySelector<HTMLElement>('[data-sakura]');
+	if (layer) {
+		const sync = () =>
+			layer.classList.toggle('is-paused', document.visibilityState !== 'visible');
+		sync();
+		document.addEventListener('visibilitychange', sync);
+	}
+</script>
