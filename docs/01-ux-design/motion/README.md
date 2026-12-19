@@ -24,7 +24,7 @@ Orden: **M01 → M03 → M02 → M04 → M05 → M06** (M03 es pequeño y valida
 | ID | Doc | Estado |
 |---|---|---|
 | M01 | [Motion Foundation](M01_MOTION_FOUNDATION.md) | Implementado (pendiente validación manual en navegador) |
-| M02 | [Sakura Ambient](M02_SAKURA_AMBIENT.md) | Planificado (dep. M01) |
+| M02 | [Sakura Ambient](M02_SAKURA_AMBIENT.md) | Implementado (PR apilada sobre la rama de M03) |
 | M03 | [Hero Typewriter](M03_HERO_TYPEWRITER.md) | Implementado (pendiente audición con lector de pantalla) |
 | M04 | [Section Navigator](M04_SECTION_NAVIGATOR.md) | Planificado |
 | M05 | [Section Transitions](M05_SECTION_TRANSITIONS.md) | Planificado (dep. M01+M04) |

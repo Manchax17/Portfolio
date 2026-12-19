@@ -1,6 +1,8 @@
 # M02 — Sakura Ambient
 
-**Estado:** Planificado (sin implementar). **Módulo:** M02. **Objetivo:** Componente reutilizable `SakuraAmbient.astro` con pétalos de cerezo ambientales continuos, integrado con Pink Noire.
+**Estado:** Implementado en `feature/m02-sakura-ambient` (PR apilada sobre `feature/m03-hero-typewriter` porque el propietario prefirió no fusionar aún la PR #17). **Módulo:** M02. **Objetivo:** Componente reutilizable `SakuraAmbient.astro` con pétalos de cerezo ambientales continuos, integrado con Pink Noire.
+
+**Entrega M02:** nuevo `SakuraAmbient.astro` montado en `PortfolioPage.astro` (capa fija `inset:0`, `pointer-events:none`, `aria-hidden`, `z-index:40` bajo el header, desbordamiento oculto). Parámetros centralizados en su `CONFIG`: 14 pétalos desktop / 6 móvil (CSS oculta los >6 y escala 0.8), 6–16 px, caída 8–18 s, balanceo 3–8vw, rotación 160–420°, alfa 0.35–0.75, fases iniciales negativas y PRNG con semilla para salida SSR estable. Solo `transform`/`opacity`, sin JS por frame ni creación de nodos: el único JS pausa con `visibilitychange`. Interruptor visible en `PortfolioHeader.astro` (`data-ambient-toggle`, icono pétalo, `aria-label`/`title` ES/EN vía `ambientLabel` en `copy.ts`) reutilizando M01 (`vf-ambient`, `ambientchange`, `data-ambient`); sin JS no hay animación (`html.js`) y el contenido queda completo; reduced-motion oculta la capa (política M01).
 
 ## Dependencias
 - M01 (tokens, interruptor ambiental, política reduced-motion).
@@ -26,10 +28,17 @@ No tocar libros, fotografía ni escritorio; sin librerías de animación ni canv
 - Sin CLS, sin overflow horizontal, sin tareas largas; `aria-hidden`, no enfocable.
 
 ## Criterios de aceptación verificables
-- [ ] Pétalos visibles en claro y oscuro sobre todas las secciones sin bloquear clics (probar enlace bajo pétalos).
-- [ ] Ocultar pestaña 10 s: CPU/tarea cae (sin animación en segundo plano).
-- [ ] Reduced-motion e interruptor ambiental: cero pétalos en movimiento.
-- [ ] 390px y 1440px sin scroll horizontal ni CLS atribuible; build verde.
+- [x] Pétalos visibles en claro y oscuro sobre todas las secciones sin bloquear clics (probar enlace bajo pétalos). *(capturas claro/oscuro; capa `pointer-events:none` verificada — los enlaces siguen operativos)*
+- [x] Ocultar pestaña 10 s: CPU/tarea cae (sin animación en segundo plano). *(CDP: al simular `visibilityState=hidden` la capa recibe `.is-paused` y `animation-play-state: paused`; al volver, se reanuda)*
+- [x] Reduced-motion e interruptor ambiental: cero pétalos en movimiento. *(CDP: toggle → `data-ambient=off`, `aria-pressed=false`, capa `display:none`, persistido `vf-ambient=off` tras recarga; reduced-motion emulado → `display:none`)*
+- [x] 390px y 1440px sin scroll horizontal ni CLS atribuible; build verde. *(CDP: `scrollWidth<=innerWidth` en ambos; capa `fixed` fuera de flujo; 6 pétalos visibles a 390px)*
+
+## Evidencia (M02)
+- Build verde ES/EN. Chrome+Firefox headless sirviendo `dist/` por HTTP.
+- CDP (Chrome): `petals=14`, `animationName=sakura-fall`, `playState=running`, `overflowX=true` (desktop y 390px), toggle/persistencia/reduced-motion/visibilidad según criterios, **M03 sin regresión** (texto completo, sin cursor, `data-done`).
+- Rendimiento (CDP `Performance.getMetrics`, Chrome headless): ΔTaskDuration ≈ **3 ms en 5 s** en reposo con la animación activa y nodos estables (2482→2482); es duración de tareas del hilo principal — las animaciones CSS corren en el compositor, así que no equivale a CPU total de GPU/composición. Sin crecimiento de DOM (14 nodos fijos, 0 creados en runtime).
+- Capturas locales (convención `docs/01-ux-design/evidence/m02-sakura/`, no versionadas como en fases previas): `01-desktop-light-1440.png`, `02-desktop-dark-1440.png`, `03-mobile-dark-390.png`, `04-firefox-desktop-light.png`.
+- Pendiente manual: interacción táctil real sobre la capa, CPU en dispositivo móvil real y audición de lector de pantalla (la capa es `aria-hidden`).
 
 ## Pruebas
 Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y `prefers-reduced-motion`; registrar comando y resultado en el checkpoint. Sin suite frontend automatizada hoy (solo backend/Testcontainers, fuera de alcance).
