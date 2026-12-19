@@ -18,7 +18,7 @@ const portraitAlt = lang === 'es'
 				<img class="portrait" src="/images/diego-contreras.webp" alt={portraitAlt} width="240" height="240" />
 				<p class="vf-eyebrow">{t.eyebrow}</p>
 			</div>
-			<h1 id="inicio-title"><span>{t.nameFirst} </span><span>{t.nameLast}</span></h1>
+			<h1 id="inicio-title" data-typewriter aria-label={`${t.nameFirst} ${t.nameLast}`}><span data-tw-first aria-hidden="true">{t.nameFirst} </span><span data-tw-last aria-hidden="true">{t.nameLast}</span></h1>
 			<p class="identity"><strong>{t.alias}</strong> · {t.immersive.role}</p>
 			<p class="description">{t.immersive.lede}</p>
 			<div class="actions">
@@ -60,6 +60,15 @@ const portraitAlt = lang === 'es'
 		font-weight: 750;
 	}
 	h1 span:last-child { display: block; color: var(--vf-accent); font-size: 1.23em; }
+	/* M03: while typing, reserve both lines so the hero does not shift (no CLS). */
+	h1[data-typewriter].is-typing span[data-tw-first] { display: block; min-height: 1.08em; }
+	h1[data-typewriter].is-typing span[data-tw-last] { min-height: 1.08em; }
+	:global(.tw-cursor) {
+		display: inline-block; width: .07em; height: .9em; margin-left: .06em;
+		background: currentColor; vertical-align: -.12em;
+		animation: tw-blink 1.06s steps(1, end) infinite;
+	}
+	@keyframes tw-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 	.identity { font: 500 clamp(.95rem, 1.3vw, 1.25rem)/1.5 ui-monospace, monospace; margin: .6rem 0; }
 	.description { margin: 0; line-height: 1.55; max-width: min(41ch, 95%); font-size: clamp(1rem, 1.2vw, 1.2rem); }
 	.actions { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; margin: 1.35rem 0 .65rem; }
@@ -67,6 +76,7 @@ const portraitAlt = lang === 'es'
 	.vf-socials { column-gap: 2rem; }
 	@media (prefers-reduced-motion: reduce) {
 		.vf-button { transition: none; transform: none; }
+		:global(.tw-cursor) { animation: none; }
 	}
 	@media (max-width: 64rem) {
 		.copy { padding-top: .8rem; width: 46%; }
@@ -82,3 +92,61 @@ const portraitAlt = lang === 'es'
 		.vf-button { padding-inline: .7rem; }
 	}
 </style>
+
+<script>
+	import { prefersReducedMotion } from './motion';
+
+	const CHAR_MS = 70;
+	const LINE_PAUSE_MS = 260;
+
+	const heading = document.querySelector<HTMLElement>('[data-typewriter]');
+	if (heading && !heading.dataset.done && !prefersReducedMotion()) {
+		const lines = [
+			heading.querySelector<HTMLElement>('[data-tw-first]'),
+			heading.querySelector<HTMLElement>('[data-tw-last]'),
+		];
+		if (lines[0] && lines[1]) {
+			const full = lines.map(line => line.textContent ?? '');
+			const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+			const cursor = document.createElement('span');
+			cursor.className = 'tw-cursor';
+			cursor.setAttribute('aria-hidden', 'true');
+			let timer = 0;
+			let finished = false;
+
+			const finish = () => {
+				if (finished) return;
+				finished = true;
+				window.clearTimeout(timer);
+				media.removeEventListener('change', onMediaChange);
+				lines.forEach((line, i) => { if (line) line.textContent = full[i]; });
+				cursor.remove();
+				heading.classList.remove('is-typing');
+				heading.dataset.done = 'true';
+			};
+			const onMediaChange = () => { if (media.matches) finish(); };
+
+			media.addEventListener('change', onMediaChange);
+			heading.classList.add('is-typing');
+			lines.forEach(line => { line.textContent = ''; });
+			lines[0].append(cursor);
+
+			const typeLine = (lineIndex: number, charIndex: number) => {
+				if (finished) return;
+				const line = lines[lineIndex]!;
+				if (charIndex <= full[lineIndex].length) {
+					line.textContent = full[lineIndex].slice(0, charIndex);
+					line.append(cursor);
+					timer = window.setTimeout(() => typeLine(lineIndex, charIndex + 1), CHAR_MS);
+					return;
+				}
+				if (lineIndex === 0) {
+					timer = window.setTimeout(() => typeLine(1, 0), LINE_PAUSE_MS);
+				} else {
+					finish();
+				}
+			};
+			typeLine(0, 0);
+		}
+	}
+</script>

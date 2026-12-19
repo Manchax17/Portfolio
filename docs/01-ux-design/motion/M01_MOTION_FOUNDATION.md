@@ -31,7 +31,7 @@ No modificar animaciones/geometría de libros ni escritorio; no rediseñar compo
 
 ## Criterios de aceptación verificables
 - [x] Tokens presentes y referenciadas; ningún valor mágico duplicado en el módulo de prueba. *(skip-link migrado con fallback idéntico)*
-- [ ] Reduced-motion comprobado en Chrome/Firefox: sin movimiento ambiental. *(pendiente manual; CSS compilado y lógica verificados, ver Evidencia)*
+- [x] Reduced-motion comprobado en Chrome/Firefox: sin movimiento ambiental. *(2026-12-19, `develop` post-PR #16: capturas headless Chrome claro 1440 + Chrome `--force-prefers-reduced-motion` oscuro/móvil 390 y Firefox claro 1440 sin regresiones; dump-dom `data-ambient="on"`)*
 - [x] Interruptor ambiental apaga/restaura el efecto de prueba sin recargar. *(lógica Node con stubs: on→off persiste `vf-ambient` y emite `ambientchange`; reduced-motion fuerza `off`. La UI del interruptor llega en M02)*
 - [x] Build verde; libros sin cambios en el diff. *(ver Evidencia)*
 
