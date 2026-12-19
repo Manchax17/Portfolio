@@ -6,6 +6,7 @@ import PortfolioHero from './PortfolioHero.astro';
 import PortfolioDesktop from './PortfolioDesktop.astro';
 import Books from './Books.astro';
 import PortfolioFooter from './PortfolioFooter.astro';
+import './motion.css';
 import './portfolio.css';
 
 interface Props {
@@ -31,6 +32,8 @@ const t = getExperimentCopy(lang);
 	<PortfolioFooter {lang} />
 
 	<script>
+		import { initAmbientToggle } from './motion';
+		initAmbientToggle();
 		const page = document.querySelector('.pn-page');
 		if (page) {
 			const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.vf-nav__link'));

@@ -1,6 +1,8 @@
 # M01 — Motion Foundation
 
-**Estado:** Planificado (sin implementar). **Módulo:** M01. **Objetivo:** Infraestructura reutilizable de animación sin tocar los libros aprobados.
+**Estado:** Implementado en `feature/m01-motion-foundation` (pendiente validación manual en navegador, ver Evidencia). **Módulo:** M01. **Objetivo:** Infraestructura reutilizable de animación sin tocar los libros aprobados.
+
+**Entrega M01:** `frontend/src/components/portfolio/motion.css` (tokens `--motion-duration-*`, `--motion-easing-*`, `--motion-distance-*`, `--motion-duration-ambient`; política `[data-ambient='off'] [data-ambient-effect]` y corte ambiental en reduced-motion), `motion.ts` (`initAmbientToggle`, `applyAmbientPreference`, `isAmbientEnabled`, `prefersReducedMotion`; persiste `vf-ambient`, emite `ambientchange`, escucha cambios de reduced-motion y sincroniza futuros `[data-ambient-toggle]` de M02), importados en `PortfolioPage.astro`. Consumidor de prueba sin cambio visual: skip-link en `visual-foundation.css` usa `var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease)` (fallback exacto en páginas de experimentos donde `motion.css` no se importa).
 
 ## Dependencias
 - Ninguna (base). Habilita M02–M05. Referencia previa: `docs/00-discovery/MOTION_DESIGN.md` (tokens preliminares).
@@ -28,10 +30,17 @@ No modificar animaciones/geometría de libros ni escritorio; no rediseñar compo
 - Activación por defecto segura: si no hay JS, nada se mueve.
 
 ## Criterios de aceptación verificables
-- [ ] Tokens presentes y referenciadas; ningún valor mágico duplicado en el módulo de prueba.
-- [ ] Reduced-motion comprobado en Chrome/Firefox: sin movimiento ambiental.
-- [ ] Interruptor ambiental apaga/restaura el efecto de prueba sin recargar.
-- [ ] Build verde; libros sin cambios en el diff.
+- [x] Tokens presentes y referenciadas; ningún valor mágico duplicado en el módulo de prueba. *(skip-link migrado con fallback idéntico)*
+- [ ] Reduced-motion comprobado en Chrome/Firefox: sin movimiento ambiental. *(pendiente manual; CSS compilado y lógica verificados, ver Evidencia)*
+- [x] Interruptor ambiental apaga/restaura el efecto de prueba sin recargar. *(lógica Node con stubs: on→off persiste `vf-ambient` y emite `ambientchange`; reduced-motion fuerza `off`. La UI del interruptor llega en M02)*
+- [x] Build verde; libros sin cambios en el diff. *(ver Evidencia)*
+
+## Evidencia (M01)
+- `cd frontend && npm run build` → verde (2 páginas: `/` y `/en/`).
+- CSS compilado contiene `--motion-duration-*`/`--motion-easing-*` y el consumo `var(--motion-duration-fast,120ms)` del skip-link; HTML compilado contiene `vf-ambient`/`ambientchange`.
+- Test Node de `motion.ts` con stubs de DOM: default `on`; `applyAmbientPreference('off',true)` → `data-ambient=off`, persiste y emite evento; con reduced-motion, `on` → `off`.
+- `git diff origin/develop -- Books.astro books.css BookArt.astro BookMark.astro bookContent.ts bookNavigation.ts` → vacío.
+- **Validación manual pendiente (propietario/agente con navegador):** Chrome+Firefox con `prefers-reduced-motion` emulado (sin movimiento ambiental), tema claro/oscuro/sistema, ES/EN, sin JS (contenido completo) y teclado. Procedimiento en el informe de la PR.
 
 ## Pruebas
 Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y `prefers-reduced-motion`; registrar comando y resultado en el checkpoint. Sin suite frontend automatizada hoy (solo backend/Testcontainers, fuera de alcance).
