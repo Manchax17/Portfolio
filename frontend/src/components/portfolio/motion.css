@@ -31,3 +31,14 @@ html[data-ambient='off'] [data-ambient-effect] {
 		display: none !important;
 	}
 }
+
+/* M04-R1 stored motion preference: same effect as the media query above.
+   It can only add reduction; the OS media query always applies regardless. */
+html[data-motion-pref='reduced'] {
+	--motion-duration-fast: 0.01ms;
+	--motion-duration-medium: 0.01ms;
+	--motion-duration-slow: 0.01ms;
+}
+html[data-motion-pref='reduced'] [data-ambient-effect] {
+	display: none !important;
+}

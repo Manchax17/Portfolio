@@ -1,0 +1,327 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+
+/* M04-R1: centralized settings — theme, language, sakura, motion and the
+   section navigator live here instead of scattered header controls. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<div class="settings" data-settings>
+	<button
+		type="button"
+		class="settings-gear"
+		data-settings-button
+		aria-haspopup="dialog"
+		aria-expanded="false"
+		aria-controls="settings-panel"
+		aria-label={t.settingsLabel}
+		title={t.settingsLabel}
+	>
+		<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+			<circle cx="12" cy="12" r="3.2" />
+			<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke-linecap="round" />
+		</svg>
+	</button>
+
+	<div class="settings-panel" id="settings-panel" data-settings-panel role="dialog" aria-label={t.settingsLabel}>
+		<fieldset class="settings-group">
+			<legend>{t.themeLabel}</legend>
+			<div class="settings-segments">
+				<label class="settings-segment">
+					<input type="radio" name="settings-theme" value="system" checked />
+					<span>{t.themeSystem}</span>
+				</label>
+				<label class="settings-segment">
+					<input type="radio" name="settings-theme" value="light" />
+					<span>{t.themeLight}</span>
+				</label>
+				<label class="settings-segment">
+					<input type="radio" name="settings-theme" value="dark" />
+					<span>{t.themeDark}</span>
+				</label>
+			</div>
+			{/* Existing Layout theme mechanism, kept as the single source of truth. */}
+			<select data-theme-select class="settings-theme-select" tabindex="-1" aria-hidden="true" hidden>
+				<option value="system">{t.themeSystem}</option>
+				<option value="light">{t.themeLight}</option>
+				<option value="dark">{t.themeDark}</option>
+			</select>
+		</fieldset>
+
+		<fieldset class="settings-group vf-lang">
+			<legend>{t.langLabel}</legend>
+			<div class="settings-segments" role="group" aria-label={t.langLabel}>
+				<a href="/" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
+				<a href="/en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
+			</div>
+		</fieldset>
+
+		<div class="settings-group settings-row">
+			<span id="settings-sakura-label">{t.ambientLabel}</span>
+			<button
+				type="button"
+				class="settings-switch"
+				data-ambient-toggle
+				data-reduced-title={t.ambientReduced}
+				aria-pressed="false"
+				aria-labelledby="settings-sakura-label"
+				title={t.ambientLabel}
+			>
+				<span class="settings-switch-track" aria-hidden="true"></span>
+			</button>
+		</div>
+
+		<fieldset class="settings-group">
+			<legend>{t.motionLabel}</legend>
+			<div class="settings-segments">
+				<label class="settings-segment">
+					<input type="radio" name="settings-motion" value="system" checked />
+					<span>{t.motionSystem}</span>
+				</label>
+				<label class="settings-segment">
+					<input type="radio" name="settings-motion" value="reduced" />
+					<span>{t.motionReduced}</span>
+				</label>
+			</div>
+		</fieldset>
+
+		<fieldset class="settings-group">
+			<legend>{t.navSectionLabel}</legend>
+			<div class="settings-row">
+				<span id="settings-nav-label">{t.navVisible}</span>
+				<button
+					type="button"
+					class="settings-switch"
+					data-nav-toggle
+					aria-pressed="true"
+					aria-labelledby="settings-nav-label"
+				>
+					<span class="settings-switch-track" aria-hidden="true"></span>
+				</button>
+			</div>
+			<div class="settings-segments settings-nav-position">
+				<label class="settings-segment">
+					<input type="radio" name="settings-nav-position" value="left" checked />
+					<span class="settings-pos-diagram settings-pos-left" aria-hidden="true"></span>
+					<span>{t.positionLeft}</span>
+				</label>
+				<label class="settings-segment">
+					<input type="radio" name="settings-nav-position" value="right" />
+					<span class="settings-pos-diagram settings-pos-right" aria-hidden="true"></span>
+					<span>{t.positionRight}</span>
+				</label>
+			</div>
+		</fieldset>
+
+		<button type="button" class="settings-reset" data-settings-reset>
+			{t.resetLabel}
+		</button>
+	</div>
+</div>
+
+<noscript>
+	<style>
+		.settings-panel { display: block; position: static; width: auto; box-shadow: none; }
+		.settings-theme-select { display: block; }
+	</style>
+</noscript>
+
+<style>
+	.settings {
+		position: relative;
+		display: inline-flex;
+	}
+	.settings-gear {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-accent-ink);
+		cursor: pointer;
+	}
+	.settings-gear:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.settings-panel {
+		display: none;
+		position: absolute;
+		right: 0;
+		top: calc(100% + 0.6rem);
+		width: 17.5rem;
+		padding: 1rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 1rem;
+		background: var(--vf-surface);
+		color: var(--vf-text);
+		box-shadow: var(--vf-shadow);
+		z-index: 80;
+	}
+	.settings-panel.is-open {
+		display: block;
+	}
+	.settings-group {
+		margin: 0 0 0.9rem;
+		padding: 0;
+		border: 0;
+	}
+	.settings-group legend,
+	.settings-row {
+		font-size: 0.78rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--vf-text-secondary);
+		margin-bottom: 0.45rem;
+	}
+	.settings-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.settings-segments {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.settings-segment {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.4rem 0.7rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		font-size: 0.82rem;
+		cursor: pointer;
+	}
+	.settings-segment input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+	.settings-segment:has(input:checked) {
+		background: var(--vf-accent);
+		border-color: transparent;
+		color: var(--vf-on-accent);
+		font-weight: 700;
+	}
+	.settings-segment:has(input:focus-visible) {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.settings-segments a {
+		padding: 0.4rem 0.7rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		font-size: 0.82rem;
+		color: inherit;
+		text-decoration: none;
+	}
+	.settings-segments a[aria-current='page'] {
+		background: var(--vf-accent);
+		border-color: transparent;
+		color: var(--vf-on-accent);
+		font-weight: 700;
+	}
+	.settings-switch {
+		width: 2.6rem;
+		height: 1.4rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		padding: 0;
+		cursor: pointer;
+	}
+	.settings-switch-track {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--vf-text-muted) 45%, transparent);
+		transition: background var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
+	}
+	.settings-switch-track::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: 0.2rem;
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: var(--vf-surface);
+		transform: translateY(-50%);
+		transition: transform var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
+	}
+	.settings-switch[aria-pressed='true'] .settings-switch-track {
+		background: var(--vf-accent);
+	}
+	.settings-switch[aria-pressed='true'] .settings-switch-track::after {
+		transform: translate(1.15rem, -50%);
+	}
+	.settings-switch:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.settings-pos-diagram {
+		position: relative;
+		width: 1rem;
+		height: 0.8rem;
+		border: 1px solid currentColor;
+		border-radius: 2px;
+	}
+	.settings-pos-diagram::after {
+		content: '';
+		position: absolute;
+		top: 2px;
+		bottom: 2px;
+		width: 2px;
+		background: currentColor;
+	}
+	.settings-pos-left::after { left: 2px; }
+	.settings-pos-right::after { right: 2px; }
+	.settings-reset {
+		width: 100%;
+		padding: 0.5rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.6rem;
+		background: transparent;
+		color: var(--vf-text);
+		font-size: 0.82rem;
+		cursor: pointer;
+	}
+	.settings-reset:hover {
+		border-color: var(--vf-accent);
+		color: var(--vf-accent-ink);
+	}
+	.settings-reset:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	@media (max-width: 48rem) {
+		.settings-panel {
+			position: fixed;
+			left: 0.75rem;
+			right: 0.75rem;
+			top: 4.75rem;
+			width: auto;
+			max-height: calc(100dvh - 6rem);
+			overflow-y: auto;
+		}
+	}
+</style>
+
+<script>
+	import { initSettings } from './settings';
+	initSettings();
+</script>

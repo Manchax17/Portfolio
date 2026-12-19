@@ -54,10 +54,18 @@ const t = getExperimentCopy(lang);
 <style>
 	.secnav {
 		position: fixed;
-		right: 1rem;
+		/* M04-R1: left is the default side for first-time visitors. */
+		left: 1rem;
 		top: 50%;
 		transform: translateY(-50%);
 		z-index: 55; /* below header (60), above content and the ambient layer */
+	}
+	:global(html[data-nav-position='right']) .secnav {
+		left: auto;
+		right: 1rem;
+	}
+	:global(html[data-nav='off']) .secnav {
+		display: none;
 	}
 	.secnav-track {
 		position: relative;
@@ -145,6 +153,10 @@ const t = getExperimentCopy(lang);
 	}
 	@media (max-width: 48rem) {
 		.secnav {
+			left: 0.35rem;
+		}
+		:global(html[data-nav-position='right']) .secnav {
+			left: auto;
 			right: 0.35rem;
 		}
 		.secnav-track {
