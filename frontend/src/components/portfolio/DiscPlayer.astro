@@ -1,0 +1,561 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+import { DISCS, createDiscPlayerState, currentDisc, formatDiscTime } from './disc-player';
+
+/* A04 DiscPlayer: original retro visual player (no real music, ever).
+   Server renders a complete paused player (no-JS safe); disc-player.ts
+   holds the pure state and the inline script only binds it to this view,
+   so future presentations (Virtual Desktop windows) reuse the same state. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const initial = currentDisc(createDiscPlayerState());
+---
+
+<div
+	class="disc-player"
+	data-disc-player
+	data-disc-index="0"
+	data-disc-id={initial.id}
+	role="group"
+	aria-label={`${t.discPlayerLabel} · ${t.discDemo}`}
+>
+	<div class="disc-stage">
+		<div class="disc-rotor" data-disc-rotor aria-hidden="true">
+			<span class="disc-label">
+				<span class="disc-label-title" data-disc-label-title>{initial.title}</span>
+				<span class="disc-label-demo">{t.discDemo}</span>
+			</span>
+		</div>
+		<div class="disc-eq" data-disc-eq aria-hidden="true">
+			<i></i><i></i><i></i><i></i>
+		</div>
+	</div>
+
+	<div class="disc-body">
+		<div class="disc-head">
+			<span class="disc-title" data-disc-title>{initial.title}</span>
+			<span class="disc-demo" aria-hidden="true">{t.discDemo}</span>
+		</div>
+
+		<div class="disc-progress">
+			<span class="disc-time" data-disc-elapsed>{formatDiscTime(0)}</span>
+			<input
+				type="range"
+				class="disc-seek"
+				data-disc-seek
+				min="0"
+				max={initial.durationSec}
+				step="1"
+				value="0"
+				aria-label={t.discSeek}
+			/>
+			<span class="disc-time" data-disc-duration>{formatDiscTime(initial.durationSec)}</span>
+		</div>
+
+		<div class="disc-controls">
+			<button type="button" class="disc-btn" data-disc-action="previous" aria-label={t.discPrevious} title={t.discPrevious}>
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+					<path d="M6 5h2v14H6zM20 5v14L9 12z" />
+				</svg>
+			</button>
+			<button
+				type="button"
+				class="disc-btn disc-btn-main"
+				data-disc-action="toggle"
+				data-pause-label={t.discPause}
+				aria-pressed="false"
+				aria-label={t.discPlay}
+				title={t.discPlay}
+			>
+				<svg class="disc-icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+					<path d="M7 4l13 8-13 8z" />
+				</svg>
+				<svg class="disc-icon-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+					<path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+				</svg>
+			</button>
+			<button type="button" class="disc-btn" data-disc-action="next" aria-label={t.discNext} title={t.discNext}>
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+					<path d="M16 5h2v14h-2zM4 5v14l11-7z" />
+				</svg>
+			</button>
+		</div>
+
+		<div class="disc-list" role="group" aria-label={t.discSelectLabel}>
+			{DISCS.map((disc, i) => (
+				<button
+					type="button"
+					class="disc-chip"
+					data-disc-select={i}
+					data-disc-dot={disc.id}
+					aria-pressed={i === 0 ? 'true' : 'false'}
+					aria-label={`${t.discSelectLabel}: ${disc.title}`}
+					title={disc.title}
+				>
+					<span class="disc-chip-dot" aria-hidden="true"></span>
+					<span class="disc-chip-name">{disc.title}</span>
+				</button>
+			))}
+		</div>
+	</div>
+</div>
+
+<style>
+	.disc-player {
+		/* Container-relative sizing: adapts to the accessory panel now and
+		   to a future Virtual Desktop window without viewport breakpoints. */
+		container-type: inline-size;
+		display: flex;
+		align-items: center;
+		gap: 1.1rem;
+		height: 100%;
+		color: var(--vf-text);
+	}
+	.disc-stage {
+		position: relative;
+		flex: none;
+		width: min(42cqw, 10rem);
+		aspect-ratio: 1;
+	}
+	.disc-rotor {
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		border: 1px solid var(--vf-border-strong);
+		box-shadow: var(--vf-shadow-sm);
+		/* Pink Noir iridescent disc: grooves + conic sheen, per-disc hue. */
+		background:
+			radial-gradient(circle at 50% 50%, transparent 0 18%, rgb(255 255 255 / 0.14) 18% 18.5%, transparent 19%),
+			repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, rgb(0 0 0 / 0.07) 3px 4px),
+			conic-gradient(from 210deg, var(--disc-a), var(--disc-b), var(--disc-c), var(--disc-a));
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.disc-player[data-disc-id='pink-horizon'] { --disc-a: #f6a8c1; --disc-b: #ffd9e2; --disc-c: #c9b8f2; }
+	.disc-player[data-disc-id='midnight-terminal'] { --disc-a: #232946; --disc-b: #3d5a80; --disc-c: #ee6c9e; }
+	.disc-player[data-disc-id='sakura-memories'] { --disc-a: #ffd7e6; --disc-b: #fff0f5; --disc-c: #f2a7c3; }
+	.disc-player[data-disc-id='noir-desktop'] { --disc-a: #2b2b2e; --disc-b: #55555c; --disc-c: #e7548c; }
+	.disc-player[data-disc-id='midnight-terminal'] .disc-label,
+	.disc-player[data-disc-id='noir-desktop'] .disc-label {
+		color: #fff;
+		border-color: rgb(255 255 255 / 0.35);
+	}
+	.disc-rotor.is-playing {
+		animation: disc-spin 5s linear infinite;
+	}
+	@keyframes disc-spin {
+		to { transform: rotate(360deg); }
+	}
+	.disc-label {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.1rem;
+		width: 44%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		border: 1px solid var(--vf-border);
+		background: color-mix(in srgb, var(--vf-surface-elevated) 88%, transparent);
+		color: var(--vf-text);
+		padding: 0.35rem;
+		text-align: center;
+		justify-content: center;
+		overflow: hidden;
+	}
+	.disc-label-title {
+		font-size: clamp(0.42rem, 3.2cqw, 0.62rem);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		line-height: 1.15;
+	}
+	.disc-label-demo {
+		font-size: clamp(0.36rem, 2.6cqw, 0.5rem);
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--vf-accent-ink);
+	}
+	.disc-eq {
+		position: absolute;
+		left: 50%;
+		bottom: -0.55rem;
+		transform: translateX(-50%);
+		display: flex;
+		align-items: flex-end;
+		gap: 3px;
+		height: 0.8rem;
+	}
+	.disc-eq i {
+		width: 4px;
+		height: 30%;
+		border-radius: 2px;
+		background: var(--vf-accent);
+	}
+	.disc-player.is-playing .disc-eq i {
+		animation: disc-eq 0.7s ease-in-out infinite alternate;
+	}
+	.disc-player.is-playing .disc-eq i:nth-child(2) { animation-delay: 0.15s; }
+	.disc-player.is-playing .disc-eq i:nth-child(3) { animation-delay: 0.3s; }
+	.disc-player.is-playing .disc-eq i:nth-child(4) { animation-delay: 0.45s; }
+	@keyframes disc-eq {
+		from { height: 22%; }
+		to { height: 100%; }
+	}
+	.disc-body {
+		flex: 1 1 auto;
+		min-width: 0;
+		display: grid;
+		gap: 0.7rem;
+	}
+	.disc-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.6rem;
+		min-width: 0;
+	}
+	.disc-title {
+		font-weight: 700;
+		font-size: 1rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		color: var(--vf-text);
+	}
+	.disc-demo {
+		flex: none;
+		font-size: 0.62rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--vf-accent-ink);
+		border: 1px solid color-mix(in srgb, var(--vf-accent) 45%, transparent);
+		border-radius: 999px;
+		padding: 0.12rem 0.45rem;
+	}
+	.disc-progress {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+	}
+	.disc-time {
+		font-variant-numeric: tabular-nums;
+		font-size: 0.78rem;
+		color: var(--vf-text-secondary);
+		min-width: 2.4ch;
+	}
+	.disc-seek {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		appearance: none;
+		-webkit-appearance: none;
+		background: transparent;
+		cursor: pointer;
+	}
+	.disc-seek::-webkit-slider-runnable-track {
+		height: 0.4rem;
+		border-radius: 999px;
+		background: linear-gradient(
+			to right,
+			var(--vf-accent) var(--disc-progress, 0%),
+			color-mix(in srgb, var(--vf-text-muted) 35%, transparent) var(--disc-progress, 0%)
+		);
+	}
+	.disc-seek::-webkit-slider-thumb {
+		-webkit-appearance: none;
+		width: 1.05rem;
+		height: 1.05rem;
+		margin-top: -0.33rem;
+		border-radius: 50%;
+		border: 2px solid var(--vf-surface);
+		background: var(--vf-accent);
+		box-shadow: var(--vf-shadow-sm);
+	}
+	.disc-seek::-moz-range-track {
+		height: 0.4rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--vf-text-muted) 35%, transparent);
+	}
+	.disc-seek::-moz-range-progress {
+		height: 0.4rem;
+		border-radius: 999px;
+		background: var(--vf-accent);
+	}
+	.disc-seek::-moz-range-thumb {
+		width: 0.85rem;
+		height: 0.85rem;
+		border-radius: 50%;
+		border: 2px solid var(--vf-surface);
+		background: var(--vf-accent);
+	}
+	.disc-seek:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+		border-radius: 0.5rem;
+	}
+	.disc-controls {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.disc-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.9rem;
+		height: 2.9rem;
+		min-width: 44px;
+		min-height: 44px;
+		border-radius: 50%;
+		border: 1px solid var(--vf-border-strong);
+		background: linear-gradient(180deg, var(--vf-surface-elevated), var(--vf-surface));
+		color: var(--vf-text);
+		cursor: pointer;
+		box-shadow: 0 2px 0 var(--vf-border-strong);
+		transition: transform var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
+	}
+	.disc-btn:active {
+		transform: translateY(2px);
+		box-shadow: none;
+	}
+	.disc-btn-main {
+		width: 3.4rem;
+		height: 3.4rem;
+		background: var(--vf-accent);
+		border-color: transparent;
+		color: var(--vf-on-accent);
+	}
+	.disc-btn-main .disc-icon-pause {
+		display: none;
+	}
+	.disc-btn-main[aria-pressed='true'] .disc-icon-pause {
+		display: block;
+	}
+	.disc-btn-main[aria-pressed='true'] .disc-icon-play {
+		display: none;
+	}
+	.disc-btn:focus-visible,
+	.disc-chip:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.disc-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.disc-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 2rem;
+		padding: 0.3rem 0.6rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		font: inherit;
+		font-size: 0.72rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.disc-chip[aria-pressed='true'] {
+		background: color-mix(in srgb, var(--vf-accent) 18%, transparent);
+		border-color: var(--vf-accent);
+		color: var(--vf-text);
+	}
+	.disc-chip-dot {
+		width: 0.7rem;
+		height: 0.7rem;
+		flex: none;
+		border-radius: 50%;
+		border: 1px solid var(--vf-border-strong);
+	}
+	.disc-chip[data-disc-dot='pink-horizon'] .disc-chip-dot { background: conic-gradient(#f6a8c1, #ffd9e2, #c9b8f2, #f6a8c1); }
+	.disc-chip[data-disc-dot='midnight-terminal'] .disc-chip-dot { background: conic-gradient(#232946, #3d5a80, #ee6c9e, #232946); }
+	.disc-chip[data-disc-dot='sakura-memories'] .disc-chip-dot { background: conic-gradient(#ffd7e6, #fff0f5, #f2a7c3, #ffd7e6); }
+	.disc-chip[data-disc-dot='noir-desktop'] .disc-chip-dot { background: conic-gradient(#2b2b2e, #55555c, #e7548c, #2b2b2e); }
+	.disc-chip-name {
+		max-width: 9rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	@container (max-width: 26rem) {
+		.disc-player {
+			flex-direction: column;
+			justify-content: center;
+		}
+		.disc-stage {
+			width: min(52cqw, 8.5rem);
+		}
+		.disc-body {
+			width: 100%;
+		}
+		.disc-controls {
+			justify-content: center;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.disc-rotor.is-playing,
+		.disc-player.is-playing .disc-eq i {
+			animation: none;
+		}
+		.disc-btn {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import {
+		currentDisc,
+		formatDiscTime,
+		loadDiscPlayer,
+		nextDisc,
+		previousDisc,
+		saveDiscPlayer,
+		seekDisc,
+		selectDisc,
+		tickDiscPlayer,
+		type DiscPlayerState,
+	} from './disc-player';
+
+	const root = document.querySelector<HTMLElement>('[data-disc-player]');
+	if (root) {
+		const rotor = root.querySelector<HTMLElement>('[data-disc-rotor]')!;
+		const titleEl = root.querySelector<HTMLElement>('[data-disc-title]')!;
+		const labelTitleEl = root.querySelector<HTMLElement>('[data-disc-label-title]')!;
+		const elapsedEl = root.querySelector<HTMLElement>('[data-disc-elapsed]')!;
+		const durationEl = root.querySelector<HTMLElement>('[data-disc-duration]')!;
+		const seekEl = root.querySelector<HTMLInputElement>('[data-disc-seek]')!;
+		const toggleBtn = root.querySelector<HTMLButtonElement>('[data-disc-action="toggle"]')!;
+		const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-disc-select]')];
+		const playLabel = toggleBtn.getAttribute('aria-label') ?? '';
+		const pauseLabel = toggleBtn.dataset.pauseLabel ?? playLabel;
+
+		// Restored state is always paused: no autoplay on load, ever.
+		let state: DiscPlayerState = loadDiscPlayer();
+		let timer = 0;
+		let ticksSinceSave = 0;
+		let seeking = false;
+
+		const emit = (action: string) => {
+			// audio.ts subscribes and plays only during a trusted gesture.
+			window.dispatchEvent(new CustomEvent('discplayercontrol', { detail: { action } }));
+		};
+
+		const render = () => {
+			const disc = currentDisc(state);
+			root.dataset.discIndex = String(state.discIndex);
+			root.dataset.discId = disc.id;
+			titleEl.textContent = disc.title;
+			labelTitleEl.textContent = disc.title;
+			elapsedEl.textContent = formatDiscTime(state.positionSec);
+			durationEl.textContent = formatDiscTime(disc.durationSec);
+			seekEl.max = String(disc.durationSec);
+			if (!seeking) seekEl.value = String(Math.round(state.positionSec));
+			const pct = disc.durationSec > 0 ? (state.positionSec / disc.durationSec) * 100 : 0;
+			seekEl.style.setProperty('--disc-progress', `${pct}%`);
+			toggleBtn.setAttribute('aria-pressed', String(state.playing));
+			toggleBtn.setAttribute('aria-label', state.playing ? pauseLabel : playLabel);
+			toggleBtn.title = state.playing ? pauseLabel : playLabel;
+			root.classList.toggle('is-playing', state.playing);
+			rotor.classList.toggle('is-playing', state.playing);
+			for (const chip of chips) {
+				chip.setAttribute('aria-pressed', String(Number(chip.dataset.discSelect) === state.discIndex));
+			}
+		};
+
+		const stopTimer = () => {
+			window.clearInterval(timer);
+			timer = 0;
+		};
+		const startTimer = () => {
+			stopTimer();
+			timer = window.setInterval(() => {
+				if (document.visibilityState === 'hidden') return;
+				const { state: next, ended } = tickDiscPlayer(state, 0.25);
+				state = next;
+				if (ended) emit('end');
+				ticksSinceSave++;
+				if (ticksSinceSave >= 4) {
+					ticksSinceSave = 0;
+					saveDiscPlayer(state);
+				}
+				render();
+			}, 250);
+		};
+
+		const setPlaying = (playing: boolean) => {
+			if (state.playing === playing) return;
+			state = { ...state, playing };
+			saveDiscPlayer(state);
+			if (playing) startTimer();
+			else stopTimer();
+			emit(playing ? 'play' : 'pause');
+			render();
+		};
+
+		toggleBtn.addEventListener('click', () => setPlaying(!state.playing));
+
+		root.querySelector<HTMLButtonElement>('[data-disc-action="next"]')?.addEventListener('click', () => {
+			state = { ...nextDisc(state), playing: state.playing };
+			saveDiscPlayer(state);
+			emit('next');
+			render();
+		});
+		root.querySelector<HTMLButtonElement>('[data-disc-action="previous"]')?.addEventListener('click', () => {
+			state = { ...previousDisc(state), playing: state.playing };
+			saveDiscPlayer(state);
+			emit('prev');
+			render();
+		});
+		for (const chip of chips) {
+			chip.addEventListener('click', () => {
+				const index = Number(chip.dataset.discSelect);
+				if (index === state.discIndex) return;
+				state = { ...selectDisc(state, index), playing: state.playing };
+				saveDiscPlayer(state);
+				emit('select');
+				render();
+			});
+		}
+
+		seekEl.addEventListener('input', () => {
+			seeking = true;
+			state = seekDisc(state, Number(seekEl.value));
+			// Reflect the dragged position without fighting the thumb.
+			const disc = currentDisc(state);
+			elapsedEl.textContent = formatDiscTime(state.positionSec);
+			const pct = disc.durationSec > 0 ? (state.positionSec / disc.durationSec) * 100 : 0;
+			seekEl.style.setProperty('--disc-progress', `${pct}%`);
+		});
+		const endSeek = () => {
+			if (!seeking) return;
+			seeking = false;
+			state = seekDisc(state, Number(seekEl.value));
+			saveDiscPlayer(state);
+			emit('seek');
+			render();
+		};
+		seekEl.addEventListener('change', endSeek);
+		seekEl.addEventListener('blur', endSeek);
+
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'hidden') {
+				saveDiscPlayer(state);
+				stopTimer();
+			} else if (state.playing) {
+				startTimer();
+			}
+		});
+
+		render();
+	}
+</script>

@@ -1,9 +1,9 @@
 # A06 — Validación Integral
 
-**Estado:** Planificado (sin implementar). **Módulo:** A06. **Objetivo:** Validación completa de accesorios (A01–A05) y cierre de la fase, sin funcionalidades nuevas.
+**Estado:** Planificado (sin implementar). **Módulo:** A06/M06. **Objetivo:** Validación completa de accesorios e integraciones (A01–A05, W00–W08, C00–C05) y cierre de pruebas pendientes, sin funcionalidades nuevas.
 
 ## Dependencias
-- A01–A05 integrados.
+- A01–A05, W00–W08 y C00–C05 integrados.
 
 ## Alcance
 - Matriz: ES/EN, claro/oscuro/sistema, Chrome/Firefox, desktop/móvil (320/390/1440), teclado, reduced-motion, sin JS, persistencia/reset, no-regresión (typewriter, Sakura, navegador, transiciones, libros, escritorio).

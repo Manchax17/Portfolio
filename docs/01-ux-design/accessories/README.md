@@ -11,23 +11,25 @@
 | A00 | [Documentación y diseño](A00_DOCUMENTATION.md) | Este documento |
 | A01 | [Contenedor DesktopAccessories](A01_CONTAINER.md) | Implementado (pendiente revisión) |
 | A02 | [Mascota Virtual](A02_VIRTUAL_PET.md) | Implementado (pendiente revisión) |
-| A03 | [Motor de Audio 8 Bits](A03_AUDIO_8BIT.md) | Implementado; pendiente revisión del propietario y escucha real (dep. A02) |
-| A04 | [Reproductor de Discos](A04_DISC_PLAYER.md) | Planificado (dep. A01) |
-| A05 | [Integración de Preferencias](A05_PREFERENCES.md) | Planificado (dep. A02+A04) |
-| A06 | [Validación Integral](A06_INTEGRATED_VALIDATION.md) | Planificado (dep. A01–A05) |
+| A03 | [Motor de Audio 8 Bits](A03_AUDIO_8BIT.md) | Integrado (PR #26); escucha real confirmada por el propietario |
+| A04 | [Reproductor de Discos](A04_DISC_PLAYER.md) | Implementado; pendiente revisión del propietario (dep. A01) |
+| W00–W07 | Virtual Desktop (arquitectura→gestor→FS→terminal→integraciones) | Comprometido, sin iniciar; ver [roadmap](ACCESSORIES_ROADMAP.md) |
+| C00–C05 | Codec Communication | Comprometido, sin iniciar (fotografía de referencia pendiente) |
+| A05 | [Integración de Preferencias](A05_PREFERENCES.md) | Planificado; ahora A05/W08 con perspectivas (dep. A02+A04+W) |
+| A06 | [Validación Integral](A06_INTEGRATED_VALIDATION.md) | Planificado; ahora A06/M06 (dep. A01–A05+W+C) |
 
 ## Grafo y orden recomendado
 ```
 A00 → A01 ─→ A02 → A03 ─┐
           └→ A04 ───────┴→ A05 → A06
 ```
-Orden: **A01 → A02 → A03 → A04 → A05 → A06**. A04 es independiente de A02/A03 y puede ir antes si se prefiere.
+Orden vigente: **A01 → A02 → A03 → A04 → W00–W07 (Virtual Desktop) → C00–C05 (Codec) → A05/W08 (preferencias y perspectivas) → A06/M06 (validación integral)**. Detalle, dos perspectivas, defaults y despliegue futuro en [ACCESSORIES_ROADMAP.md](ACCESSORIES_ROADMAP.md).
 
 ## Arquitectura propuesta
 - `DesktopAccessories.astro` (contenedor, layout responsive, `data-reveal="body"` de M05) dentro de `#sobre-mi`.
 - `VirtualPet.astro` + `pet.ts` (estado `vf-pet`, decay por timestamps, sprites SVG propios) y `audio.ts` (motor compartido y adaptador de Bit, activado por defecto).
-- `DiscPlayer.astro` (disco CSS/SVG, controles, progreso simulado; sin audio jamás).
-- Preferencias en el panel existente: A03 adelanta audio global y sonidos de Bit activados, volumen inicial 25%, persistencia y reset; los valores guardados prevalecen y no hay reproducción sin interacción válida. A05 mantiene la visibilidad de mascota/reproductor (por defecto visibles), sin duplicar controles de audio.
+- `DiscPlayer.astro` + `disc-player.ts` (disco CSS iridiscente, controles, progreso simulado interactivo y persistencia segura de selección/posición, siempre con arranque en pausa; sin música jamás, solo blips de control vía `audio.ts` categoría `disc`). Estado separado de la vista para reutilizarlo en W07.
+- Preferencias en el panel existente: audio global, Bit y reproductor activados por defecto, volumen inicial 25%, persistencia y reset; los valores guardados prevalecen y no hay reproducción sin interacción válida. A05/W08 consolida visibilidad de mascota/reproductor (por defecto visibles), controles rápidos locales y cambio de perspectiva sobre la misma infraestructura, sin duplicar controles de audio. Defaults completos y controles rápidos aprobados: ver roadmap §Datos predeterminados.
 - Sin dependencias, sin servicios externos, sin backend; JS solo para interacción/estado (nada por frame).
 
 ## Decisiones aprobadas (2026-12-19)

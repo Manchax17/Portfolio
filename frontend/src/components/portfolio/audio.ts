@@ -6,7 +6,7 @@
    Contexts are created/resumed inside playSound(). Future consumers (Virtual Desktop window
    manager, terminal, Codec) register their own categories/effects here. */
 
-export type SoundCategory = 'pet' | 'desktop' | 'terminal' | 'codec';
+export type SoundCategory = 'pet' | 'disc' | 'desktop' | 'terminal' | 'codec';
 
 export interface SoundNote {
 	freq: number;
@@ -35,12 +35,13 @@ export const SOUND_STORAGE_KEYS = {
 	enabled: 'vf-sound-enabled',
 	volume: 'vf-sound-volume',
 	pet: 'vf-sound-pet',
+	disc: 'vf-sound-disc',
 } as const;
 
 export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = {
 	enabled: true,
 	volume: 25,
-	categories: { pet: true },
+	categories: { pet: true, disc: true },
 };
 
 const MAX_VOICES = 8;
@@ -68,7 +69,7 @@ const clampVolume = (value: unknown): number => {
 	return Math.min(100, Math.max(0, Math.round(n)));
 };
 
-let currentPreferences: SoundPreferences = { ...DEFAULT_SOUND_PREFERENCES, categories: { pet: true } };
+let currentPreferences: SoundPreferences = { ...DEFAULT_SOUND_PREFERENCES, categories: { pet: true, disc: true } };
 const observed = new Map<string, string | null>();
 const unknown = new Set<string>();
 
@@ -83,7 +84,7 @@ export function getSoundPreferences(): SoundPreferences {
 			observed.set(key, value);
 			if (name === 'enabled') currentPreferences.enabled = value !== 'off';
 			else if (name === 'volume') currentPreferences.volume = clampVolume(value ?? undefined);
-			else currentPreferences.categories.pet = value !== 'off';
+			else (currentPreferences.categories as Record<string, boolean>)[name] = value !== 'off';
 		} catch {
 			/* Keep the last known in-memory choice. */
 		}
@@ -103,7 +104,8 @@ export function applySoundPreferences(
 	currentPreferences = { ...prefs, categories: { ...prefs.categories } };
 	const values = [partial.enabled === undefined ? undefined : prefs.enabled ? 'on' : 'off',
 		partial.volume === undefined ? undefined : String(prefs.volume),
-		partial.categories?.pet === undefined ? undefined : prefs.categories.pet ? 'on' : 'off'];
+		partial.categories?.pet === undefined ? undefined : prefs.categories.pet ? 'on' : 'off',
+		partial.categories?.disc === undefined ? undefined : prefs.categories.disc ? 'on' : 'off'];
 	Object.values(SOUND_STORAGE_KEYS).forEach((key, i) => {
 		if (values[i] !== undefined && !observed.has(key)) unknown.add(key);
 	});
@@ -216,6 +218,43 @@ registerSound({
 	id: 'pet.cancel',
 	category: 'pet',
 	notes: [note(330, 0, 0.09), note(233, 0.1, 0.14)],
+});
+
+/* Disc catalog — A04 original short control blips (not music). */
+registerSound({
+	id: 'disc.play',
+	category: 'disc',
+	notes: [note(523, 0, 0.07, 'triangle'), note(784, 0.07, 0.1, 'triangle')],
+});
+registerSound({
+	id: 'disc.pause',
+	category: 'disc',
+	notes: [note(784, 0, 0.07, 'triangle'), note(523, 0.07, 0.1, 'triangle')],
+});
+registerSound({
+	id: 'disc.next',
+	category: 'disc',
+	notes: [note(659, 0, 0.06), note(988, 0.06, 0.09)],
+});
+registerSound({
+	id: 'disc.prev',
+	category: 'disc',
+	notes: [note(988, 0, 0.06), note(659, 0.06, 0.09)],
+});
+registerSound({
+	id: 'disc.select',
+	category: 'disc',
+	notes: [note(880, 0, 0.07, 'sine')],
+});
+registerSound({
+	id: 'disc.seek',
+	category: 'disc',
+	notes: [note(0, 0, 0.05, 'noise', 0.3)],
+});
+registerSound({
+	id: 'disc.end',
+	category: 'disc',
+	notes: [note(784, 0, 0.07, 'triangle'), note(1047, 0.07, 0.11, 'triangle')],
 });
 
 /* ---------------- Engine ---------------- */
@@ -434,6 +473,23 @@ export function initAudioEngine(): void {
 			clean: 'pet.clean',
 		};
 		const id = map[detail.action];
+		if (id) playSound(id);
+	});
+	// A04 Disc Player: play strictly in reaction to control interactions
+	// dispatched by DiscPlayer during a trusted gesture (never on load,
+	// tick, restore, or seek input). 'end' auto-advance is not a gesture.
+	window.addEventListener('discplayercontrol', (event: Event) => {
+		if (!trustedGesture) return;
+		const detail = (event as CustomEvent<{ action?: string }>).detail;
+		const map: Record<string, string> = {
+			play: 'disc.play',
+			pause: 'disc.pause',
+			next: 'disc.next',
+			prev: 'disc.prev',
+			select: 'disc.select',
+			seek: 'disc.seek',
+		};
+		const id = detail?.action ? map[detail.action] : undefined;
 		if (id) playSound(id);
 	});
 	window.addEventListener('petrename', (event: Event) => {

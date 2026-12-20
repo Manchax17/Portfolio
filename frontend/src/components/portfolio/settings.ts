@@ -71,7 +71,7 @@ export function resetPreferences(): void {
 	}
 	applyAmbientPreference('off');
 	applyMotionPreference('system');
-	resetSoundPreferences(); // A03: sound defaults (on, 25%, pet on)
+	resetSoundPreferences(); // A03/A04: sound defaults (on, 25%, pet+disc on)
 	applyTransitionsPreference('on');
 	applyNavPreferences({ ...DEFAULT_NAV_PREFERENCES });
 	syncControls();
@@ -112,6 +112,9 @@ function syncControls(): void {
 	document
 		.querySelector<HTMLButtonElement>('[data-pet-sound-toggle]')
 		?.setAttribute('aria-pressed', String(sound.categories.pet ?? true));
+	document
+		.querySelector<HTMLButtonElement>('[data-disc-sound-toggle]')
+		?.setAttribute('aria-pressed', String(sound.categories.disc ?? true));
 	const volumeInput = document.querySelector<HTMLInputElement>('[data-sound-volume]');
 	const volumeOutput = document.querySelector<HTMLOutputElement>('[data-sound-volume-output]');
 	if (volumeInput) volumeInput.value = String(sound.volume);
@@ -145,6 +148,16 @@ export function initSettings(): void {
 			true,
 		);
 		petSoundToggle.setAttribute('aria-pressed', String(next.categories.pet ?? true));
+	});
+	const discSoundToggle =
+		document.querySelector<HTMLButtonElement>('[data-disc-sound-toggle]');
+	discSoundToggle?.addEventListener('click', () => {
+		const prefs = getSoundPreferences();
+		const next = applySoundPreferences(
+			{ categories: { disc: !(prefs.categories.disc ?? true) } },
+			true,
+		);
+		discSoundToggle.setAttribute('aria-pressed', String(next.categories.disc ?? true));
 	});
 	const volumeInput = document.querySelector<HTMLInputElement>('[data-sound-volume]');
 	const volumeOutput = document.querySelector<HTMLOutputElement>('[data-sound-volume-output]');
