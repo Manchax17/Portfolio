@@ -74,3 +74,21 @@ export function buildPortfolioTreeSpec(lang: ExperimentLang): VirtualNodeSpec[] 
 export function buildPortfolioVirtualFileSystem(lang: ExperimentLang): VirtualFileSystem {
 	return createVirtualFileSystem(buildPortfolioTreeSpec(lang));
 }
+
+export interface FastfetchBaseInfo {
+	name: string;
+	alias: string;
+	role: string;
+	stack: string;
+}
+
+/** Real professional data for fastfetch (W04), from the same copy source. */
+export function getFastfetchBaseInfo(lang: ExperimentLang): FastfetchBaseInfo {
+	const t = getExperimentCopy(lang);
+	return {
+		name: `${t.nameFirst} ${t.nameLast.replace(/\.$/, '')}`,
+		alias: t.alias,
+		role: t.role,
+		stack: t.immersive.stack,
+	};
+}
