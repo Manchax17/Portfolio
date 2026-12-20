@@ -1,15 +1,15 @@
 # A05 — Integración de Preferencias
 
-**Estado:** Planificado (sin implementar). **Módulo:** A05. **Objetivo:** Interruptores en el panel de configuración para mascota, reproductor y sonidos, con persistencia y reset integrados.
+**Estado:** Planificado; preferencias de audio adelantadas a A03 y pendientes de validación allí. **Módulo:** A05. **Objetivo:** Controles de visibilidad para mascota y reproductor con persistencia y reset integrados.
 
 ## Dependencias
-- A02 y A04 (objetos a mostrar/ocultar); infra de preferencias de M04-R1 (panel) y claves `vf-*`. A03 define la clave que aquí se expone.
+- A02 y A04 (objetos a mostrar/ocultar); infraestructura de preferencias de M04-R1. A03 integra por adelantado audio global, volumen y sonidos de mascota.
 
 ## Alcance
-- Categoría «Accesorios» en `PortfolioSettings.astro`: switches Mascota visible / Reproductor visible / Sonidos de mascota.
-- Claves: `vf-pet-visible`, `vf-disc-visible` (default `on` — decisión a confirmar), `vf-pet-sound` (default `off`, de A03).
+- Categoría «Accesorios» en `PortfolioSettings.astro`: switches Mascota visible / Reproductor visible.
+- Claves previstas: `vf-pet-visible`, `vf-disc-visible` (visibles por defecto).
 - Ocultar ambos ⇒ el bloque DesktopAccessories no ocupa espacio (sin hueco vacío).
-- Añadir las 3 claves a `PREFERENCE_KEYS` (reset las borra y vuelve a defaults; nada ajeno se toca).
+- Integrar las claves de visibilidad en `PREFERENCE_KEYS` (reset vuelve a defaults sin tocar claves ajenas). No duplicar los controles de audio adelantados a A03.
 
 ## Exclusiones
 No crear otro almacén de preferencias ni duplicar controles; no tocar el comportamiento R2 de Sakura/transiciones/navegador.
@@ -20,7 +20,7 @@ No crear otro almacén de preferencias ni duplicar controles; no tocar el compor
 - `DesktopAccessories.astro` + CSS: `html[data-acc-pet='off']` / `[data-acc-disc='off']` (pre-paint en `Layout.astro` para evitar destellos) o clase equivalente vía settings.
 
 ## Requisitos funcionales
-- Aplicación inmediata sin recargar; estado efectivo con reduced-motion explicado en el switch de sonido (patrón M04-R1).
+- Aplicación inmediata sin recargar; conservar las preferencias de audio de A03 (global y Bit activados, volumen inicial 25%, sin autoplay y con prioridad de valores guardados).
 - Sin JS: bloque visible por defecto (sin datasets), controles del panel inertes como el resto.
 
 ## Requisitos no funcionales
@@ -29,13 +29,13 @@ No crear otro almacén de preferencias ni duplicar controles; no tocar el compor
 
 ## Criterios de aceptación verificables
 - [ ] Apagar mascota/reproductor oculta solo ese sub-bloque; ambos off ⇒ sin hueco.
-- [ ] Sonidos off por defecto; on ⇒ A03 suena tras acciones.
+- [ ] Los controles de audio adelantados a A03 no se duplican y conservan su comportamiento.
 - [ ] Reset vuelve a defaults y conserva claves ajenas de prueba.
 - [ ] Sin destello al recargar con preferencias guardadas (dataset pre-paint).
 
 ## Pruebas
-Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y reduced-motion; registrar comando/resultados en checkpoint. Evidencia visual en `docs/01-ux-design/evidence/a0x-*/` (local, convención existente). Sin suite frontend: validación CDP cuando aplique.
-- CDP: matriz de persistencia on/off × recarga para las 3 claves.
+Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y reduced-motion; registrar comando/resultados en checkpoint. Evidencia visual en `docs/01-ux-design/evidence/a0x-*/` (local, convención existente). Existen scripts acotados en `frontend/scripts/` para audio, estado de mascota y geometría; no constituyen una suite integral de frontend ni validan por sí solos A05. Validación CDP cuando aplique.
+- CDP: matriz de persistencia on/off × recarga para las claves de visibilidad.
 
 ## Riesgos
 Dispersión de claves en varios módulos → `PREFERENCE_KEYS` como lista única desde A05.

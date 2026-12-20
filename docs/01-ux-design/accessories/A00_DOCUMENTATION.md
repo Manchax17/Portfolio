@@ -14,5 +14,5 @@
 ## Criterios de aceptación
 - [x] Roadmap A00–A06 con dependencias, orden y prompts por módulo.
 - [x] Ubicación documentada con alternativa descartada y decisión pendiente del propietario.
-- [x] Mascota y reproductor especificados con límites explícitos (sin muerte, sin audio real, sonidos off por defecto).
+- [x] Mascota y reproductor especificados con límites explícitos (sin muerte, sin audio real, sonidos activados por defecto (25%, sin autoplay)).
 - [x] Sin cambios de código (solo documentación).

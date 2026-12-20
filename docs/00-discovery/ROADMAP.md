@@ -41,6 +41,8 @@ Principios:
 | **F17** | Integración y despliegue | Producción operativa | Netlify, backend/PostgreSQL, proxy/TLS, secretos, backups, rollback, observabilidad, contacto operativo según Q-014 | Sitio y API desplegados; restore y rollback probados; auditoría de email no expuesto en producción; lanzamiento de portafolio independiente de comunidad | F04, F10–F13 |
 | **F18** | Auditoría integral | Verificación final | Auditoría a11y, rendimiento, seguridad, contenido, privacidad, operación; correcciones | Checklist de release completo; sin críticos/altos; métricas cumplidas; sin `mailto:`/email destino expuesto | Todas |
 
+> **Conflicto pendiente de decisión del propietario:** la tabla asigna F11–F13 como dependencias de F17 y el diagrama enlaza F13 con F17, mientras el criterio de F17 y la sección 3.1 indican que el lanzamiento del portafolio es independiente de comunidad. Se conservan ambas referencias hasta resolver la discrepancia.
+
 ### 2.1. Fase cancelada (referencia histórica)
 
 | Fase | Nombre | Estado | Motivo |
