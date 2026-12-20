@@ -129,5 +129,50 @@ check('reset removed keys, other data kept',
 const ids = getRegisteredSoundIds();
 check('pet catalog registered', ['pet.feed', 'pet.play', 'pet.clean', 'pet.wake', 'pet.confirm', 'pet.cancel'].every(id => ids.includes(id)));
 
+// Storage failures must not erase explicit choices or start audio.
+for (const mode of ['read', 'write']) {
+	resetSoundPreferences();
+	const normal = globalThis.localStorage;
+	globalThis.localStorage = {
+		getItem: k => { if (mode === 'read') throw Error('read denied'); return normal.getItem(k); },
+		setItem: () => { throw Error('write denied'); },
+		removeItem: () => { throw Error('remove denied'); },
+	};
+	const before = startedOsc;
+	let prefs, reset;
+	try {
+		applySoundPreferences({ enabled: false }, true);
+		applySoundPreferences({ volume: 42 }, true);
+		applySoundPreferences({ categories: { pet: false } }, true);
+		prefs = getSoundPreferences();
+	} catch { /* A denied read must not escape the public API. */ }
+	check(`${mode} failure retains all controls`, prefs?.enabled === false && prefs.volume === 42 && prefs.categories.pet === false);
+	let played;
+	try { played = playSound('pet.clean'); } catch { /* Report below. */ }
+	check(`${mode} failure blocks playback`, played === false);
+	try { reset = resetSoundPreferences(); } catch { /* Report below. */ }
+	check(`${mode} failure reset and no autoplay`, reset?.enabled === true && reset.volume === 25 && reset.categories.pet === true && startedOsc === before);
+	const after = getSoundPreferences();
+	check(`${mode} failure reset remains authoritative`, after.enabled && after.volume === 25 && after.categories.pet);
+	check(`${mode} failure preserves unrelated key`, store.get('other-data') === 'keep');
+	globalThis.localStorage = normal;
+}
+resetSoundPreferences();
+store.set('vf-sound-enabled', 'off'); store.set('vf-sound-volume', '0'); store.set('vf-sound-pet', 'off');
+const normalStorage = globalThis.localStorage;
+globalThis.localStorage = { ...normalStorage, getItem: () => { throw Error('read denied'); } };
+const beforeUpdate = startedOsc;
+applySoundPreferences({ volume: 42 }, true);
+check('unread stored choices are not overwritten', store.get('vf-sound-enabled') === 'off' && store.get('vf-sound-volume') === '42' && store.get('vf-sound-pet') === 'off');
+check('explicit volume survives read failure', getSoundPreferences().volume === 42 && startedOsc === beforeUpdate);
+globalThis.localStorage = normalStorage;
+const recoveredStorage = getSoundPreferences();
+check('recovered storage merges untouched choices', !recoveredStorage.enabled && recoveredStorage.volume === 42 && recoveredStorage.categories.pet === false);
+resetSoundPreferences();
+store.set('vf-sound-enabled', 'off'); store.set('vf-sound-volume', '64'); store.set('vf-sound-pet', 'off');
+const external = getSoundPreferences();
+check('external stored changes refresh all controls', !external.enabled && external.volume === 64 && external.categories.pet === false);
+resetSoundPreferences();
+
 if (failures) { console.error(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nAll audio-engine checks passed.');

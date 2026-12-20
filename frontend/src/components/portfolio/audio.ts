@@ -67,12 +67,27 @@ const clampVolume = (value: unknown): number => {
 	return Math.min(100, Math.max(0, Math.round(n)));
 };
 
+let currentPreferences: SoundPreferences = { ...DEFAULT_SOUND_PREFERENCES, categories: { pet: true } };
+const observed = new Map<string, string | null>();
+const unknown = new Set<string>();
+
 export function getSoundPreferences(): SoundPreferences {
-	const store = storage();
-	const enabled = store?.getItem(SOUND_STORAGE_KEYS.enabled) !== 'off';
-	const volume = clampVolume(store?.getItem(SOUND_STORAGE_KEYS.volume) ?? undefined);
-	const pet = store?.getItem(SOUND_STORAGE_KEYS.pet) !== 'off';
-	return { enabled, volume, categories: { pet } };
+	for (const [name, key] of Object.entries(SOUND_STORAGE_KEYS)) {
+		try {
+			const store = storage();
+			if (!store) continue;
+			const value = store.getItem(key);
+			if (unknown.delete(key)) { observed.set(key, value); continue; }
+			if (observed.has(key) && observed.get(key) === value) continue;
+			observed.set(key, value);
+			if (name === 'enabled') currentPreferences.enabled = value !== 'off';
+			else if (name === 'volume') currentPreferences.volume = clampVolume(value ?? undefined);
+			else currentPreferences.categories.pet = value !== 'off';
+		} catch {
+			/* Keep the last known in-memory choice. */
+		}
+	}
+	return { ...currentPreferences, categories: { ...currentPreferences.categories } };
 }
 
 export function applySoundPreferences(
@@ -81,15 +96,27 @@ export function applySoundPreferences(
 ): SoundPreferences {
 	const prefs = { ...getSoundPreferences(), ...partial };
 	prefs.volume = clampVolume(prefs.volume);
+	currentPreferences = { ...prefs, categories: { ...prefs.categories } };
+	const values = [partial.enabled === undefined ? undefined : prefs.enabled ? 'on' : 'off',
+		partial.volume === undefined ? undefined : String(prefs.volume),
+		partial.categories?.pet === undefined ? undefined : prefs.categories.pet ? 'on' : 'off'];
+	Object.values(SOUND_STORAGE_KEYS).forEach((key, i) => {
+		if (values[i] !== undefined && !observed.has(key)) unknown.add(key);
+	});
 	if (persist) {
-		try {
-			storage()?.setItem(SOUND_STORAGE_KEYS.enabled, prefs.enabled ? 'on' : 'off');
-			storage()?.setItem(SOUND_STORAGE_KEYS.volume, String(prefs.volume));
-			if (prefs.categories.pet !== undefined)
-				storage()?.setItem(SOUND_STORAGE_KEYS.pet, prefs.categories.pet ? 'on' : 'off');
-		} catch {
-			/* Persistence is optional. */
-		}
+		Object.values(SOUND_STORAGE_KEYS).forEach((key, i) => {
+			const value = values[i];
+			if (value === undefined) return;
+			try {
+				const store = storage();
+				if (!store) return;
+				store.setItem(key, value);
+				observed.set(key, value);
+				unknown.delete(key);
+			} catch {
+				/* Persistence is optional. */
+			}
+		});
 	}
 	masterGainNode && (masterGainNode.gain.value = (prefs.volume / 100) * MASTER_CEILING);
 	if (!isEffectivelyEnabled(prefs)) stopAllVoices();
@@ -106,7 +133,8 @@ export function applySoundPreferences(
 export function resetSoundPreferences(): SoundPreferences {
 	for (const key of Object.values(SOUND_STORAGE_KEYS)) {
 		try {
-			storage()?.removeItem(key);
+			const store = storage();
+			if (store) { store.removeItem(key); observed.set(key, null); unknown.delete(key); }
 		} catch {
 			/* ignore */
 		}
