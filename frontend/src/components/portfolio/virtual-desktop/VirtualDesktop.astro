@@ -1,0 +1,207 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../../experiments/visual-foundation/copy';
+import type { DesktopAppDefinition, DesktopInstanceId } from './application-registry';
+import DesktopIcon from './DesktopIcon.astro';
+import DesktopWindow from './DesktopWindow.astro';
+
+/* W01 VirtualDesktop: reusable desktop shell for one instance.
+   Conventional perspective (default, SSR-complete without JS) renders the
+   slot content as today; virtual perspective shows the desktop surface
+   and perspective.ts moves each app's existing node into its window
+   (ADR-0016). Window chrome here is the W01 minimum; drag/min/max and
+   z-order are the W02 WindowManager contract. */
+interface Props {
+	instanceId: DesktopInstanceId;
+	lang: ExperimentLang;
+	/** Accessible name of the whole desktop instance. */
+	label: string;
+	/** Taskbar home text (e.g. "~/portfolio"). */
+	homeLabel: string;
+	apps: DesktopAppDefinition[];
+}
+const { instanceId, lang, label, homeLabel, apps } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<section
+	class="vdesktop"
+	data-virtual-desktop={instanceId}
+	data-perspective="conventional"
+	aria-label={label}
+>
+	<div class="vdesktop-bar">
+		<span class="vdesktop-home" aria-hidden="true">{homeLabel}</span>
+		<button
+			type="button"
+			class="vdesktop-toggle"
+			data-vdesktop-toggle
+			aria-pressed="false"
+			aria-label={t.desktopPerspective}
+			title={t.desktopPerspective}
+		>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+				<rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" />
+			</svg>
+			<span>{t.desktopPerspective}</span>
+		</button>
+	</div>
+
+	<div class="vdesktop-surface" data-vdesktop-surface hidden>
+		<div class="vdesktop-icons" role="group" aria-label={label}>
+			{apps.map(app => (
+				<DesktopIcon appId={app.id} label={app.label} openLabel={t.desktopOpenApp} icon={app.icon} />
+			))}
+		</div>
+		<div class="vdesktop-windows">
+			{apps.map(app => (
+				<DesktopWindow appId={app.id} title={app.label} viewSelector={app.viewSelector} lang={lang} />
+			))}
+		</div>
+		<div class="vdesktop-parking" data-vdesktop-parking hidden aria-hidden="true"></div>
+		<div class="vdesktop-taskbar" role="group" aria-label={label}>
+			<span class="vdesktop-taskbar-home">{homeLabel}</span>
+			<span class="vdesktop-taskbar-apps">
+				{apps.map(app => (
+					<button
+						type="button"
+						class="vdesktop-task"
+						data-vdesktop-task={app.id}
+						aria-pressed="false"
+						aria-label={`${t.desktopOpenApp}: ${app.label}`}
+					>
+						{app.label}
+					</button>
+				))}
+			</span>
+		</div>
+	</div>
+
+	<div class="vdesktop-conventional" data-vdesktop-conventional>
+		<slot />
+	</div>
+</section>
+
+<style>
+	.vdesktop {
+		min-width: 0;
+		container-type: inline-size;
+	}
+	.vdesktop-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.6rem;
+	}
+	.vdesktop-home {
+		font: 600 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		color: var(--vf-text-muted);
+	}
+	.vdesktop-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		min-height: 44px;
+		padding: 0.45rem 0.85rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: var(--vf-surface);
+		color: var(--vf-text-secondary);
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.vdesktop-toggle[aria-pressed='true'] {
+		background: var(--vf-accent);
+		border-color: transparent;
+		color: var(--vf-on-accent);
+	}
+	.vdesktop-toggle:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.vdesktop-surface {
+		border: 1px solid var(--vf-border-strong);
+		border-radius: 1rem;
+		box-shadow: var(--vf-shadow);
+		overflow: hidden;
+		background:
+			radial-gradient(ellipse at 85% 12%, var(--vf-accent-soft), transparent 55%),
+			linear-gradient(160deg, var(--vf-surface-elevated), var(--vf-surface-inset));
+	}
+	.vdesktop-surface[hidden],
+	.vdesktop-conventional[hidden] {
+		display: none;
+	}
+	.vdesktop-icons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		padding: 0.8rem 0.8rem 0.2rem;
+	}
+	.vdesktop-windows {
+		display: grid;
+		gap: 1rem;
+		padding: 0.8rem;
+		max-height: 36rem;
+		overflow-y: auto;
+	}
+	.vdesktop-taskbar {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 3rem;
+		padding: 0.3rem 0.7rem;
+		background: var(--vf-surface-inset);
+		border-top: 1px solid var(--vf-border);
+	}
+	.vdesktop-taskbar-home {
+		font: 700 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		color: var(--vf-accent-ink);
+		white-space: nowrap;
+	}
+	.vdesktop-taskbar-apps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-left: auto;
+	}
+	.vdesktop-task {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0.35rem 0.75rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		font: inherit;
+		font-size: 0.78rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.vdesktop-task[aria-pressed='true'] {
+		background: var(--vf-accent);
+		border-color: transparent;
+		color: var(--vf-on-accent);
+	}
+	.vdesktop-task:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.vdesktop-parking {
+		display: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.vdesktop-toggle,
+		.vdesktop-task {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import { initVirtualDesktops } from './perspective';
+	initVirtualDesktops();
+</script>

@@ -5,6 +5,8 @@ import PortfolioBand from './PortfolioBand.astro';
 import DesktopAccessories from './DesktopAccessories.astro';
 import VirtualPet from './VirtualPet.astro';
 import DiscPlayer from './DiscPlayer.astro';
+import VirtualDesktop from './virtual-desktop/VirtualDesktop.astro';
+import { createProfessionalApps } from './virtual-desktop/application-registry';
 import './desktop.css';
 
 interface Props { lang: ExperimentLang }
@@ -16,6 +18,9 @@ const files = [
 	{ id: 'projects', name: 'projects/', cmd: 'ls', prompt: 'ls projects/', output: 'Portfolio/' },
 	{ id: 'technologies', name: 'technologies.md', cmd: null, prompt: 'technologies.md', output: im.stack },
 ] as const;
+/* W01 professional instance: existing editor/terminal panes are its first
+   hostable views; files/explorer apps arrive in W05/W06. */
+const proApps = createProfessionalApps({ editor: im.editorTitle, terminal: 'Terminal' });
 ---
 
 <PortfolioBand id="sobre-mi" number="02" label={t.rail[1]}>
@@ -35,6 +40,7 @@ const files = [
 				))}
 			</div>
 		</div>
+		<VirtualDesktop instanceId="professional" lang={Astro.props.lang} label={im.desktopLabel} homeLabel="~/portfolio" apps={proApps}>
 		<div class="pn-monitor" role="group" aria-label={im.desktopLabel} data-reveal="body">
 			<MountainArt id="pn-wallpaper" class="pn-wallpaper" />
 			<div class="pn-taskbar" hidden>
@@ -45,6 +51,7 @@ const files = [
 				</svg>
 			</div>
 			<div class="pn-windows">
+				<div data-vdesktop-host-for="editor" style="display:contents">
 				<section class="pn-editor" aria-label={im.editorTitle}>
 					{files.map(({ id, name }) => (
 						<article id={`im-file-${id}`}>
@@ -58,6 +65,8 @@ const files = [
 						</article>
 					))}
 				</section>
+				</div>
+				<div data-vdesktop-host-for="terminal" style="display:contents">
 				<section class="pn-terminal" aria-label="Terminal" hidden>
 					<div class="pn-bar"><i aria-hidden="true"></i>Terminal</div>
 					<div id="im-terminal-output" role="status" aria-atomic="true">
@@ -71,8 +80,10 @@ const files = [
 						))}
 					</div>
 				</section>
+				</div>
 			</div>
 		</div>
+		</VirtualDesktop>
 	</div>
 	<DesktopAccessories lang={Astro.props.lang}>
 		<VirtualPet slot="pet" lang={Astro.props.lang} />
@@ -87,7 +98,9 @@ const files = [
 		const terminal = desktop.querySelector<HTMLElement>('.pn-terminal')!;
 		const editor = desktop.querySelector<HTMLElement>('.pn-editor')!;
 		const title = desktop.querySelector<HTMLElement>('#im-active-title')!;
-		const buttons = desktop.querySelectorAll('button');
+		/* W01: scope selection buttons to the existing file/command controls
+		   so desktop icon/toggle/close buttons are never treated as files. */
+		const buttons = desktop.querySelectorAll('.pn-files button, .pn-commands button');
 		const pages = desktop.querySelectorAll('article');
 		const results = desktop.querySelectorAll<HTMLElement>('[data-result]');
 
