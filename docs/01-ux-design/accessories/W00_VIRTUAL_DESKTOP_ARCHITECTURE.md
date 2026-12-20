@@ -1,6 +1,6 @@
 # W00 — Arquitectura del escritorio virtual
 
-**Estado:** Arquitectura definida (solo documentación); **módulo:** W00, sin implementar W01+. Decisión de perspectivas en [ADR-0016](../../adr/0016-virtual-desktop-single-node-perspectives.md) (Proposed, pendiente de revisión del propietario). Continuación de A04 ([PR #28](https://github.com/Manchax17/Portfolio/pull/28) hacia `develop`; esta rama se apila sobre ella hasta su fusión).
+**Estado:** Arquitectura definida (solo documentación); **módulo:** W00, sin implementar W01+. Decisión de perspectivas en [ADR-0016](../../adr/0016-virtual-desktop-single-node-perspectives.md) (Accepted; aplicada desde W01). Continuación de A04 ([PR #28](https://github.com/Manchax17/Portfolio/pull/28) hacia `develop`; esta rama se apila sobre ella hasta su fusión).
 
 ## Objetivo
 Sistema reutilizable de escritorios virtuales con dos instancias independientes (profesional y accesorios), aplicaciones registrables sin tocar el gestor de ventanas, y dos perspectivas de presentación sobre una **única fuente de verdad por aplicación**.

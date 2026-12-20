@@ -1,0 +1,104 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../../experiments/visual-foundation/copy';
+
+/* W01 DesktopWindow: minimal window chrome (title + close) hosting exactly
+   one existing application view node. Drag/minimize/maximize/focus/z-order
+   belong to the W02 WindowManager; this frame only reserves the host. */
+interface Props {
+	appId: string;
+	title: string;
+	viewSelector: string;
+	lang: ExperimentLang;
+}
+const { appId, title, viewSelector, lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<article
+	class="vd-window"
+	data-vdesktop-window-for={appId}
+	data-view-selector={viewSelector}
+	hidden
+>
+	<header class="vd-window-bar">
+		<h3 class="vd-window-title" tabindex="-1" data-vdesktop-window-title>{title}</h3>
+		<button
+			type="button"
+			class="vd-window-close"
+			data-vdesktop-close={appId}
+			aria-label={`${t.desktopCloseWindow}: ${title}`}
+			title={t.desktopCloseWindow}
+		>
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+				<path d="M5 5l14 14M19 5L5 19" />
+			</svg>
+		</button>
+	</header>
+	<div class="vd-window-host" data-vdesktop-window-host>
+		<slot />
+	</div>
+</article>
+
+<style>
+	.vd-window {
+		border: 1px solid var(--vf-border-strong);
+		border-radius: 0.8rem;
+		background: var(--vf-surface);
+		box-shadow: var(--vf-shadow);
+		overflow: hidden;
+		min-width: 0;
+	}
+	.vd-window[hidden] {
+		display: none;
+	}
+	.vd-window-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		min-height: 2.6rem;
+		padding: 0.25rem 0.4rem 0.25rem 0.9rem;
+		background: var(--vf-surface-inset);
+		border-bottom: 1px solid var(--vf-border);
+	}
+	.vd-window-title {
+		margin: 0;
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: var(--vf-accent-ink);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.vd-window-title:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.vd-window-close {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.55rem;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		cursor: pointer;
+	}
+	.vd-window-close:hover {
+		border-color: var(--vf-accent);
+		color: var(--vf-text);
+	}
+	.vd-window-close:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.vd-window-host {
+		padding: 1rem;
+		min-width: 0;
+	}
+</style>

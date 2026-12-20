@@ -33,7 +33,7 @@ las sustituya.
 | [0013](0013-immersive-portfolio-remove-lab.md) | Portafolio inmersivo de página única y retirada del Engineering Laboratory | Accepted (F00-R1/F01) | 2026-12-15 |
 | [0014](0014-confirmed-visual-direction.md) | Dirección visual pastel rosa, lavanda, malva y violeta oscuro | Accepted (F01) | 2026-12-15 |
 | [0015](0015-contact-footer-protected-email.md) | Contacto en footer con email destino no expuesto | Accepted (requisito); proveedor pendiente | 2026-12-15 |
-| [0016](0016-virtual-desktop-single-node-perspectives.md) | Virtual Desktop: perspectivas por traslado de nodo único | Proposed | 2026-12-20 |
+| [0016](0016-virtual-desktop-single-node-perspectives.md) | Virtual Desktop: perspectivas por traslado de nodo único | Accepted | 2026-12-20 |
 
 ## Plantilla
 
