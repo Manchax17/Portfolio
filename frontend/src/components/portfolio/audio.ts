@@ -36,12 +36,13 @@ export const SOUND_STORAGE_KEYS = {
 	volume: 'vf-sound-volume',
 	pet: 'vf-sound-pet',
 	disc: 'vf-sound-disc',
+	desktop: 'vf-sound-desktop',
 } as const;
 
 export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = {
 	enabled: true,
 	volume: 25,
-	categories: { pet: true, disc: true },
+	categories: { pet: true, disc: true, desktop: true },
 };
 
 const MAX_VOICES = 8;
@@ -69,7 +70,7 @@ const clampVolume = (value: unknown): number => {
 	return Math.min(100, Math.max(0, Math.round(n)));
 };
 
-let currentPreferences: SoundPreferences = { ...DEFAULT_SOUND_PREFERENCES, categories: { pet: true, disc: true } };
+let currentPreferences: SoundPreferences = { ...DEFAULT_SOUND_PREFERENCES, categories: { pet: true, disc: true, desktop: true } };
 const observed = new Map<string, string | null>();
 const unknown = new Set<string>();
 
@@ -105,7 +106,8 @@ export function applySoundPreferences(
 	const values = [partial.enabled === undefined ? undefined : prefs.enabled ? 'on' : 'off',
 		partial.volume === undefined ? undefined : String(prefs.volume),
 		partial.categories?.pet === undefined ? undefined : prefs.categories.pet ? 'on' : 'off',
-		partial.categories?.disc === undefined ? undefined : prefs.categories.disc ? 'on' : 'off'];
+		partial.categories?.disc === undefined ? undefined : prefs.categories.disc ? 'on' : 'off',
+		partial.categories?.desktop === undefined ? undefined : prefs.categories.desktop ? 'on' : 'off'];
 	Object.values(SOUND_STORAGE_KEYS).forEach((key, i) => {
 		if (values[i] !== undefined && !observed.has(key)) unknown.add(key);
 	});
@@ -255,6 +257,33 @@ registerSound({
 	id: 'disc.end',
 	category: 'disc',
 	notes: [note(784, 0, 0.07, 'triangle'), note(1047, 0.07, 0.11, 'triangle')],
+});
+
+/* Desktop catalog — W02 original discreet window blips (not continuous). */
+registerSound({
+	id: 'desktop.open',
+	category: 'desktop',
+	notes: [note(659, 0, 0.06, 'triangle'), note(880, 0.06, 0.09, 'triangle')],
+});
+registerSound({
+	id: 'desktop.close',
+	category: 'desktop',
+	notes: [note(880, 0, 0.06, 'triangle'), note(659, 0.06, 0.09, 'triangle')],
+});
+registerSound({
+	id: 'desktop.minimize',
+	category: 'desktop',
+	notes: [note(784, 0, 0.06, 'triangle'), note(587, 0.06, 0.09, 'triangle')],
+});
+registerSound({
+	id: 'desktop.maximize',
+	category: 'desktop',
+	notes: [note(587, 0, 0.06, 'triangle'), note(1047, 0.06, 0.1, 'triangle')],
+});
+registerSound({
+	id: 'desktop.restore',
+	category: 'desktop',
+	notes: [note(1047, 0, 0.06, 'triangle'), note(784, 0.06, 0.09, 'triangle')],
 });
 
 /* ---------------- Engine ---------------- */
@@ -488,6 +517,21 @@ export function initAudioEngine(): void {
 			prev: 'disc.prev',
 			select: 'disc.select',
 			seek: 'disc.seek',
+		};
+		const id = detail?.action ? map[detail.action] : undefined;
+		if (id) playSound(id);
+	});
+	// W02 window manager: sounds only for user-initiated window actions
+	// dispatched during a trusted gesture (never on restore/layout/perspective).
+	window.addEventListener('desktopaction', (event: Event) => {
+		if (!trustedGesture) return;
+		const detail = (event as CustomEvent<{ action?: string }>).detail;
+		const map: Record<string, string> = {
+			open: 'desktop.open',
+			close: 'desktop.close',
+			minimize: 'desktop.minimize',
+			maximize: 'desktop.maximize',
+			restore: 'desktop.restore',
 		};
 		const id = detail?.action ? map[detail.action] : undefined;
 		if (id) playSound(id);

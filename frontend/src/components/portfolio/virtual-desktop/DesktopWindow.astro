@@ -20,11 +20,32 @@ const t = getExperimentCopy(lang);
 	data-view-selector={viewSelector}
 	hidden
 >
-	<header class="vd-window-bar">
+	<header class="vd-window-bar" data-vdesktop-drag-handle>
 		<h3 class="vd-window-title" tabindex="-1" data-vdesktop-window-title>{title}</h3>
+		<span class="vd-window-actions">
 		<button
 			type="button"
-			class="vd-window-close"
+			class="vd-window-btn"
+			data-vdesktop-minimize={appId}
+			aria-label={`${t.desktopMinimizeWindow}: ${title}`}
+			title={t.desktopMinimizeWindow}
+		>
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
+		</button>
+		<button
+			type="button"
+			class="vd-window-btn"
+			data-vdesktop-maximize={appId}
+			aria-pressed="false"
+			aria-label={`${t.desktopMaximizeWindow}: ${title}`}
+			title={t.desktopMaximizeWindow}
+		>
+			<svg class="vd-icon-max" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5" /></svg>
+			<svg class="vd-icon-restore" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="1.5" /><path d="M5 16V5h11" /></svg>
+		</button>
+		<button
+			type="button"
+			class="vd-window-btn vd-window-close"
 			data-vdesktop-close={appId}
 			aria-label={`${t.desktopCloseWindow}: ${title}`}
 			title={t.desktopCloseWindow}
@@ -33,10 +54,12 @@ const t = getExperimentCopy(lang);
 				<path d="M5 5l14 14M19 5L5 19" />
 			</svg>
 		</button>
+		</span>
 	</header>
 	<div class="vd-window-host" data-vdesktop-window-host>
 		<slot />
 	</div>
+	<span class="vd-window-resize" data-vdesktop-resize={appId} aria-hidden="true"></span>
 </article>
 
 <style>
@@ -74,8 +97,12 @@ const t = getExperimentCopy(lang);
 		outline: 2px solid var(--vf-accent);
 		outline-offset: 2px;
 	}
-	.vd-window-close {
+	.vd-window-actions {
 		flex: none;
+		display: inline-flex;
+		gap: 0.3rem;
+	}
+	.vd-window-btn {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -89,16 +116,56 @@ const t = getExperimentCopy(lang);
 		color: var(--vf-text-secondary);
 		cursor: pointer;
 	}
-	.vd-window-close:hover {
+	.vd-window-btn:hover {
 		border-color: var(--vf-accent);
 		color: var(--vf-text);
 	}
-	.vd-window-close:focus-visible {
+	.vd-window-btn:focus-visible {
 		outline: 2px solid var(--vf-accent);
 		outline-offset: 2px;
+	}
+	.vd-window-btn .vd-icon-restore {
+		display: none;
+	}
+	.vd-window-btn[aria-pressed='true'] .vd-icon-restore {
+		display: block;
+	}
+	.vd-window-btn[aria-pressed='true'] .vd-icon-max {
+		display: none;
+	}
+	.vd-window {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+	}
+	.vd-window:not(.is-active) .vd-window-bar {
+		background: var(--vf-surface);
+	}
+	.vd-window:not(.is-active) .vd-window-title {
+		color: var(--vf-text-muted);
+	}
+	.vd-window.is-maximized {
+		border-radius: 0;
 	}
 	.vd-window-host {
 		padding: 1rem;
 		min-width: 0;
+		flex: 1;
+		overflow-y: auto;
+	}
+	.vd-window-resize {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 1.4rem;
+		height: 1.4rem;
+		cursor: nwse-resize;
+		touch-action: none;
+		background:
+			linear-gradient(135deg, transparent 55%, var(--vf-text-muted) 55%, var(--vf-text-muted) 62%, transparent 62%, transparent 74%, var(--vf-text-muted) 74%, var(--vf-text-muted) 81%, transparent 81%);
+		opacity: 0.65;
+	}
+	.vd-window.is-maximized .vd-window-resize {
+		display: none;
 	}
 </style>

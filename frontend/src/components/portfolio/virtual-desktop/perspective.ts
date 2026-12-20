@@ -1,11 +1,27 @@
-/* W01 perspective switching (ADR-0016): move each application's single
-   existing DOM node between its conventional host and its DesktopWindow
-   host. Nodes are never cloned or re-rendered, so listeners, timers,
-   closure state and the shared AudioContext survive untouched, and no
-   application event fires (no involuntary sounds). Session-only:
-   persisted app state (vf-pet, vf-disc-player) is the components' own
-   business; window layout is not persisted in W01. */
-import type { DesktopWindowContract } from './application-registry';
+/* W01/W02 perspective + window hosting (ADR-0016, W00 §3/§6).
+   Moves each application's single existing DOM node between its
+   conventional host and its DesktopWindow host — never clones — and
+   drives the per-instance WindowManager (window-manager.ts): open/close
+   (park, never destroy), minimize, maximize/restore, drag/resize via
+   Pointer Events, focus/z-order, dock state and safe geometry
+   persistence. Sounds (desktop.*) fire only from user-initiated actions
+   below, during the trusted gesture; perspective switches and restored
+   layouts are silent. */
+import {
+	clampAllWindows,
+	closeWindow,
+	focusWindow,
+	loadWindowManager,
+	minimizeWindow,
+	moveWindow,
+	openWindow,
+	resizeWindow,
+	restoreWindow,
+	saveWindowManager,
+	toggleMaximizeWindow,
+	type WindowManagerState,
+	type WorkspaceSize,
+} from './window-manager';
 
 interface AppBinding {
 	appId: string;
@@ -14,17 +30,26 @@ interface AppBinding {
 	windowFrame: HTMLElement;
 	windowHost: HTMLElement;
 	windowTitle: HTMLElement | null;
+	dragHandle: HTMLElement | null;
+	minButton: HTMLButtonElement | null;
+	maxButton: HTMLButtonElement | null;
+	closeButton: HTMLButtonElement | null;
+	resizeGrip: HTMLElement | null;
 	iconButton: HTMLButtonElement | null;
 	taskButton: HTMLButtonElement | null;
-	contract: DesktopWindowContract;
 }
 
+const FALLBACK_WORKSPACE: WorkspaceSize = { width: 900, height: 560 };
+
 const moveNode = (node: HTMLElement, target: HTMLElement) => {
-	// Moving a focused node drops focus to <body>; remember and restore it.
 	const active = document.activeElement;
 	const hadFocus = active instanceof HTMLElement && node.contains(active) ? active : null;
 	target.appendChild(node);
 	if (hadFocus) hadFocus.focus({ preventScroll: true });
+};
+
+const emitDesktopSound = (action: 'open' | 'close' | 'minimize' | 'maximize' | 'restore') => {
+	window.dispatchEvent(new CustomEvent('desktopaction', { detail: { action } }));
 };
 
 export function initVirtualDesktops(): void {
@@ -32,12 +57,13 @@ export function initVirtualDesktops(): void {
 		if (root.dataset.ready === 'true') continue;
 		root.dataset.ready = 'true';
 
-		const instanceId = root.dataset.virtualDesktop ?? '';
+		const instanceId = root.dataset.virtualDesktop ?? 'desktop';
 		const toggle = root.querySelector<HTMLButtonElement>('[data-vdesktop-toggle]');
 		const surface = root.querySelector<HTMLElement>('[data-vdesktop-surface]');
 		const conventional = root.querySelector<HTMLElement>('[data-vdesktop-conventional]');
 		const parking = root.querySelector<HTMLElement>('[data-vdesktop-parking]');
-		if (!toggle || !surface || !conventional || !parking) continue;
+		const windowsRoot = root.querySelector<HTMLElement>('[data-vdesktop-windows]');
+		if (!toggle || !surface || !conventional || !parking || !windowsRoot) continue;
 
 		const apps: AppBinding[] = [];
 		for (const frame of root.querySelectorAll<HTMLElement>('[data-vdesktop-window-for]')) {
@@ -48,62 +74,139 @@ export function initVirtualDesktops(): void {
 			apps.push({
 				appId,
 				view: document.querySelector<HTMLElement>(viewSelector),
-				conventionalHost: root.querySelector<HTMLElement>(
-					`[data-vdesktop-host-for="${appId}"]`,
-				),
+				conventionalHost: root.querySelector<HTMLElement>(`[data-vdesktop-host-for="${appId}"]`),
 				windowFrame: frame,
 				windowHost: host,
 				windowTitle: frame.querySelector<HTMLElement>('[data-vdesktop-window-title]'),
+				dragHandle: frame.querySelector<HTMLElement>('[data-vdesktop-drag-handle]'),
+				minButton: frame.querySelector<HTMLButtonElement>(`[data-vdesktop-minimize="${appId}"]`),
+				maxButton: frame.querySelector<HTMLButtonElement>(`[data-vdesktop-maximize="${appId}"]`),
+				closeButton: frame.querySelector<HTMLButtonElement>(`[data-vdesktop-close="${appId}"]`),
+				resizeGrip: frame.querySelector<HTMLElement>(`[data-vdesktop-resize="${appId}"]`),
 				iconButton: root.querySelector<HTMLButtonElement>(`[data-vdesktop-open="${appId}"]`),
 				taskButton: root.querySelector<HTMLButtonElement>(`[data-vdesktop-task="${appId}"]`),
-				contract: { appId, status: 'conventional' },
 			});
 		}
+		if (!apps.length) continue;
+		const appIds = apps.map(a => a.appId);
+
+		let manager: WindowManagerState | null = null;
+		const workspace = (): WorkspaceSize => {
+			const w = windowsRoot.clientWidth;
+			const h = windowsRoot.clientHeight;
+			return w > 0 && h > 0 ? { width: w, height: h } : FALLBACK_WORKSPACE;
+		};
+		const ensureManager = (): WindowManagerState => {
+			if (!manager) {
+				const ws = workspace();
+				const loaded = loadWindowManager(instanceId, appIds, ws);
+				manager = Object.values(loaded.windows).some(w => w.status !== 'conventional')
+					? loaded
+					: openWindowAll(loaded);
+			}
+			return manager;
+		};
+		const openWindowAll = (state: WindowManagerState): WindowManagerState => {
+			let next = state;
+			for (const appId of appIds) next = openWindow(next, appId);
+			return next;
+		};
+		const persist = () => {
+			if (manager) saveWindowManager(instanceId, manager);
+		};
 
 		const render = () => {
 			const virtual = root.dataset.perspective === 'virtual';
 			surface.hidden = !virtual;
 			conventional.hidden = virtual;
 			toggle.setAttribute('aria-pressed', String(virtual));
+			if (!manager) return;
 			for (const app of apps) {
-				const open = app.contract.status === 'open';
+				const win = manager.windows[app.appId];
+				if (!win) continue;
+				const open = win.status === 'open';
 				app.windowFrame.hidden = !open;
+				app.windowFrame.classList.toggle('is-active', manager.activeAppId === app.appId);
+				app.windowFrame.classList.toggle('is-maximized', win.maximized);
+				app.windowFrame.style.left = `${win.bounds.x}px`;
+				app.windowFrame.style.top = `${win.bounds.y}px`;
+				app.windowFrame.style.width = `${win.bounds.width}px`;
+				app.windowFrame.style.height = `${win.bounds.height}px`;
+				app.windowFrame.style.zIndex = String(win.z);
+				app.maxButton?.setAttribute('aria-pressed', String(win.maximized));
 				app.iconButton?.setAttribute('aria-pressed', String(open));
-				app.taskButton?.setAttribute('aria-pressed', String(open));
+				app.taskButton?.setAttribute('aria-pressed', String(win.status === 'open' || win.status === 'minimized'));
+				app.taskButton?.classList.toggle('is-minimized', win.status === 'minimized');
 			}
 		};
 
-		const openApp = (app: AppBinding, focusWindow = true) => {
-			if (!app.view) return;
-			moveNode(app.view, app.windowHost);
-			app.contract.status = 'open';
+		const applyManager = (next: WindowManagerState) => {
+			manager = next;
 			render();
-			if (focusWindow) app.windowTitle?.focus({ preventScroll: true });
 		};
 
-		const closeApp = (app: AppBinding) => {
-			if (!app.view) return;
+		const userOpen = (app: AppBinding) => {
+			if (!manager || !app.view) return;
+			const win = manager.windows[app.appId];
+			if (win?.status === 'minimized') {
+				applyManager(restoreWindow(manager, app.appId));
+				emitDesktopSound('restore');
+			} else if (win?.status !== 'open') {
+				if (app.view.parentElement !== app.windowHost) moveNode(app.view, app.windowHost);
+				applyManager(openWindow(manager, app.appId));
+				emitDesktopSound('open');
+			} else {
+				applyManager(focusWindow(manager, app.appId));
+			}
+			persist();
+			app.windowTitle?.focus({ preventScroll: true });
+		};
+
+		const userClose = (app: AppBinding) => {
+			if (!manager || !app.view) return;
 			moveNode(app.view, parking);
-			app.contract.status = 'closed';
-			render();
+			applyManager(closeWindow(manager, app.appId));
+			emitDesktopSound('close');
+			persist();
 			app.iconButton?.focus({ preventScroll: true });
+		};
+
+		const userMinimize = (app: AppBinding) => {
+			if (!manager) return;
+			applyManager(minimizeWindow(manager, app.appId));
+			emitDesktopSound('minimize');
+			persist();
+			app.taskButton?.focus({ preventScroll: true });
+		};
+
+		const userToggleMax = (app: AppBinding) => {
+			if (!manager) return;
+			const wasMaximized = manager.windows[app.appId]?.maximized === true;
+			applyManager(toggleMaximizeWindow(manager, app.appId, workspace()));
+			emitDesktopSound(wasMaximized ? 'restore' : 'maximize');
+			persist();
 		};
 
 		const setPerspective = (virtual: boolean) => {
 			if (root.dataset.perspective === (virtual ? 'virtual' : 'conventional')) return;
 			root.dataset.perspective = virtual ? 'virtual' : 'conventional';
-			for (const app of apps) {
-				if (!app.view) continue;
-				if (virtual) {
-					moveNode(app.view, app.windowHost);
-					app.contract.status = 'open';
-				} else {
-					if (app.conventionalHost) moveNode(app.view, app.conventionalHost);
-					app.contract.status = 'conventional';
+			if (virtual) {
+				ensureManager();
+				const ws = workspace();
+				if (manager) applyManager(clampAllWindows(manager, ws));
+				render();
+				for (const app of apps) {
+					if (!app.view) continue;
+					const win = manager?.windows[app.appId];
+					if (win?.status === 'closed') moveNode(app.view, parking);
+					else moveNode(app.view, app.windowHost);
+				}
+			} else {
+				for (const app of apps) {
+					if (app.view && app.conventionalHost) moveNode(app.view, app.conventionalHost);
 				}
 			}
 			render();
-			// Focus stays on the toggle (it lives outside the moved views).
 			toggle.focus({ preventScroll: true });
 		};
 
@@ -112,23 +215,122 @@ export function initVirtualDesktops(): void {
 		});
 
 		for (const app of apps) {
-			const activate = () => {
-				if (app.contract.status === 'open') {
-					// Already open: bring its title into focus, never duplicate.
-					app.windowTitle?.focus({ preventScroll: true });
-				} else {
-					openApp(app);
+			app.iconButton?.addEventListener('click', () => userOpen(app));
+			app.taskButton?.addEventListener('click', () => userOpen(app));
+			app.closeButton?.addEventListener('click', () => userClose(app));
+			app.minButton?.addEventListener('click', () => userMinimize(app));
+			app.maxButton?.addEventListener('click', () => userToggleMax(app));
+
+			app.windowFrame.addEventListener('focusin', () => {
+				if (manager && manager.activeAppId !== app.appId && manager.windows[app.appId]?.status === 'open') {
+					applyManager(focusWindow(manager, app.appId));
 				}
-			};
-			app.iconButton?.addEventListener('click', activate);
-			app.taskButton?.addEventListener('click', activate);
-			root
-				.querySelector<HTMLButtonElement>(`[data-vdesktop-close="${app.appId}"]`)
-				?.addEventListener('click', () => closeApp(app));
+			});
+
+			/* Dragging from the title bar (Pointer Events: mouse + touch). */
+			app.dragHandle?.addEventListener('pointerdown', event => {
+				if (!manager || event.button !== 0) return;
+				if ((event.target as HTMLElement).closest('button')) return;
+				const win = manager.windows[app.appId];
+				if (!win || win.status !== 'open' || win.maximized) return;
+				const handle = app.dragHandle!;
+				try { handle.setPointerCapture(event.pointerId); } catch { /* capture is best-effort; window listeners drive the drag */ }
+				const startX = event.clientX;
+				const startY = event.clientY;
+				const origin = { ...win.bounds };
+				applyManager(focusWindow(manager, app.appId));
+				surface.classList.add('is-dragging');
+				const onMove = (moveEvent: PointerEvent) => {
+					if (!manager) return;
+					applyManager(moveWindow(manager, app.appId, origin.x + moveEvent.clientX - startX, origin.y + moveEvent.clientY - startY, workspace()));
+				};
+				const onEnd = () => {
+					window.removeEventListener('pointermove', onMove);
+					window.removeEventListener('pointerup', onEnd);
+					window.removeEventListener('pointercancel', onEnd);
+					surface.classList.remove('is-dragging');
+					persist();
+				};
+				window.addEventListener('pointermove', onMove);
+				window.addEventListener('pointerup', onEnd);
+				window.addEventListener('pointercancel', onEnd);
+				event.preventDefault();
+			});
+			app.dragHandle?.addEventListener('dblclick', event => {
+				if ((event.target as HTMLElement).closest('button')) return;
+				userToggleMax(app);
+			});
+
+			/* Resize grip (bottom-right), pointer only; keyboard alternative below. */
+			app.resizeGrip?.addEventListener('pointerdown', event => {
+				if (!manager || event.button !== 0) return;
+				const win = manager.windows[app.appId];
+				if (!win || win.status !== 'open' || win.maximized) return;
+				const grip = app.resizeGrip!;
+				try { grip.setPointerCapture(event.pointerId); } catch { /* capture is best-effort; window listeners drive the resize */ }
+				const startX = event.clientX;
+				const startY = event.clientY;
+				const origin = { ...win.bounds };
+				applyManager(focusWindow(manager, app.appId));
+				surface.classList.add('is-dragging');
+				const onMove = (moveEvent: PointerEvent) => {
+					if (!manager) return;
+					applyManager(resizeWindow(manager, app.appId, origin.width + moveEvent.clientX - startX, origin.height + moveEvent.clientY - startY, workspace()));
+				};
+				const onEnd = () => {
+					window.removeEventListener('pointermove', onMove);
+					window.removeEventListener('pointerup', onEnd);
+					window.removeEventListener('pointercancel', onEnd);
+					surface.classList.remove('is-dragging');
+					persist();
+				};
+				window.addEventListener('pointermove', onMove);
+				window.addEventListener('pointerup', onEnd);
+				window.addEventListener('pointercancel', onEnd);
+				event.preventDefault();
+			});
+
+			/* Keyboard alternative to dragging/resizing, from the focused title:
+			   Alt+Arrows move, Alt+Shift+Arrows resize (16px, 64px with Shift). */
+			app.windowTitle?.addEventListener('keydown', event => {
+				if (!manager || !event.altKey) return;
+				const win = manager.windows[app.appId];
+				if (!win || win.status !== 'open' || win.maximized) return;
+				const step = event.shiftKey ? 64 : 16;
+				const arrows: Record<string, [number, number]> = {
+					ArrowLeft: [-step, 0],
+					ArrowRight: [step, 0],
+					ArrowUp: [0, -step],
+					ArrowDown: [0, step],
+				};
+				const delta = arrows[event.key];
+				if (!delta) return;
+				event.preventDefault();
+				if (event.shiftKey && event.altKey) {
+					applyManager(resizeWindow(manager, app.appId, win.bounds.width + delta[0], win.bounds.height + delta[1], workspace()));
+				} else {
+					applyManager(moveWindow(manager, app.appId, win.bounds.x + delta[0], win.bounds.y + delta[1], workspace()));
+				}
+				persist();
+			});
+		}
+
+		/* Keep every window reachable when the container changes size. */
+		if (typeof ResizeObserver !== 'undefined') {
+			let lastWidth = 0;
+			let lastHeight = 0;
+			new ResizeObserver(entries => {
+				const rect = entries[0]?.contentRect;
+				if (!rect || !manager || root.dataset.perspective !== 'virtual') return;
+				if (Math.abs(rect.width - lastWidth) < 1 && Math.abs(rect.height - lastHeight) < 1) return;
+				lastWidth = rect.width;
+				lastHeight = rect.height;
+				applyManager(clampAllWindows(manager, { width: rect.width, height: rect.height }));
+				persist();
+			}).observe(windowsRoot);
 		}
 
 		render();
-		// Expose the instance id for debugging/tests without affecting apps.
 		root.dataset.vdesktopInstance = instanceId;
 	}
 }

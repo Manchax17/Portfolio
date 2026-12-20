@@ -52,7 +52,7 @@ const t = getExperimentCopy(lang);
 				<DesktopIcon appId={app.id} label={app.label} openLabel={t.desktopOpenApp} icon={app.icon} />
 			))}
 		</div>
-		<div class="vdesktop-windows">
+		<div class="vdesktop-windows" data-vdesktop-windows>
 			{apps.map(app => (
 				<DesktopWindow appId={app.id} title={app.label} viewSelector={app.viewSelector} lang={lang} />
 			))}
@@ -141,11 +141,40 @@ const t = getExperimentCopy(lang);
 		padding: 0.8rem 0.8rem 0.2rem;
 	}
 	.vdesktop-windows {
-		display: grid;
-		gap: 1rem;
-		padding: 0.8rem;
-		max-height: 36rem;
-		overflow-y: auto;
+		position: relative;
+		height: min(36rem, 135cqw);
+		min-height: 24rem;
+	}
+	/* W02 floating windows: geometry comes from the WindowManager. */
+	.vdesktop-surface .vdesktop-windows :global(.vd-window) {
+		position: absolute;
+	}
+	.vdesktop-surface.is-dragging {
+		user-select: none;
+	}
+	.vdesktop-surface.is-dragging :global(.vd-window-host) {
+		pointer-events: none;
+	}
+	.vdesktop-task.is-minimized {
+		border-style: dashed;
+		opacity: 0.75;
+	}
+	@container (max-width: 36rem) {
+		/* Small containers: windows fill the workspace (adapted presentation);
+		   essential actions (min/max/close, dock) stay available. */
+		.vdesktop-windows {
+			height: 30rem;
+		}
+		.vdesktop-surface .vdesktop-windows :global(.vd-window) {
+			left: 8px !important;
+			right: 8px;
+			top: 8px !important;
+			width: auto !important;
+			height: calc(100% - 16px) !important;
+		}
+		.vdesktop-windows :global(.vd-window-resize) {
+			display: none;
+		}
 	}
 	.vdesktop-taskbar {
 		display: flex;
