@@ -34,7 +34,7 @@ No crear otro almacén de preferencias ni duplicar controles; no tocar el compor
 - [ ] Sin destello al recargar con preferencias guardadas (dataset pre-paint).
 
 ## Pruebas
-Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y reduced-motion; registrar comando/resultados en checkpoint. Evidencia visual en `docs/01-ux-design/evidence/a0x-*/` (local, convención existente). Sin suite frontend: validación CDP cuando aplique.
+Build (`cd frontend && npm run build`), ES/EN, claro/oscuro/sistema, teclado, sin JS y reduced-motion; registrar comando/resultados en checkpoint. Evidencia visual en `docs/01-ux-design/evidence/a0x-*/` (local, convención existente). Existen scripts acotados en `frontend/scripts/` para audio, estado de mascota y geometría; no constituyen una suite integral de frontend ni validan por sí solos A05. Validación CDP cuando aplique.
 - CDP: matriz de persistencia on/off × recarga para las claves de visibilidad.
 
 ## Riesgos
