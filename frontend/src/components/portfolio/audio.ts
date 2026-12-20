@@ -1,0 +1,374 @@
+/* A03 Shared 8-bit audio engine (Web Audio API).
+   One lazily-created AudioContext, a central typed registry of original
+   synthesized effects, per-category toggles, a master gain, bounded voices,
+   and safe-stop semantics. Nothing ever plays without a user gesture:
+   contexts are created/resumed inside playSound(), which consumers call
+   from interaction handlers. Future consumers (Virtual Desktop window
+   manager, terminal, Codec) register their own categories/effects here. */
+
+export type SoundCategory = 'pet' | 'desktop' | 'terminal' | 'codec';
+
+export interface SoundNote {
+	freq: number;
+	/** Offset in seconds from effect start. */
+	at: number;
+	/** Duration in seconds. */
+	dur: number;
+	type: OscillatorType | 'noise';
+	/** Relative level 0..1 (default 1). */
+	gain?: number;
+}
+
+export interface SoundEffect {
+	id: string;
+	category: SoundCategory;
+	notes: SoundNote[];
+}
+
+export interface SoundPreferences {
+	enabled: boolean;
+	volume: number; // 0..100
+	categories: Partial<Record<SoundCategory, boolean>>;
+}
+
+export const SOUND_STORAGE_KEYS = {
+	enabled: 'vf-sound-enabled',
+	volume: 'vf-sound-volume',
+	pet: 'vf-sound-pet',
+} as const;
+
+export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = {
+	enabled: true,
+	volume: 25,
+	categories: { pet: true },
+};
+
+const MAX_VOICES = 8;
+const MIN_RETRIGGER_MS = 60;
+const MASTER_CEILING = 0.6; // volume 100 -> master gain 0.6 (safe headroom)
+
+const host = globalThis as unknown as {
+	window?: Window & Record<string, unknown>;
+	localStorage?: Storage;
+};
+const win = (host.window ?? host) as Window & Record<string, unknown>;
+
+function storage(): Storage | undefined {
+	try {
+		return win.localStorage as Storage | undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+const clampVolume = (value: unknown): number => {
+	const n = typeof value === 'number' ? value : Number(value);
+	if (!Number.isFinite(n)) return DEFAULT_SOUND_PREFERENCES.volume;
+	return Math.min(100, Math.max(0, Math.round(n)));
+};
+
+export function getSoundPreferences(): SoundPreferences {
+	const store = storage();
+	const enabled = store?.getItem(SOUND_STORAGE_KEYS.enabled) !== 'off';
+	const volume = clampVolume(store?.getItem(SOUND_STORAGE_KEYS.volume) ?? undefined);
+	const pet = store?.getItem(SOUND_STORAGE_KEYS.pet) !== 'off';
+	return { enabled, volume, categories: { pet } };
+}
+
+export function applySoundPreferences(
+	partial: Partial<SoundPreferences>,
+	persist = false,
+): SoundPreferences {
+	const prefs = { ...getSoundPreferences(), ...partial };
+	prefs.volume = clampVolume(prefs.volume);
+	if (persist) {
+		try {
+			storage()?.setItem(SOUND_STORAGE_KEYS.enabled, prefs.enabled ? 'on' : 'off');
+			storage()?.setItem(SOUND_STORAGE_KEYS.volume, String(prefs.volume));
+			if (prefs.categories.pet !== undefined)
+				storage()?.setItem(SOUND_STORAGE_KEYS.pet, prefs.categories.pet ? 'on' : 'off');
+		} catch {
+			/* Persistence is optional. */
+		}
+	}
+	masterGainNode && (masterGainNode.gain.value = (prefs.volume / 100) * MASTER_CEILING);
+	if (!isEffectivelyEnabled(prefs)) stopAllVoices();
+	try {
+		win.dispatchEvent?.(
+			new CustomEvent('soundchange', { detail: prefs }),
+		);
+	} catch {
+		/* events are best-effort */
+	}
+	return prefs;
+}
+
+export function resetSoundPreferences(): SoundPreferences {
+	for (const key of Object.values(SOUND_STORAGE_KEYS)) {
+		try {
+			storage()?.removeItem(key);
+		} catch {
+			/* ignore */
+		}
+	}
+	return applySoundPreferences({ ...DEFAULT_SOUND_PREFERENCES });
+}
+
+export const isCategoryEnabled = (
+	prefs: SoundPreferences,
+	category: SoundCategory,
+): boolean =>
+	prefs.enabled && prefs.volume > 0 && (prefs.categories[category] ?? true);
+
+export const isEffectivelyEnabled = (prefs = getSoundPreferences()): boolean =>
+	prefs.enabled && prefs.volume > 0;
+
+/* ---------------- Registry ---------------- */
+
+const registry = new Map<string, SoundEffect>();
+
+export function registerSound(effect: SoundEffect): void {
+	registry.set(effect.id, effect);
+}
+
+export function getRegisteredSoundIds(): string[] {
+	return [...registry.keys()];
+}
+
+const note = (
+	freq: number,
+	at: number,
+	dur = 0.09,
+	type: OscillatorType | 'noise' = 'square',
+	gain = 1,
+): SoundNote => ({ freq, at, dur, type, gain });
+
+/* Pet catalog — original short motifs (first consumer of the engine). */
+registerSound({
+	id: 'pet.feed',
+	category: 'pet',
+	notes: [note(659, 0), note(784, 0.08), note(1047, 0.16, 0.14)],
+});
+registerSound({
+	id: 'pet.play',
+	category: 'pet',
+	notes: [
+		note(523, 0, 0.08, 'triangle'),
+		note(659, 0.08, 0.08, 'triangle'),
+		note(784, 0.16, 0.08, 'triangle'),
+		note(659, 0.24, 0.08, 'triangle'),
+		note(880, 0.32, 0.12, 'triangle'),
+	],
+});
+registerSound({
+	id: 'pet.clean',
+	category: 'pet',
+	notes: [
+		note(1568, 0, 0.07, 'sine'),
+		note(1319, 0.07, 0.07, 'sine'),
+		note(1175, 0.14, 0.07, 'sine'),
+		note(0, 0.02, 0.25, 'noise', 0.35),
+	],
+});
+registerSound({
+	id: 'pet.wake',
+	category: 'pet',
+	notes: [note(440, 0, 0.1, 'triangle'), note(660, 0.11, 0.16, 'triangle')],
+});
+registerSound({
+	id: 'pet.confirm',
+	category: 'pet',
+	notes: [note(880, 0, 0.08, 'sine'), note(1175, 0.09, 0.14, 'sine')],
+});
+registerSound({
+	id: 'pet.cancel',
+	category: 'pet',
+	notes: [note(330, 0, 0.09), note(233, 0.1, 0.14)],
+});
+
+/* ---------------- Engine ---------------- */
+
+let ctx: AudioContext | null = null;
+let masterGainNode: GainNode | null = null;
+let noiseBuffer: AudioBuffer | null = null;
+interface Voice {
+	id: string;
+	nodes: AudioScheduledSourceNode[];
+	gain: GainNode;
+	startedAt: number;
+}
+const voices = new Set<Voice>();
+const lastPlayedAt = new Map<string, number>();
+
+const AudioContextCtor = (): (typeof AudioContext) | undefined => {
+	const ctor = (win.AudioContext ?? win.webkitAudioContext) as
+		| (typeof AudioContext)
+		| undefined;
+	return ctor;
+};
+
+function ensureContext(): AudioContext | null {
+	if (ctx) return ctx;
+	const Ctor = AudioContextCtor();
+	if (!Ctor) return null;
+	try {
+		ctx = new Ctor();
+		masterGainNode = ctx.createGain();
+		const prefs = getSoundPreferences();
+		masterGainNode.gain.value = (prefs.volume / 100) * MASTER_CEILING;
+		masterGainNode.connect(ctx.destination);
+		return ctx;
+	} catch {
+		ctx = null;
+		return null;
+	}
+}
+
+function getNoiseBuffer(context: AudioContext): AudioBuffer {
+	if (noiseBuffer) return noiseBuffer;
+	const length = Math.floor(context.sampleRate * 0.5);
+	noiseBuffer = context.createBuffer(1, length, context.sampleRate);
+	const data = noiseBuffer.getChannelData(0);
+	for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+	return noiseBuffer;
+}
+
+export function stopAllVoices(): void {
+	for (const voice of voices) {
+		try {
+			voice.gain.gain.setTargetAtTime(0, ctx?.currentTime ?? 0, 0.01);
+			voice.nodes.forEach(n => {
+				try {
+					n.stop();
+				} catch {
+					/* already stopped */
+				}
+			});
+		} catch {
+			/* already released */
+		}
+	}
+	voices.clear();
+}
+
+/** Play a registered effect. Returns false (silently) when unavailable,
+ *  disabled, throttled, or when the id is unknown. Call only from a user
+ *  gesture: the context is created/resumed here, never before. */
+export function playSound(id: string): boolean {
+	const effect = registry.get(id);
+	if (!effect) return false;
+	const prefs = getSoundPreferences();
+	if (!isCategoryEnabled(prefs, effect.category)) return false;
+
+	const nowMs = Date.now();
+	if (nowMs - (lastPlayedAt.get(id) ?? 0) < MIN_RETRIGGER_MS) return false;
+
+	const context = ensureContext();
+	if (!context || !masterGainNode) return false;
+	if (context.state === 'suspended') void context.resume().catch(() => undefined);
+	lastPlayedAt.set(id, nowMs);
+
+	while (voices.size >= MAX_VOICES) {
+		const oldest = voices.values().next().value as Voice;
+		voices.delete(oldest);
+		oldest.nodes.forEach(n => {
+			try {
+				n.stop();
+			} catch {
+				/* noop */
+			}
+		});
+	}
+
+	const gain = context.createGain();
+	gain.gain.value = 1;
+	gain.connect(masterGainNode);
+	const voice: Voice = { id, nodes: [], gain, startedAt: context.currentTime };
+	const endAt = context.currentTime + Math.max(...effect.notes.map(n => n.at + n.dur)) + 0.05;
+
+	for (const n of effect.notes) {
+		const start = context.currentTime + n.at;
+		const stop = start + n.dur;
+		let source: AudioScheduledSourceNode;
+		const noteGain = context.createGain();
+		const level = Math.max(0, Math.min(1, n.gain ?? 1)) * 0.7;
+		noteGain.gain.setValueAtTime(0, start);
+		noteGain.gain.linearRampToValueAtTime(level, start + 0.008);
+		noteGain.gain.setValueAtTime(level, Math.max(start + 0.008, stop - 0.015));
+		noteGain.gain.linearRampToValueAtTime(0, stop);
+		noteGain.connect(gain);
+		if (n.type === 'noise') {
+			const bufferSource = context.createBufferSource();
+			bufferSource.buffer = getNoiseBuffer(context);
+			const filter = context.createBiquadFilter();
+			filter.type = 'bandpass';
+			filter.frequency.value = 2400;
+			bufferSource.connect(filter);
+			filter.connect(noteGain);
+			bufferSource.start(start);
+			bufferSource.stop(stop);
+			source = bufferSource;
+		} else {
+			const osc = context.createOscillator();
+			osc.type = n.type;
+			osc.frequency.value = n.freq;
+			osc.connect(noteGain);
+			osc.start(start);
+			osc.stop(stop);
+			source = osc;
+		}
+		voice.nodes.push(source);
+	}
+
+	voices.add(voice);
+	window.setTimeout(() => {
+		if (voices.delete(voice)) {
+			try {
+				gain.disconnect();
+			} catch {
+				/* noop */
+			}
+		}
+	}, Math.max(0, (endAt - context.currentTime) * 1000) + 30);
+	return true;
+}
+
+/* ---------------- Pet adapter + lifecycle ---------------- */
+
+let initialized = false;
+
+/** Subscribe the pet adapter: petaction (A02) + petrename (A02-R1).
+ *  Plays strictly in reaction to user interactions already dispatched by
+ *  VirtualPet; decay/load/state restores never emit these events. */
+export function initAudioEngine(): void {
+	if (initialized) return;
+	initialized = true;
+	if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+
+	window.addEventListener('petaction', (event: Event) => {
+		const detail = (event as CustomEvent<{ action?: string; wasResting?: boolean }>).detail;
+		if (!detail?.action) return;
+		if (detail.wasResting) {
+			playSound('pet.wake');
+			return;
+		}
+		const map: Record<string, string> = {
+			feed: 'pet.feed',
+			play: 'pet.play',
+			clean: 'pet.clean',
+		};
+		const id = map[detail.action];
+		if (id) playSound(id);
+	});
+	window.addEventListener('petrename', (event: Event) => {
+		const detail = (event as CustomEvent<{ result?: string }>).detail;
+		if (detail?.result === 'confirm') playSound('pet.confirm');
+		else if (detail?.result === 'cancel') playSound('pet.cancel');
+	});
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'hidden') {
+			stopAllVoices();
+			if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined);
+		}
+	});
+}

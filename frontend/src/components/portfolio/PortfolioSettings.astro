@@ -91,6 +91,27 @@ const t = getExperimentCopy(lang);
 		</fieldset>
 
 		<fieldset class="settings-group">
+			<legend>{t.soundLabel}</legend>
+			<div class="settings-row">
+				<span id="settings-sound-label">{t.soundGlobalLabel}</span>
+				<button type="button" class="settings-switch" data-sound-toggle aria-pressed="true" aria-labelledby="settings-sound-label">
+					<span class="settings-switch-track" aria-hidden="true"></span>
+				</button>
+			</div>
+			<div class="settings-volume-row">
+				<label for="settings-volume">{t.soundVolume}</label>
+				<input id="settings-volume" type="range" min="0" max="100" step="1" value="25" data-sound-volume />
+				<output data-sound-volume-output>25%</output>
+			</div>
+			<div class="settings-row">
+				<span id="settings-pet-sound-label">{t.soundPetLabel}</span>
+				<button type="button" class="settings-switch" data-pet-sound-toggle aria-pressed="true" aria-labelledby="settings-pet-sound-label">
+					<span class="settings-switch-track" aria-hidden="true"></span>
+				</button>
+			</div>
+		</fieldset>
+
+		<fieldset class="settings-group">
 			<legend>{t.navSectionLabel}</legend>
 			<div class="settings-row">
 				<span id="settings-nav-label">{t.navVisible}</span>
@@ -299,6 +320,23 @@ const t = getExperimentCopy(lang);
 	}
 	.settings-pos-left::after { left: 2px; }
 	.settings-pos-right::after { right: 2px; }
+	.settings-volume-row {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		margin-bottom: 0.8rem;
+		font-size: 0.85rem;
+	}
+	.settings-volume-row input[type='range'] {
+		flex: 1;
+		accent-color: var(--vf-accent);
+		min-height: 44px;
+	}
+	.settings-volume-row output {
+		min-width: 3ch;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
 	.settings-reset {
 		width: 100%;
 		padding: 0.5rem;

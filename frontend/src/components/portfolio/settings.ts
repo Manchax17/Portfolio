@@ -9,6 +9,12 @@ import {
 	getMotionPreference,
 	type MotionPreference,
 } from './motion';
+import {
+	applySoundPreferences,
+	getSoundPreferences,
+	initAudioEngine,
+	resetSoundPreferences,
+} from './audio';
 
 export type NavPosition = 'left' | 'right';
 export interface NavPreferences {
@@ -58,6 +64,7 @@ export function resetPreferences(): void {
 	}
 	applyAmbientPreference('off');
 	applyMotionPreference('system');
+	resetSoundPreferences(); // A03: sound defaults (on, 25%, pet on)
 	applyNavPreferences({ ...DEFAULT_NAV_PREFERENCES });
 	syncControls();
 }
@@ -85,6 +92,17 @@ function syncControls(): void {
 		.forEach(input => {
 			input.checked = input.value === nav.position;
 		});
+	const sound = getSoundPreferences();
+	document
+		.querySelector<HTMLButtonElement>('[data-sound-toggle]')
+		?.setAttribute('aria-pressed', String(sound.enabled));
+	document
+		.querySelector<HTMLButtonElement>('[data-pet-sound-toggle]')
+		?.setAttribute('aria-pressed', String(sound.categories.pet ?? true));
+	const volumeInput = document.querySelector<HTMLInputElement>('[data-sound-volume]');
+	const volumeOutput = document.querySelector<HTMLOutputElement>('[data-sound-volume-output]');
+	if (volumeInput) volumeInput.value = String(sound.volume);
+	if (volumeOutput) volumeOutput.textContent = `${sound.volume}%`;
 }
 
 export function initSettings(): void {
@@ -93,8 +111,35 @@ export function initSettings(): void {
 	const panel = document.querySelector<HTMLElement>('[data-settings-panel]');
 	if (!root || !gear || !panel) return;
 
+	initAudioEngine();
 	applyNavPreferences(getNavPreferences());
 	syncControls();
+
+	const soundToggle = document.querySelector<HTMLButtonElement>('[data-sound-toggle]');
+	soundToggle?.addEventListener('click', () => {
+		const next = applySoundPreferences(
+			{ enabled: !getSoundPreferences().enabled },
+			true,
+		);
+		soundToggle.setAttribute('aria-pressed', String(next.enabled));
+	});
+	const petSoundToggle =
+		document.querySelector<HTMLButtonElement>('[data-pet-sound-toggle]');
+	petSoundToggle?.addEventListener('click', () => {
+		const prefs = getSoundPreferences();
+		const next = applySoundPreferences(
+			{ categories: { pet: !(prefs.categories.pet ?? true) } },
+			true,
+		);
+		petSoundToggle.setAttribute('aria-pressed', String(next.categories.pet ?? true));
+	});
+	const volumeInput = document.querySelector<HTMLInputElement>('[data-sound-volume]');
+	const volumeOutput = document.querySelector<HTMLOutputElement>('[data-sound-volume-output]');
+	volumeInput?.addEventListener('input', () => {
+		const volume = Number(volumeInput.value);
+		applySoundPreferences({ volume }, true);
+		if (volumeOutput) volumeOutput.textContent = `${volume}%`;
+	});
 
 	const setOpen = (open: boolean, focusPanel = true) => {
 		panel.classList.toggle('is-open', open);

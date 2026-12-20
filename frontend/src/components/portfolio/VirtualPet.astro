@@ -369,15 +369,19 @@ const t = getExperimentCopy(lang);
 		for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-pet-action]')) {
 			btn.addEventListener('click', () => {
 				const action = btn.dataset.petAction as PetAction;
+				const wasResting = state.resting;
 				state = applyAction(state, action, Date.now());
 				savePet(state);
 				const sprite: PetSprite =
 					action === 'feed' ? 'eat' : action === 'play' ? 'play' : 'clean';
 				spriteEl.classList.add(`act-${action}`);
 				render(sprite);
-				// A03 hook: sound engine will subscribe to this event.
+				// A03 shared audio engine subscribes to this event (wake takes
+				// precedence so one interaction never double-plays).
 				window.dispatchEvent(
-					new CustomEvent('petaction', { detail: { action, status: petStatus(state), state } }),
+					new CustomEvent('petaction', {
+						detail: { action, wasResting, status: petStatus(state), state },
+					}),
 				);
 				window.clearTimeout(reactionTimer);
 				reactionTimer = window.setTimeout(() => {
@@ -396,13 +400,15 @@ const t = getExperimentCopy(lang);
 			}
 		});
 		const editButton = root.querySelector<HTMLButtonElement>('[data-pet-edit]');
-		const closeRename = () => {
+		const closeRename = (result?: 'confirm' | 'cancel') => {
 			renameForm.hidden = true;
 			editButton?.focus({ preventScroll: true });
+			if (result)
+				window.dispatchEvent(new CustomEvent('petrename', { detail: { result } }));
 		};
-		root.querySelector<HTMLButtonElement>('[data-pet-cancel]')?.addEventListener('click', closeRename);
+		root.querySelector<HTMLButtonElement>('[data-pet-cancel]')?.addEventListener('click', () => closeRename('cancel'));
 		renameInput.addEventListener('keydown', (event: KeyboardEvent) => {
-			if (event.key === 'Escape') closeRename();
+			if (event.key === 'Escape') closeRename('cancel');
 		});
 		renameForm.addEventListener('submit', (event: SubmitEvent) => {
 			event.preventDefault();
@@ -411,8 +417,10 @@ const t = getExperimentCopy(lang);
 				state = { ...state, name: next, lastSeenAt: Date.now() };
 				savePet(state);
 				render();
+				closeRename('confirm');
+			} else {
+				closeRename('cancel');
 			}
-			closeRename();
 		});
 
 		document.addEventListener('visibilitychange', () => {
