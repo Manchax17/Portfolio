@@ -5,7 +5,7 @@
 2. **A02** Mascota Virtual — estado, sprites, cuidados, persistencia, descanso. *(Integrado, PR #25.)*
 3. **A03** Audio 8 bits — motor compartido, global y Bit activados, volumen 25%, solo tras interacción. *(Integrado, PR #26; escucha real confirmada por el propietario.)*
 4. **A04** Reproductor de Discos — visual, sin música real jamás; blips de control vía A03. *(Implementado en esta sesión; pendiente revisión del propietario.)*
-5. **W00** Arquitectura del escritorio virtual — estrategia de montaje/desmontaje entre perspectivas sin perder estado.
+5. **W00** Arquitectura del escritorio virtual — estrategia de perspectivas (ADR-0016: nodo único portable). *(Documentado; pendiente revisión del propietario.)*
 6. **W01** Componente base de escritorio reutilizable.
 7. **W02** Gestor de ventanas (abrir/cerrar, arrastre, minimizar, maximizar/restaurar, foco, orden, límites, teclado, táctil/móvil, sonidos vía `audio.ts`).
 8. **W03** Sistema de archivos virtual.
@@ -27,7 +27,9 @@
 - **A03:** «Ejecuta solo A03 según docs/01-ux-design/accessories/A03_AUDIO_8BIT.md.» *(Hecho; propietario confirmó escucha real correcta.)*
 - **A04:** «Ejecuta solo A04 según docs/01-ux-design/accessories/A04_DISC_PLAYER.md. Disco iridiscente CSS, catálogo aprobado, controles visuales, progreso simulado y persistencia segura. Sin música real ni autoplay.» *(Hecho en esta sesión; pendiente revisión.)*
 - **W00:** «Ejecuta solo W00: arquitectura del escritorio virtual. Evalúa montar/desmontar/trasladar vistas entre perspectiva virtual y convencional sin perder estado de Bit ni del Disc Player (única fuente de verdad, sin duplicar listeners, temporizadores ni AudioContext). Sin implementar todavía el gestor de ventanas.»
-- **W01–W07:** por crear al asignar cada módulo; ver secciones Virtual Desktop abajo.
+- **W00:** «Arquitectura en [W00_VIRTUAL_DESKTOP_ARCHITECTURE.md](W00_VIRTUAL_DESKTOP_ARCHITECTURE.md) + ADR-0016 (nodo único portable). Pendiente revisión del propietario.»
+- **W01:** «Ejecuta solo W01 según docs/01-ux-design/accessories/W01_COMPONENT.md y W00_VIRTUAL_DESKTOP_ARCHITECTURE.md. Componente base VirtualDesktop reutilizable con dos instancias y perspectivas por traslado de nodo (ADR-0016), sin gestor de ventanas todavía.»
+- **W02–W08:** documentación modular en `W0N_*.md` de este directorio; prompt específico al asignar cada módulo.
 - **C00–C05:** por crear al asignar cada subfase de Codec bajo las dependencias de C00.
 - **A05/W08:** «Ejecuta A05/W08 según A05_PREFERENCES.md y ACCESSORIES_ROADMAP.md §Datos predeterminados y controles rápidos. Consolida visibilidad de accesorios, controles locales (Hero y junto a escritorios) y cambio de perspectiva sobre la misma infraestructura de preferencias.»
 - **A06/M06:** «Ejecuta A06/M06 según A06_INTEGRATED_VALIDATION.md. Matriz completa ES/EN, temas, navegadores, móvil, teclado, reduced-motion, sin JS, perspectivas y no-regresión M01–M05/W/C.»
@@ -48,7 +50,7 @@ Componente base de escritorio reutilizable con **dos instancias independientes**
 Cada escritorio ofrece **perspectiva virtual** (aplicaciones dentro del escritorio interactivo) y **perspectiva convencional** (los mismos componentes directamente en la página, con el diseño aprobado). Cambiar de perspectiva **no** crea una segunda mascota ni reinicia estadísticas/nombre/edad de Bit, ni pierde el estado del reproductor, ni duplica listeners, AudioContext, temporizadores, datos ni efectos involuntarios: una única fuente de verdad por aplicación, estados funcionales independientes de los contenedores visuales. W00 evalúa la estrategia de montar/desmontar/trasladar vistas; no se implementa aún. Junto a cada escritorio habrá un control de perspectiva (consolidado en A05/W08).
 
 ### Codec Communication (C00–C05) — extensión comprometida
-Interfaz de comunicación original inspirada en Metal Gear Solid, **sin recursos gráficos/sonoros ni nombres de la franquicia**. Ubicación: pantalla derecha del Hero. Personaje desconocido a la izquierda; retrato estilizado del propietario a la derecha (**fotografía de referencia pendiente de entrega**). Interfaz retro de comunicación, diálogos originales, escritura dinámica, indicadores visuales, sonidos 8 bits originales (categoría `codec`), identidad Pink Noir claro/oscuro y conservación de la ilustración actual como presentación alternativa. No iniciada.
+Interfaz de comunicación original inspirada en Metal Gear Solid, **sin recursos gráficos/sonoros ni nombres de la franquicia**. Ubicación: **dentro de la pantalla derecha del Hero** (sustituye a la ilustración actual de esa pantalla, que se conserva como presentación alternativa). Personaje desconocido a la izquierda; retrato estilizado del propietario a la derecha (**fotografía de referencia pendiente de entrega**). Interfaz retro de comunicación, diálogos originales, escritura dinámica, indicadores visuales, sonidos 8 bits originales (categoría `codec`), identidad Pink Noir claro/oscuro y conservación de la ilustración actual como presentación alternativa. No iniciada.
 
 ## Datos predeterminados y controles rápidos (aprobados; aplicación progresiva)
 Las experiencias interactivas están **activadas por defecto**; estos valores objetivo se aplican progresivamente cuando cada funcionalidad exista, las preferencias guardadas prevalecen y se respetan las preferencias de accesibilidad del sistema. Sin autoplay de audio ni del reproductor.
