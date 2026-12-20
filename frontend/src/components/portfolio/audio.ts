@@ -409,7 +409,7 @@ export function initAudioEngine(): void {
 	if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
 
 	// A later trusted gesture must not make an earlier pending resume valid again.
-	for (const type of ['keydown', 'mousedown', 'pointerdown', 'pointerup', 'touchend', 'click']) {
+	for (const type of ['keydown', 'keyup', 'mousedown', 'pointerdown', 'pointerup', 'touchend', 'click']) {
 		window.addEventListener(type, event => {
 			trustedGesture = event.isTrusted ? event : null;
 			if (event.isTrusted) {

@@ -523,5 +523,29 @@ check('microtask after dispatch cannot use lingering activation', dispatchProbe.
 await sleep(0);
 check('timer after dispatch cannot use lingering activation', dispatchProbe.playSound('pet.feed') === false && startedOsc === timerBefore);
 dispatchProbe.stopAllVoices();
+
+// Key release is a valid trusted gesture for future shared-engine consumers.
+dispatchProbe.registerSound({ id: 'dispatch.keyup', category: 'desktop', notes: [{ freq: 440, at: 0, dur: 1, type: 'square' }] });
+const keyup = { isTrusted: true, eventPhase: 1 };
+const keyupBefore = startedOsc;
+captureListeners.get('keyup')?.(keyup);
+check('desktop playback during trusted keyup', dispatchProbe.playSound('dispatch.keyup') === true && startedOsc === keyupBefore + 1);
+keyup.eventPhase = 0;
+check('playback after keyup dispatch is rejected', dispatchProbe.playSound('pet.feed') === false && startedOsc === keyupBefore + 1);
+captureListeners.get('keyup')?.({ isTrusted: false, eventPhase: 1 });
+check('synthetic keyup cannot authorize playback', dispatchProbe.playSound('pet.feed') === false && startedOsc === keyupBefore + 1);
+await sleep(0);
+check('timer after keyup cannot authorize playback', dispatchProbe.playSound('pet.feed') === false && startedOsc === keyupBefore + 1);
+dispatchProbe.stopAllVoices();
+context.state = 'suspended';
+const pendingKeyup = { isTrusted: true, eventPhase: 1 };
+captureListeners.get('keyup')?.(pendingKeyup);
+dispatchProbe.playSound('pet.wake');
+pendingKeyup.eventPhase = 0;
+check('keyup resume remains pending', resumes.length === 1 && startedOsc === keyupBefore + 1);
+captureListeners.get('keyup')?.({ isTrusted: true, eventPhase: 1 });
+resumes.shift()?.resolve();
+await Promise.resolve();
+check('new keyup invalidates pending resume', startedOsc === keyupBefore + 1);
 if (failures) { console.error(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nAll audio-engine checks passed.');
