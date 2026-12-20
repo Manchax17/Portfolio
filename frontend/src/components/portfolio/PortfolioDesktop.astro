@@ -6,6 +6,7 @@ import DesktopAccessories from './DesktopAccessories.astro';
 import VirtualPet from './VirtualPet.astro';
 import DiscPlayer from './DiscPlayer.astro';
 import VirtualDesktop from './virtual-desktop/VirtualDesktop.astro';
+import Terminal from './virtual-desktop/Terminal.astro';
 import { createProfessionalApps } from './virtual-desktop/application-registry';
 import './desktop.css';
 
@@ -67,19 +68,9 @@ const proApps = createProfessionalApps({ editor: im.editorTitle, terminal: 'Term
 				</section>
 				</div>
 				<div data-vdesktop-host-for="terminal" style="display:contents">
-				<section class="pn-terminal" aria-label="Terminal" hidden>
-					<div class="pn-bar"><i aria-hidden="true"></i>Terminal</div>
-					<div id="im-terminal-output" role="status" aria-atomic="true">
-						{files.map(({ id, prompt, output, cmd }) => (
-							<div data-result={id} hidden><strong>{cmd && '$ '}{prompt}</strong><pre>{output}</pre></div>
-						))}
-					</div>
-					<div class="pn-commands">
-						{files.map(({ cmd, prompt, id }) => cmd && (
-							<button type="button" data-cmd={cmd} data-open={id} aria-controls={`im-terminal-output im-file-${id}`}>{prompt}</button>
-						))}
-					</div>
-				</section>
+				{/* W04: real simulated Bash terminal replaces the button mock;
+				    the editor panes above remain the conventional file views. */}
+				<Terminal lang={Astro.props.lang} />
 				</div>
 			</div>
 		</div>

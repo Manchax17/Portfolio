@@ -37,12 +37,13 @@ export const SOUND_STORAGE_KEYS = {
 	pet: 'vf-sound-pet',
 	disc: 'vf-sound-disc',
 	desktop: 'vf-sound-desktop',
+	terminal: 'vf-sound-terminal',
 } as const;
 
 export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = {
 	enabled: true,
 	volume: 25,
-	categories: { pet: true, disc: true, desktop: true },
+	categories: { pet: true, disc: true, desktop: true, terminal: true },
 };
 
 const MAX_VOICES = 8;
@@ -70,7 +71,7 @@ const clampVolume = (value: unknown): number => {
 	return Math.min(100, Math.max(0, Math.round(n)));
 };
 
-let currentPreferences: SoundPreferences = { ...DEFAULT_SOUND_PREFERENCES, categories: { pet: true, disc: true, desktop: true } };
+let currentPreferences: SoundPreferences = { ...DEFAULT_SOUND_PREFERENCES, categories: { pet: true, disc: true, desktop: true, terminal: true } };
 const observed = new Map<string, string | null>();
 const unknown = new Set<string>();
 
@@ -107,7 +108,8 @@ export function applySoundPreferences(
 		partial.volume === undefined ? undefined : String(prefs.volume),
 		partial.categories?.pet === undefined ? undefined : prefs.categories.pet ? 'on' : 'off',
 		partial.categories?.disc === undefined ? undefined : prefs.categories.disc ? 'on' : 'off',
-		partial.categories?.desktop === undefined ? undefined : prefs.categories.desktop ? 'on' : 'off'];
+		partial.categories?.desktop === undefined ? undefined : prefs.categories.desktop ? 'on' : 'off',
+		partial.categories?.terminal === undefined ? undefined : prefs.categories.terminal ? 'on' : 'off'];
 	Object.values(SOUND_STORAGE_KEYS).forEach((key, i) => {
 		if (values[i] !== undefined && !observed.has(key)) unknown.add(key);
 	});
@@ -284,6 +286,18 @@ registerSound({
 	id: 'desktop.restore',
 	category: 'desktop',
 	notes: [note(1047, 0, 0.06, 'triangle'), note(784, 0.06, 0.09, 'triangle')],
+});
+
+/* Terminal catalog — W04 discreet per-command blips (never per keystroke). */
+registerSound({
+	id: 'terminal.ok',
+	category: 'terminal',
+	notes: [note(880, 0, 0.05, 'triangle')],
+});
+registerSound({
+	id: 'terminal.error',
+	category: 'terminal',
+	notes: [note(330, 0, 0.07, 'triangle'), note(262, 0.07, 0.09, 'triangle')],
 });
 
 /* ---------------- Engine ---------------- */
@@ -535,6 +549,13 @@ export function initAudioEngine(): void {
 		};
 		const id = detail?.action ? map[detail.action] : undefined;
 		if (id) playSound(id);
+	});
+	// W04 terminal: one blip per executed command, gesture required.
+	window.addEventListener('terminalaction', (event: Event) => {
+		if (!trustedGesture) return;
+		const detail = (event as CustomEvent<{ ok?: boolean }>).detail;
+		if (detail?.ok === true) playSound('terminal.ok');
+		else if (detail?.ok === false) playSound('terminal.error');
 	});
 	window.addEventListener('petrename', (event: Event) => {
 		if (!trustedGesture) return;

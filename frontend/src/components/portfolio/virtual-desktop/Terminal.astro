@@ -1,0 +1,254 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../../experiments/visual-foundation/copy';
+
+/* W04 Terminal: simulated Bash as a professional-desktop application.
+   SSR renders the prompt and a static help hint (no-JS safe: professional
+   information stays reachable in the editor); terminal-session.ts owns
+   all logic. This script is a singleton binder, like VirtualPet/DiscPlayer,
+   so ADR-0016 node moves preserve the session untouched. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<section class="terminal-app pn-terminal" data-terminal-app data-lang={lang} aria-label="Terminal">
+	<div class="terminal-bar" aria-hidden="true">
+		<i></i><span>Terminal</span>
+	</div>
+	<div class="terminal-output" data-terminal-output role="log" aria-label={t.terminalOutputLabel}>
+		<div class="terminal-line terminal-prompt-line">manchax17@pink-noir:~$ help</div>
+		<div class="terminal-line">{t.terminalOutputLabel}: help, ls, cd, pwd, cat, tree, clear, whoami, echo, fastfetch</div>
+	</div>
+	<form class="terminal-form" data-terminal-form autocomplete="off">
+		<label class="terminal-prompt" data-terminal-prompt for="terminal-input">manchax17@pink-noir:~$</label>
+		<input
+			id="terminal-input"
+			class="terminal-input"
+			data-terminal-input
+			type="text"
+			aria-label={t.terminalInputLabel}
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+			maxlength="500"
+		/>
+	</form>
+</section>
+
+<style>
+	.terminal-app {
+		--term-bg: #211727;
+		--term-bar: #39263e;
+		--term-text: #fff3fa;
+		--term-prompt: #ffb6d6;
+		--term-accent: #8fe3b0;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		border-radius: 0.78rem;
+		background: var(--term-bg);
+		color: var(--term-text);
+		box-shadow: 0 9px 20px #23092d4d;
+		border: 1px solid #674060;
+		font: 0.9rem/1.5 ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+		overflow: hidden;
+	}
+	.terminal-bar {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		padding: 0.55rem 0.85rem;
+		background: var(--term-bar);
+		border-bottom: 1px solid #674060;
+		font-weight: 700;
+		font-size: 0.82rem;
+	}
+	.terminal-bar i {
+		width: 0.6rem;
+		height: 0.6rem;
+		border-radius: 50%;
+		background: #ec5373;
+		box-shadow: 1.1rem 0 #e8aa58, 2.2rem 0 #68ad92;
+		margin-right: 2.2rem;
+	}
+	.terminal-output {
+		flex: 1;
+		min-height: 9rem;
+		max-height: 18rem;
+		overflow-y: auto;
+		padding: 0.75rem 1rem;
+		white-space: pre-wrap;
+		word-break: break-word;
+	}
+	.terminal-line {
+		margin: 0;
+	}
+	.terminal-prompt-line,
+	.terminal-prompt {
+		color: var(--term-prompt);
+		font-weight: 700;
+	}
+	.terminal-error {
+		color: #ff9db1;
+	}
+	.terminal-form {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.2rem 1rem 0.85rem;
+	}
+	.terminal-input {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		border: 0;
+		background: transparent;
+		color: var(--term-text);
+		font: inherit;
+		caret-color: var(--term-accent);
+		outline: none;
+	}
+	.terminal-input:focus-visible {
+		outline: 2px solid var(--term-accent);
+		outline-offset: 2px;
+		border-radius: 0.3rem;
+	}
+</style>
+
+<script>
+	import { buildPortfolioVirtualFileSystem, getFastfetchBaseInfo } from './portfolio-content.ts';
+	import {
+		TERMINAL_LIMITS,
+		completeInput,
+		createCommandRegistry,
+		createTerminalSession,
+		executeCommand,
+		promptFor,
+		type TerminalLang,
+	} from './terminal-session.ts';
+
+	const root = document.querySelector<HTMLElement>('[data-terminal-app]');
+	if (root) {
+		const lang = ((root.dataset.lang ?? 'es') === 'en' ? 'en' : 'es') as TerminalLang;
+		const outputEl = root.querySelector<HTMLElement>('[data-terminal-output]')!;
+		const form = root.querySelector<HTMLFormElement>('[data-terminal-form]')!;
+		const input = root.querySelector<HTMLInputElement>('[data-terminal-input]')!;
+		const promptEl = root.querySelector<HTMLElement>('[data-terminal-prompt]')!;
+
+		const themeLabel = () => {
+			const select = document.querySelector<HTMLSelectElement>('[data-theme-select]');
+			return select?.value ?? document.documentElement.dataset.theme ?? 'system';
+		};
+		const registry = createCommandRegistry();
+		const session = createTerminalSession(buildPortfolioVirtualFileSystem(lang), {
+			lang,
+			info: () => ({ ...getFastfetchBaseInfo(lang), theme: themeLabel() }),
+		});
+
+		let historyIndex = -1;
+		let draft = '';
+
+		const renderPrompt = () => {
+			promptEl.textContent = promptFor(session);
+		};
+		const appendLine = (text: string, isError = false) => {
+			const line = document.createElement('div');
+			line.className = isError ? 'terminal-line terminal-error' : 'terminal-line';
+			line.textContent = text; // text only: input can never inject markup
+			outputEl.appendChild(line);
+			while (outputEl.children.length > TERMINAL_LIMITS.maxOutputLines) {
+				outputEl.firstElementChild?.remove();
+			}
+			outputEl.scrollTop = outputEl.scrollHeight;
+		};
+		const resetHistoryNav = () => {
+			historyIndex = -1;
+			draft = '';
+		};
+
+		form.addEventListener('submit', event => {
+			event.preventDefault();
+			const raw = input.value;
+			const result = executeCommand(session, registry, raw);
+			appendLine(result.echo);
+			if (result.clear) {
+				outputEl.replaceChildren();
+			} else {
+				for (const line of result.lines) appendLine(line);
+				if (result.error) appendLine(result.error, true);
+			}
+			if (raw.trim()) {
+				window.dispatchEvent(
+					new CustomEvent('terminalaction', { detail: { ok: !result.error } }),
+				);
+			}
+			input.value = '';
+			resetHistoryNav();
+			renderPrompt();
+			input.focus({ preventScroll: true });
+		});
+
+		input.addEventListener('keydown', (event: KeyboardEvent) => {
+			if (event.key === 'Enter') {
+				// Explicit submit within the same trusted gesture (also avoids
+				// relying on implicit form submission quirks).
+				event.preventDefault();
+				form.requestSubmit();
+				return;
+			}
+			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
+				event.preventDefault();
+				outputEl.replaceChildren();
+				session.output = [];
+				return;
+			}
+			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
+				const selected = window.getSelection()?.toString() ?? '';
+				if (selected) return; // let the copy happen
+				event.preventDefault();
+				appendLine(`${promptFor(session)} ${input.value}^C`);
+				input.value = '';
+				resetHistoryNav();
+				return;
+			}
+			if (event.key === 'Tab') {
+				event.preventDefault();
+				input.value = completeInput(session, registry, input.value);
+				return;
+			}
+			if (event.key === 'ArrowUp') {
+				event.preventDefault();
+				if (!session.history.length) return;
+				if (historyIndex === -1) {
+					draft = input.value;
+					historyIndex = session.history.length - 1;
+				} else {
+					historyIndex = Math.max(0, historyIndex - 1);
+				}
+				input.value = session.history[historyIndex] ?? '';
+				return;
+			}
+			if (event.key === 'ArrowDown') {
+				event.preventDefault();
+				if (historyIndex === -1) return;
+				historyIndex += 1;
+				if (historyIndex >= session.history.length) {
+					input.value = draft;
+					historyIndex = -1;
+					draft = '';
+				} else {
+					input.value = session.history[historyIndex] ?? '';
+				}
+			}
+		});
+
+		root.addEventListener('pointerdown', () => {
+			const selected = window.getSelection()?.toString() ?? '';
+			if (!selected) input.focus({ preventScroll: true });
+		});
+
+		renderPrompt();
+	}
+</script>
