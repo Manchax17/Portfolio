@@ -1,0 +1,123 @@
+/**
+ * W02 check: WindowManager pure state logic (window-manager.ts).
+ * Run: node frontend/scripts/check-window-manager.mjs (no browser needed)
+ * Covers open-without-duplication, close/minimize/restore, maximize with
+ * geometry restore, focus/z-order, clamping, container resize re-clamp,
+ * and safe persistence restore (corrupt data, unknown apps, bad numbers).
+ */
+const {
+	createWindowManagerState,
+	openWindow,
+	closeWindow,
+	minimizeWindow,
+	restoreWindow,
+	toggleMaximizeWindow,
+	focusWindow,
+	moveWindow,
+	resizeWindow,
+	clampAllWindows,
+	clampBounds,
+	serializeWindowManager,
+	parseWindowManager,
+	storageKeyForInstance,
+} = await import('../src/components/portfolio/virtual-desktop/window-manager.ts');
+
+let failures = 0;
+const check = (name, ok, detail = '') => {
+	console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
+	if (!ok) failures++;
+};
+const WS = { width: 1000, height: 600 };
+const APPS = ['pet', 'disc'];
+
+// Creation + open without duplication
+let s = createWindowManagerState(APPS, WS);
+check('initial conventional', s.windows.pet.status === 'conventional' && s.activeAppId === null);
+s = openWindow(s, 'pet');
+check('open pet active', s.windows.pet.status === 'open' && s.activeAppId === 'pet');
+const z1 = s.windows.pet.z;
+s = openWindow(s, 'pet');
+check('re-open does not duplicate, bumps z', Object.keys(s.windows).length === 2 && s.windows.pet.z > z1);
+check('single window entry per app', s.windows.pet.appId === 'pet');
+
+// Focus / z-order
+s = openWindow(s, 'disc');
+check('disc becomes active on open', s.activeAppId === 'disc' && s.windows.disc.z > s.windows.pet.z);
+s = focusWindow(s, 'pet');
+check('focus pet brings to front', s.activeAppId === 'pet' && s.windows.pet.z > s.windows.disc.z);
+const sFocusNoop = focusWindow(s, 'pet');
+check('focus already-active is no-op', sFocusNoop.nextZ === s.nextZ);
+
+// Minimize restores focus to next visible; restore reopens
+s = minimizeWindow(s, 'pet');
+check('minimize pet -> disc active', s.windows.pet.status === 'minimized' && s.activeAppId === 'disc');
+s = restoreWindow(s, 'pet');
+check('restore minimized opens+focuses', s.windows.pet.status === 'open' && s.activeAppId === 'pet');
+
+// Close parks (state retained) and falls back focus
+s = closeWindow(s, 'pet');
+check('close pet -> disc active', s.windows.pet.status === 'closed' && s.activeAppId === 'disc');
+check('closed keeps geometry', s.windows.pet.bounds.width > 0);
+s = closeWindow(s, 'disc');
+check('close last -> no active', s.activeAppId === null);
+s = restoreWindow(s, 'disc');
+check('reopen closed works', s.windows.disc.status === 'open');
+
+// Maximize saves + restores geometry exactly (within clamp)
+const before = { ...s.windows.disc.bounds };
+s = toggleMaximizeWindow(s, 'disc', WS);
+check('maximize fills workspace', s.windows.disc.maximized === true &&
+	s.windows.disc.bounds.x === 0 && s.windows.disc.bounds.width === WS.width && s.windows.disc.bounds.height === WS.height);
+check('maximize keeps prevBounds', s.windows.disc.prevBounds !== null && s.windows.disc.prevBounds.width === before.width);
+s = toggleMaximizeWindow(s, 'disc', WS);
+check('unmaximize restores geometry', s.windows.disc.maximized === false && s.windows.disc.bounds.width === before.width && s.windows.disc.bounds.x === before.x);
+check('move ignored while maximized cycle', (() => { const m = toggleMaximizeWindow(s, 'disc', WS); const moved = moveWindow(m, 'disc', 400, 400, WS); return moved.windows.disc.bounds.x === 0; })());
+
+// Move/resize clamping
+let m = openWindow(createWindowManagerState(APPS, WS), 'pet');
+m = moveWindow(m, 'pet', 99999, 99999, WS);
+check('move clamps inside workspace', m.windows.pet.bounds.x <= WS.width - 80 && m.windows.pet.bounds.y <= WS.height - 44);
+m = moveWindow(m, 'pet', -99999, -50, WS);
+check('move clamps not lost offscreen', m.windows.pet.bounds.x >= -(m.windows.pet.bounds.width - 80) && m.windows.pet.bounds.y >= 0);
+m = resizeWindow(m, 'pet', 10, 10, WS);
+check('resize clamps to minimums', m.windows.pet.bounds.width >= 260 && m.windows.pet.bounds.height >= 180);
+m = resizeWindow(m, 'pet', 99999, 99999, WS);
+check('resize clamps to workspace', m.windows.pet.bounds.width <= WS.width && m.windows.pet.bounds.height <= WS.height);
+
+// Unknown apps are ignored by operations
+check('unknown app open ignored', openWindow(m, 'nope').windows.nope === undefined);
+
+// Container resize re-clamps all windows (maximized follows workspace)
+let r = openWindow(createWindowManagerState(APPS, WS), 'pet');
+r = { ...r, windows: { ...r.windows, pet: { ...r.windows.pet, bounds: { x: 900, y: 500, width: 800, height: 500 } } } };
+r = clampAllWindows(r, { width: 390, height: 500 });
+check('container shrink re-clamps', r.windows.pet.bounds.x + r.windows.pet.bounds.width <= 390 + (r.windows.pet.bounds.width - 80) && r.windows.pet.bounds.width <= 390);
+let mx = toggleMaximizeWindow(openWindow(createWindowManagerState(APPS, WS), 'pet'), 'pet', WS);
+mx = clampAllWindows(mx, { width: 390, height: 500 });
+check('maximized follows new workspace', mx.windows.pet.bounds.width === 390 && mx.windows.pet.bounds.height === 500);
+
+// Persistence: round-trip, corruption, unknown apps, bad numbers
+check('storage key per instance', storageKeyForInstance('Accessories_WS') === 'vf-wm-accessoriesws');
+let p = openWindow(createWindowManagerState(APPS, WS), 'pet');
+p = minimizeWindow(openWindow(p, 'disc'), 'disc');
+p = moveWindow(p, 'pet', 120, 90, WS);
+const saved = JSON.stringify(serializeWindowManager(p));
+const restored = parseWindowManager(saved, APPS, WS);
+check('round-trip statuses', restored.windows.pet.status === 'open' && restored.windows.disc.status === 'minimized');
+check('round-trip geometry', restored.windows.pet.bounds.x === 120 && restored.windows.pet.bounds.y === 90);
+check('round-trip active is top open', restored.activeAppId === 'pet');
+check('conventional windows not serialized', !('pet' in serializeWindowManager(createWindowManagerState(APPS, WS))));
+for (const raw of [null, '', 'not-json', '{}', '[]', '"x"']) {
+	const q = parseWindowManager(raw, APPS, WS);
+	check(`corrupt safe: ${JSON.stringify(raw)}`, q.windows.pet.status === 'conventional');
+}
+const evil = parseWindowManager(JSON.stringify({
+	pet: { bounds: { x: 'a', y: null, width: -5, height: 1e9 }, status: 'open', maximized: 'yes' },
+	ghost: { bounds: { x: 0, y: 0, width: 100, height: 100 }, status: 'open' },
+}), APPS, WS);
+check('evil numbers clamped, ghost ignored', evil.windows.ghost === undefined &&
+	Number.isFinite(evil.windows.pet.bounds.x) && evil.windows.pet.bounds.width >= 260 && evil.windows.pet.bounds.height <= WS.height);
+check('clampBounds direct', (() => { const b = clampBounds({ x: 5000, y: -20, width: 4000, height: 50 }, WS); return b.x <= WS.width - 80 && b.y === 0 && b.height >= 180; })());
+
+console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
+process.exit(failures ? 1 : 0);

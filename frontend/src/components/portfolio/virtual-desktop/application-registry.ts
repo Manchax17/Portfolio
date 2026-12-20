@@ -18,13 +18,14 @@ export interface DesktopAppDefinition {
 	viewSelector: string;
 }
 
-/** Contract the future WindowManager (W02) consumes per window. W01 only
- *  tracks open/closed/conventional; geometry and z-order arrive in W02. */
-export type DesktopWindowStatus = 'conventional' | 'open' | 'closed';
+/** Contract the WindowManager (W02) consumes per window; geometry, focus
+ *  and z-order live in window-manager.ts (ManagedWindow). */
+export type DesktopWindowStatus = 'conventional' | 'open' | 'minimized' | 'closed';
 
 export interface DesktopWindowContract {
 	appId: string;
 	status: DesktopWindowStatus;
+	maximized?: boolean;
 }
 
 /** Professional workspace apps available in W01: the existing editor and

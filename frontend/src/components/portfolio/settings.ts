@@ -115,6 +115,9 @@ function syncControls(): void {
 	document
 		.querySelector<HTMLButtonElement>('[data-disc-sound-toggle]')
 		?.setAttribute('aria-pressed', String(sound.categories.disc ?? true));
+	document
+		.querySelector<HTMLButtonElement>('[data-desktop-sound-toggle]')
+		?.setAttribute('aria-pressed', String(sound.categories.desktop ?? true));
 	const volumeInput = document.querySelector<HTMLInputElement>('[data-sound-volume]');
 	const volumeOutput = document.querySelector<HTMLOutputElement>('[data-sound-volume-output]');
 	if (volumeInput) volumeInput.value = String(sound.volume);
@@ -158,6 +161,16 @@ export function initSettings(): void {
 			true,
 		);
 		discSoundToggle.setAttribute('aria-pressed', String(next.categories.disc ?? true));
+	});
+	const desktopSoundToggle =
+		document.querySelector<HTMLButtonElement>('[data-desktop-sound-toggle]');
+	desktopSoundToggle?.addEventListener('click', () => {
+		const prefs = getSoundPreferences();
+		const next = applySoundPreferences(
+			{ categories: { desktop: !(prefs.categories.desktop ?? true) } },
+			true,
+		);
+		desktopSoundToggle.setAttribute('aria-pressed', String(next.categories.desktop ?? true));
 	});
 	const volumeInput = document.querySelector<HTMLInputElement>('[data-sound-volume]');
 	const volumeOutput = document.querySelector<HTMLOutputElement>('[data-sound-volume-output]');
