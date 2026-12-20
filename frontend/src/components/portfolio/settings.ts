@@ -15,6 +15,11 @@ import {
 	initAudioEngine,
 	resetSoundPreferences,
 } from './audio';
+import {
+	applyTransitionsPreference,
+	getTransitionsPreference,
+	isTransitionsEnabled,
+} from './transitions';
 
 export type NavPosition = 'left' | 'right';
 export interface NavPreferences {
@@ -25,12 +30,14 @@ export interface NavPreferences {
 const NAV_VISIBLE_KEY = 'vf-nav-visible';
 const NAV_POSITION_KEY = 'vf-nav-position';
 
-export const DEFAULT_NAV_PREFERENCES: NavPreferences = { visible: true, position: 'left' };
+/** M05: the side navigator is OFF by default for first-time visitors;
+ *  only an explicitly stored 'on' shows it. */
+export const DEFAULT_NAV_PREFERENCES: NavPreferences = { visible: false, position: 'left' };
 
 export const getNavPreferences = (): NavPreferences => {
 	try {
 		return {
-			visible: window.localStorage.getItem(NAV_VISIBLE_KEY) !== 'off',
+			visible: window.localStorage.getItem(NAV_VISIBLE_KEY) === 'on',
 			position: window.localStorage.getItem(NAV_POSITION_KEY) === 'right' ? 'right' : 'left',
 		};
 	} catch {
@@ -65,6 +72,7 @@ export function resetPreferences(): void {
 	applyAmbientPreference('off');
 	applyMotionPreference('system');
 	resetSoundPreferences(); // A03: sound defaults (on, 25%, pet on)
+	applyTransitionsPreference('on');
 	applyNavPreferences({ ...DEFAULT_NAV_PREFERENCES });
 	syncControls();
 }
@@ -84,9 +92,14 @@ function syncControls(): void {
 			input.checked = input.value === motion;
 		});
 	const nav = getNavPreferences();
+	const positionGroup = document.querySelector<HTMLElement>('[data-nav-position-group]');
+	if (positionGroup) positionGroup.hidden = !nav.visible;
 	document
-		.querySelector<HTMLInputElement>('button[data-nav-toggle]')
+		.querySelector<HTMLButtonElement>('button[data-nav-toggle]')
 		?.setAttribute('aria-pressed', String(nav.visible));
+	document
+		.querySelector<HTMLButtonElement>('button[data-transitions-toggle]')
+		?.setAttribute('aria-pressed', String(isTransitionsEnabled(getTransitionsPreference())));
 	document
 		.querySelectorAll<HTMLInputElement>('input[name="settings-nav-position"]')
 		.forEach(input => {
@@ -140,16 +153,40 @@ export function initSettings(): void {
 		applySoundPreferences({ volume }, true);
 		if (volumeOutput) volumeOutput.textContent = `${volume}%`;
 	});
+	const backdrop = document.querySelector<HTMLElement>('[data-settings-backdrop]');
+	const mobileQuery = window.matchMedia('(max-width: 48rem)');
+	let savedScroll: number | undefined;
 
 	const setOpen = (open: boolean, focusPanel = true) => {
 		panel.classList.toggle('is-open', open);
+		backdrop?.classList.toggle('is-visible', open && mobileQuery.matches);
 		gear.setAttribute('aria-expanded', String(open));
+		if (open && mobileQuery.matches) {
+			// Bottom-sheet mode: lock background scroll, restore on close.
+			savedScroll = window.scrollY;
+			document.body.style.overflow = 'hidden';
+		}
+		if (!open && savedScroll !== undefined) {
+			document.body.style.overflow = '';
+			window.scrollTo(0, savedScroll);
+			savedScroll = undefined;
+		}
 		if (open && focusPanel) {
 			panel.querySelector<HTMLElement>('input,button,a,[tabindex]')?.focus();
 		}
 		if (!open) gear.focus({ preventScroll: true });
 	};
 	const isOpen = () => panel.classList.contains('is-open');
+
+	mobileQuery.addEventListener('change', () => {
+		if (!isOpen()) return;
+		backdrop?.classList.toggle('is-visible', mobileQuery.matches);
+		if (!mobileQuery.matches && savedScroll !== undefined) {
+			document.body.style.overflow = '';
+			window.scrollTo(0, savedScroll);
+			savedScroll = undefined;
+		}
+	});
 
 	gear.addEventListener('click', () => setOpen(!isOpen()));
 	document.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -180,12 +217,18 @@ export function initSettings(): void {
 			}),
 		);
 
+	document
+		.querySelector<HTMLButtonElement>('[data-settings-close]')
+		?.addEventListener('click', () => setOpen(false));
+
 	const navToggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
 	navToggle?.addEventListener('click', () => {
 		const prefs = getNavPreferences();
 		const next = { ...prefs, visible: !prefs.visible };
 		applyNavPreferences(next, true);
 		navToggle.setAttribute('aria-pressed', String(next.visible));
+		const positionGroup = document.querySelector<HTMLElement>('[data-nav-position-group]');
+		if (positionGroup) positionGroup.hidden = !next.visible;
 	});
 
 	document
@@ -199,6 +242,16 @@ export function initSettings(): void {
 					);
 			}),
 		);
+
+	const transitionsToggle =
+		document.querySelector<HTMLButtonElement>('[data-transitions-toggle]');
+	transitionsToggle?.addEventListener('click', () => {
+		const next = getTransitionsPreference() === 'on' ? 'off' : 'on';
+		transitionsToggle.setAttribute(
+			'aria-pressed',
+			String(applyTransitionsPreference(next, true)),
+		);
+	});
 
 	document
 		.querySelector<HTMLButtonElement>('[data-settings-reset]')

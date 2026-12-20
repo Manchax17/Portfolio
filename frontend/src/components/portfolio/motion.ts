@@ -122,7 +122,7 @@ export function initAmbientToggle(): void {
 }
 
 /** Reset only the site preference keys owned by M01/M04-R1 (never clear()). */
-export const PREFERENCE_KEYS = [STORAGE_KEY, MOTION_KEY, 'vf-theme', 'vf-nav-visible', 'vf-nav-position', 'vf-sound-enabled', 'vf-sound-volume', 'vf-sound-pet'] as const;
+export const PREFERENCE_KEYS = [STORAGE_KEY, MOTION_KEY, 'vf-theme', 'vf-nav-visible', 'vf-nav-position', 'vf-transitions', 'vf-sound-enabled', 'vf-sound-volume', 'vf-sound-pet'] as const;
 
 export function clearPreferenceKeys(): void {
 	for (const key of PREFERENCE_KEYS) {

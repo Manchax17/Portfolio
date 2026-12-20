@@ -12,7 +12,7 @@ const copy = getBooks(Astro.props.lang);
 {copy.books.map(book => {
 	const pageId = (slug: string) => `bk-${book.key}-${slug}`;
 	return (
-		<section class="bk" id={book.id} data-book={book.key} aria-labelledby={`${book.id}-title`}>
+		<section class="bk" id={book.id} data-book={book.key} aria-labelledby={`${book.id}-title`} data-reveal="body">
 			<svg class="bk-ridge" aria-hidden="true"><use href="#bk-ridge" /></svg>
 			<div class="bk-row">
 				<div class="bk-rail" aria-hidden="true">{book.number} / {book.label}</div>
