@@ -1,15 +1,16 @@
 # A05 — Integración de Preferencias
 
-**Estado:** Planificado; preferencias de audio adelantadas a A03 y pendientes de validación allí. **Módulo:** A05. **Objetivo:** Controles de visibilidad para mascota y reproductor con persistencia y reset integrados.
+**Estado:** Planificado; preferencias de audio adelantadas a A03 (y sonidos del reproductor en A04). **Módulo:** A05/W08. **Objetivo:** Controles de visibilidad para mascota y reproductor con persistencia y reset integrados, controles rápidos locales y cambio de perspectiva consolidados sobre la misma infraestructura.
 
 ## Dependencias
-- A02 y A04 (objetos a mostrar/ocultar); infraestructura de preferencias de M04-R1. A03 integra por adelantado audio global, volumen y sonidos de mascota.
+- A02 y A04 (objetos a mostrar/ocultar, ya implementados); W00/W07 (perspectiva virtual de escritorios) para su fase W08; infraestructura de preferencias de M04-R1. A03 integra por adelantado audio global, volumen y sonidos de mascota; A04 añadió la categoría `disc` y su toggle siguiendo el mismo patrón.
 
 ## Alcance
 - Categoría «Accesorios» en `PortfolioSettings.astro`: switches Mascota visible / Reproductor visible.
 - Claves previstas: `vf-pet-visible`, `vf-disc-visible` (visibles por defecto).
 - Ocultar ambos ⇒ el bloque DesktopAccessories no ocupa espacio (sin hueco vacío).
-- Integrar las claves de visibilidad en `PREFERENCE_KEYS` (reset vuelve a defaults sin tocar claves ajenas). No duplicar los controles de audio adelantados a A03.
+- Integrar las claves de visibilidad en `PREFERENCE_KEYS` (reset vuelve a defaults sin tocar claves ajenas). No duplicar los controles de audio adelantados a A03/A04.
+- Fase W08: controles rápidos discretos en el Hero (Sakura, Codec, Audio, Animaciones), control de perspectiva junto a cada escritorio y controles contextuales de accesorios, todos sobre la misma infraestructura de estado que `PortfolioSettings.astro` (cambio local ⇄ panel, persistencia y reset), con iconos, nombres accesibles y tooltips. Defaults objetivo aprobados en `ACCESSORIES_ROADMAP.md` §Datos predeterminados (aplicación progresiva; guardadas prevalecen; sin autoplay).
 
 ## Exclusiones
 No crear otro almacén de preferencias ni duplicar controles; no tocar el comportamiento R2 de Sakura/transiciones/navegador.

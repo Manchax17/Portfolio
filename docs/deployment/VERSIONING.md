@@ -19,3 +19,5 @@ El tag anotado `v0.1.0` apunta al commit `dd8c87be056e0461fed08c4809f079b9858b7e
 ## Trabajo futuro
 
 Coordinar con [D01](GITHUB_DEPLOYMENTS.md) la automatización de releases, el CHANGELOG, la trazabilidad entre release, commit y despliegue real de Netlify, y el rollback. No hay workflows de publicación automática implementados como parte de esta decisión.
+
+Existe además una fase futura de despliegue definitivo (tras completar las funcionalidades; sin configurar todavía AWS, GitHub Actions ni workflows, y sin modificar el despliegue Netlify existente): AWS EC2, GitHub Actions CI/CD, frontend Astro + backend Spring Boot + PostgreSQL, evaluación de Docker/Nginx, HTTPS, gestión segura de secretos, backups, health checks, rollback, GitHub Deployments y trazabilidad commit ↔ Release ↔ despliegue real, coordinada con D01 y esta estrategia. La arquitectura definitiva se decidirá cuando corresponda; ver también `ACCESSORIES_ROADMAP.md` §Despliegue definitivo.
