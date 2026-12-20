@@ -12,11 +12,18 @@ globalThis.localStorage = {
 	removeItem: k => store.delete(k),
 };
 globalThis.window = globalThis;
-globalThis.document = { visibilityState: 'visible', addEventListener() {} };
+const documentListeners = new Map();
+globalThis.document = { visibilityState: 'visible', addEventListener: (name, fn) => documentListeners.set(name, fn) };
+const windowListeners = new Map();
+globalThis.addEventListener = (name, fn) => windowListeners.set(name, fn);
+Object.defineProperty(globalThis, 'navigator', { value: { userActivation: { isActive: true } }, configurable: true });
 
+let initialContextState = 'running';
 let createdContexts = 0;
 let startedOsc = 0;
 let stoppedOsc = 0;
+let context;
+const gains = [];
 class FakeParam {
 	constructor(v = 0) { this.value = v; }
 	setValueAtTime(v) { this.value = v; }
@@ -26,13 +33,13 @@ class FakeParam {
 class FakeNode {
 	constructor() { this.gain = new FakeParam(1); this.frequency = new FakeParam(440); }
 	connect() {}
-	disconnect() {}
+	disconnect() { this.disconnected = true; }
 	start() { startedOsc++; }
 	stop() { stoppedOsc++; }
 }
 class FakeAudioContext {
-	constructor() { createdContexts++; this.currentTime = 0; this.state = 'running'; this.destination = {}; }
-	createGain() { return new FakeNode(); }
+	constructor() { createdContexts++; context = this; this.currentTime = 0; this.state = initialContextState; this.destination = {}; }
+	createGain() { const gain = new FakeNode(); gains.push(gain); return gain; }
 	createOscillator() { return new FakeNode(); }
 	createBiquadFilter() { return new FakeNode(); }
 	createBufferSource() { return new FakeNode(); }
@@ -56,6 +63,7 @@ const {
 	registerSound,
 	getRegisteredSoundIds,
 	stopAllVoices,
+	initAudioEngine,
 } = await import('../src/components/portfolio/audio.ts');
 
 // 1) No Web Audio available: silent, no throw, no context attempts succeed.
@@ -108,7 +116,7 @@ stopAllVoices();
 check('play before mid-stop', playSound('pet.play') === true);
 const stoppedBefore2 = stoppedOsc;
 applySoundPreferences({ enabled: false }, true);
-check('disable stops active voices', stoppedOsc >= stoppedBefore2);
+check('disable stops active voices', stoppedOsc > stoppedBefore2);
 
 // 10) Corrupt persisted prefs fall back to defaults (only explicit 'off' disables)
 store.set('vf-sound-volume', 'banana');
@@ -173,6 +181,132 @@ store.set('vf-sound-enabled', 'off'); store.set('vf-sound-volume', '64'); store.
 const external = getSoundPreferences();
 check('external stored changes refresh all controls', !external.enabled && external.volume === 64 && external.categories.pet === false);
 resetSoundPreferences();
+
+// Suspended contexts must never queue effects while resume is pending or rejected.
+let resolveResume;
+context.state = 'suspended';
+context.resume = () => new Promise(resolve => { resolveResume = () => { context.state = 'running'; resolve(); }; });
+const beforePending = startedOsc;
+check('pending resume rejects current effect', playSound('pet.wake') === false && startedOsc === beforePending);
+check('repeated pending action is not queued', playSound('pet.wake') === false && startedOsc === beforePending);
+applySoundPreferences({ enabled: false });
+applySoundPreferences({ enabled: true });
+resolveResume();
+await Promise.resolve();
+check('resume after re-enable never replays', startedOsc === beforePending);
+initAudioEngine();
+document.visibilityState = 'hidden';
+documentListeners.get('visibilitychange')();
+check('hidden document blocks playback', playSound('pet.wake') === false && startedOsc === beforePending);
+document.visibilityState = 'visible';
+documentListeners.get('visibilitychange')();
+check('visibility restoration never replays', startedOsc === beforePending);
+context.state = 'suspended';
+context.resume = () => Promise.reject(Error('denied'));
+check('rejected resume rejects current effect', playSound('pet.confirm') === false && startedOsc === beforePending);
+await Promise.resolve();
+context.state = 'running';
+check('rejected resume never replays on recovery', startedOsc === beforePending);
+
+// Each voice gain must be disconnected immediately on stop and eviction.
+stopAllVoices();
+const beforeVoiceGain = gains.length;
+check('new effect plays after recovery', playSound('pet.cancel') === true);
+const voiceGain = gains[beforeVoiceGain];
+const beforeStop = stoppedOsc;
+stopAllVoices();
+check('explicit stop immediately stops active notes', stoppedOsc > beforeStop);
+check('explicit stop disconnects voice gain', voiceGain.disconnected === true);
+const evictionGains = [];
+for (let i = 0; i < 9; i++) {
+	registerSound({ id: `evict.${i}`, category: 'pet', notes: [{ freq: 440, at: 0, dur: 5, type: 'square' }] });
+	evictionGains.push(gains.length);
+	playSound(`evict.${i}`);
+}
+check('eviction disconnects oldest voice gain', gains[evictionGains[0]].disconnected === true);
+stopAllVoices();
+registerSound({ id: 'natural.end', category: 'pet', notes: [{ freq: 440, at: 0, dur: 0.01, type: 'square' }] });
+const naturalGainIndex = gains.length;
+check('short effect plays', playSound('natural.end') === true);
+await sleep(120);
+check('finished effect disconnects voice gain', gains[naturalGainIndex].disconnected === true);
+
+// A newly created suspended context can complete the first valid gesture once.
+initialContextState = 'suspended';
+const fresh = await import('../src/components/portfolio/audio.ts?first-gesture');
+fresh.initAudioEngine();
+let resumes = [];
+FakeAudioContext.prototype.resume = function () {
+	return new Promise((resolve, reject) => resumes.push({
+		resolve: () => { this.state = 'running'; resolve(); }, reject,
+	}));
+};
+const beforeFirst = startedOsc;
+fresh.playSound('pet.wake');
+check('first suspended gesture waits without scheduling', startedOsc === beforeFirst && resumes.length === 1);
+resumes.shift().resolve();
+await Promise.resolve();
+check('first suspended gesture plays once on successful resume', startedOsc === beforeFirst + 2);
+await Promise.resolve();
+check('first gesture does not replay twice', startedOsc === beforeFirst + 2);
+fresh.stopAllVoices();
+
+// Only the latest still-valid gesture may complete a pending resume.
+context.state = 'suspended';
+let before = startedOsc;
+fresh.playSound('pet.confirm');
+fresh.playSound('pet.cancel');
+check('pending gestures schedule no notes', startedOsc === before);
+resumes.shift().resolve();
+await Promise.resolve();
+check('superseded gesture never plays', startedOsc === before);
+resumes.shift().resolve();
+await Promise.resolve();
+check('latest gesture plays once', startedOsc === before + 2);
+fresh.stopAllVoices();
+
+context.state = 'suspended';
+before = startedOsc;
+fresh.playSound('pet.feed');
+fresh.applySoundPreferences({ enabled: false });
+fresh.applySoundPreferences({ enabled: true });
+resumes.shift().resolve();
+await Promise.resolve();
+check('disable then enable invalidates pending gesture', startedOsc === before);
+
+context.state = 'suspended';
+fresh.playSound('pet.feed');
+fresh.initAudioEngine();
+document.visibilityState = 'hidden';
+documentListeners.get('visibilitychange')();
+document.visibilityState = 'visible';
+resumes.shift().resolve();
+await Promise.resolve();
+check('hide then show invalidates pending gesture', startedOsc === before);
+
+context.state = 'suspended';
+fresh.playSound('pet.feed');
+windowListeners.get('pointerdown')?.({ isTrusted: true });
+resumes.shift().resolve();
+await Promise.resolve();
+check('new unrelated gesture invalidates pending effect', startedOsc === before);
+
+fresh.registerSound({ id: 'test.expired', category: 'pet', notes: [{ freq: 440, at: 0, dur: 0.01, type: 'square' }] });
+context.state = 'suspended';
+fresh.playSound('test.expired');
+navigator.userActivation.isActive = false;
+resumes.shift().resolve();
+await Promise.resolve();
+check('expired gesture never plays on late resume', startedOsc === before);
+navigator.userActivation.isActive = true;
+
+fresh.registerSound({ id: 'test.reject', category: 'pet', notes: [{ freq: 440, at: 0, dur: 0.01, type: 'square' }] });
+context.state = 'suspended';
+fresh.playSound('test.reject');
+resumes.shift().reject(Error('denied'));
+await Promise.resolve();
+context.state = 'running';
+check('rejected first gesture never plays on later recovery', startedOsc === before);
 
 if (failures) { console.error(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nAll audio-engine checks passed.');

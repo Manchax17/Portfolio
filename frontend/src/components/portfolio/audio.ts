@@ -95,6 +95,7 @@ export function applySoundPreferences(
 	persist = false,
 ): SoundPreferences {
 	const prefs = { ...getSoundPreferences(), ...partial };
+	playGeneration++;
 	prefs.volume = clampVolume(prefs.volume);
 	currentPreferences = { ...prefs, categories: { ...prefs.categories } };
 	const values = [partial.enabled === undefined ? undefined : prefs.enabled ? 'on' : 'off',
@@ -227,6 +228,7 @@ interface Voice {
 }
 const voices = new Set<Voice>();
 const lastPlayedAt = new Map<string, number>();
+let playGeneration = 0;
 
 const AudioContextCtor = (): (typeof AudioContext) | undefined => {
 	const ctor = (win.AudioContext ?? win.webkitAudioContext) as
@@ -261,51 +263,52 @@ function getNoiseBuffer(context: AudioContext): AudioBuffer {
 	return noiseBuffer;
 }
 
-export function stopAllVoices(): void {
-	for (const voice of voices) {
-		try {
-			voice.gain.gain.setTargetAtTime(0, ctx?.currentTime ?? 0, 0.01);
-			voice.nodes.forEach(n => {
-				try {
-					n.stop();
-				} catch {
-					/* already stopped */
-				}
-			});
-		} catch {
-			/* already released */
-		}
-	}
-	voices.clear();
+function releaseVoice(voice: Voice, stop: boolean): void {
+	voices.delete(voice);
+	if (stop) voice.nodes.forEach(n => {
+		try { n.stop(); } catch { /* already stopped */ }
+	});
+	try { voice.gain.disconnect(); } catch { /* already released */ }
 }
 
-/** Play a registered effect. Returns false (silently) when unavailable,
- *  disabled, throttled, or when the id is unknown. Call only from a user
- *  gesture: the context is created/resumed here, never before. */
+export function stopAllVoices(): void {
+	playGeneration++;
+	for (const voice of voices) releaseVoice(voice, true);
+}
+
+/** Play a registered effect. Returns true only for synchronous playback;
+ *  a suspended context may play after resume while the gesture remains active.
+ *  Call only from a user gesture: context creation/resume happens here. */
 export function playSound(id: string): boolean {
 	const effect = registry.get(id);
 	if (!effect) return false;
 	const prefs = getSoundPreferences();
 	if (!isCategoryEnabled(prefs, effect.category)) return false;
 
+	const generation = ++playGeneration;
 	const nowMs = Date.now();
 	if (nowMs - (lastPlayedAt.get(id) ?? 0) < MIN_RETRIGGER_MS) return false;
 
+	if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
 	const context = ensureContext();
 	if (!context || !masterGainNode) return false;
-	if (context.state === 'suspended') void context.resume().catch(() => undefined);
+	if (context.state !== 'running') {
+		if (context.state === 'suspended') {
+			try {
+				void context.resume().then(() => {
+					if (generation !== playGeneration || context.state !== 'running' ||
+						typeof navigator === 'undefined' || !navigator.userActivation?.isActive) return;
+					playSound(id);
+				}).catch(() => undefined);
+			} catch { /* unavailable */ }
+		}
+		return false;
+	}
 	lastPlayedAt.set(id, nowMs);
 
 	while (voices.size >= MAX_VOICES) {
 		const oldest = voices.values().next().value as Voice;
-		voices.delete(oldest);
-		oldest.nodes.forEach(n => {
-			try {
-				n.stop();
-			} catch {
-				/* noop */
-			}
-		});
+		releaseVoice(oldest, true);
 	}
 
 	const gain = context.createGain();
@@ -350,13 +353,7 @@ export function playSound(id: string): boolean {
 
 	voices.add(voice);
 	window.setTimeout(() => {
-		if (voices.delete(voice)) {
-			try {
-				gain.disconnect();
-			} catch {
-				/* noop */
-			}
-		}
+		if (voices.has(voice)) releaseVoice(voice, false);
 	}, Math.max(0, (endAt - context.currentTime) * 1000) + 30);
 	return true;
 }
@@ -372,6 +369,11 @@ export function initAudioEngine(): void {
 	if (initialized) return;
 	initialized = true;
 	if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+
+	// A later trusted gesture must not make an earlier pending resume valid again.
+	for (const type of ['keydown', 'mousedown', 'pointerdown', 'pointerup', 'touchend', 'click']) {
+		window.addEventListener(type, event => { if (event.isTrusted) playGeneration++; }, true);
+	}
 
 	window.addEventListener('petaction', (event: Event) => {
 		const detail = (event as CustomEvent<{ action?: string; wasResting?: boolean }>).detail;
