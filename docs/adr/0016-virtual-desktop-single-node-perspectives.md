@@ -1,6 +1,6 @@
 # ADR-0016 — Virtual Desktop: perspectivas por traslado de nodo único
 
-- **Estado:** Proposed (pendiente de revisión del propietario; la funcionalidad Virtual Desktop y sus dos perspectivas están aprobadas)
+- **Estado:** Accepted (la funcionalidad Virtual Desktop y sus dos perspectivas están aprobadas por el propietario; estrategia registrada en W00 y aceptada para implementar desde W01)
 - **Fecha:** 2026-12-20
 - **Relacionados:** W00_VIRTUAL_DESKTOP_ARCHITECTURE.md, A02 (VirtualPet), A04 (DiscPlayer), A03 (audio.ts), ADR-0005 (contenido estático como fuente de verdad)
 
