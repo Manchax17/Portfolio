@@ -15,7 +15,8 @@ globalThis.window = globalThis;
 const documentListeners = new Map();
 globalThis.document = { visibilityState: 'visible', addEventListener: (name, fn) => documentListeners.set(name, fn) };
 const windowListeners = new Map();
-globalThis.addEventListener = (name, fn) => windowListeners.set(name, fn);
+const captureListeners = new Map();
+globalThis.addEventListener = (name, fn, capture) => (capture ? captureListeners : windowListeners).set(name, fn);
 Object.defineProperty(globalThis, 'navigator', { value: { userActivation: { isActive: true } }, configurable: true });
 
 let initialContextState = 'running';
@@ -286,7 +287,7 @@ check('hide then show invalidates pending gesture', startedOsc === before);
 
 context.state = 'suspended';
 fresh.playSound('pet.feed');
-windowListeners.get('pointerdown')?.({ isTrusted: true });
+captureListeners.get('pointerdown')?.({ isTrusted: true });
 resumes.shift().resolve();
 await Promise.resolve();
 check('new unrelated gesture invalidates pending effect', startedOsc === before);
@@ -308,5 +309,48 @@ await Promise.resolve();
 context.state = 'running';
 check('rejected first gesture never plays on later recovery', startedOsc === before);
 
+// A trusted handler must work without the optional UserActivation API.
+Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+const fallback = await import('../src/components/portfolio/audio.ts?no-user-activation');
+fallback.initAudioEngine();
+const beforeFallback = startedOsc;
+check('no activation API causes no autoplay', startedOsc === beforeFallback);
+windowListeners.get('petaction')({ detail: { action: 'feed' } });
+check('untrusted pet event cannot start audio', startedOsc === beforeFallback && resumes.length === 0);
+captureListeners.get('click')({ isTrusted: true });
+windowListeners.get('petaction')({ detail: { action: 'feed' } });
+check('trusted first gesture without activation API waits for resume', startedOsc === beforeFallback && resumes.length === 1);
+resumes.shift()?.resolve();
+await Promise.resolve();
+check('trusted first gesture without activation API plays exactly one effect', startedOsc === beforeFallback + 3);
+await Promise.resolve();
+check('fallback does not replay first effect', startedOsc === beforeFallback + 3);
+fallback.stopAllVoices();
+const afterFallback = startedOsc;
+const gesture = action => {
+	captureListeners.get('click')({ isTrusted: true });
+	windowListeners.get('petaction')({ detail: { action } });
+};
+fallback.applySoundPreferences({ enabled: false });
+gesture('play');
+check('fallback respects disabled control', startedOsc === afterFallback && resumes.length === 0);
+fallback.applySoundPreferences({ enabled: true });
+context.state = 'suspended';
+gesture('play');
+check('fallback pending resume schedules nothing', startedOsc === afterFallback);
+fallback.applySoundPreferences({ volume: 0 });
+fallback.applySoundPreferences({ volume: 25 });
+resumes.shift().resolve();
+await Promise.resolve();
+check('fallback invalidation prevents stale replay', startedOsc === afterFallback);
+context.state = 'suspended';
+gesture('clean');
+resumes.shift().reject(Error('denied'));
+await Promise.resolve();
+context.state = 'running';
+check('fallback rejected resume never replays', startedOsc === afterFallback);
+captureListeners.get('click')({ isTrusted: false });
+windowListeners.get('petaction')({ detail: { action: 'clean' } });
+check('fallback rejects synthetic gesture', startedOsc === afterFallback);
 if (failures) { console.error(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nAll audio-engine checks passed.');

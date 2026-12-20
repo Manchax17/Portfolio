@@ -297,7 +297,7 @@ export function playSound(id: string): boolean {
 			try {
 				void context.resume().then(() => {
 					if (generation !== playGeneration || context.state !== 'running' ||
-						typeof navigator === 'undefined' || !navigator.userActivation?.isActive) return;
+						(typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.isActive)) return;
 					playSound(id);
 				}).catch(() => undefined);
 			} catch { /* unavailable */ }
@@ -361,6 +361,7 @@ export function playSound(id: string): boolean {
 /* ---------------- Pet adapter + lifecycle ---------------- */
 
 let initialized = false;
+let trustedGesture: Event | null = null;
 
 /** Subscribe the pet adapter: petaction (A02) + petrename (A02-R1).
  *  Plays strictly in reaction to user interactions already dispatched by
@@ -372,10 +373,16 @@ export function initAudioEngine(): void {
 
 	// A later trusted gesture must not make an earlier pending resume valid again.
 	for (const type of ['keydown', 'mousedown', 'pointerdown', 'pointerup', 'touchend', 'click']) {
-		window.addEventListener(type, event => { if (event.isTrusted) playGeneration++; }, true);
+		window.addEventListener(type, event => {
+			trustedGesture = event.isTrusted ? event : null;
+			if (event.isTrusted) playGeneration++;
+			window.setTimeout(() => { if (trustedGesture === event) trustedGesture = null; }, 0);
+		}, true);
+		window.addEventListener(type, event => { if (trustedGesture === event) trustedGesture = null; });
 	}
 
 	window.addEventListener('petaction', (event: Event) => {
+		if (!trustedGesture) return;
 		const detail = (event as CustomEvent<{ action?: string; wasResting?: boolean }>).detail;
 		if (!detail?.action) return;
 		if (detail.wasResting) {
@@ -391,6 +398,7 @@ export function initAudioEngine(): void {
 		if (id) playSound(id);
 	});
 	window.addEventListener('petrename', (event: Event) => {
+		if (!trustedGesture) return;
 		const detail = (event as CustomEvent<{ result?: string }>).detail;
 		if (detail?.result === 'confirm') playSound('pet.confirm');
 		else if (detail?.result === 'cancel') playSound('pet.cancel');
