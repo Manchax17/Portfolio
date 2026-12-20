@@ -3,8 +3,10 @@ interface Props {
 	id: string;
 	number: string;
 	label: string;
+	/** M05: set false for the hero (typewriter owns its entrance). */
+	reveal?: boolean;
 }
-const { id, number, label } = Astro.props;
+const { id, number, label, reveal = true } = Astro.props;
 ---
 
 <section {id} aria-labelledby={`${id}-title`}>
@@ -14,7 +16,7 @@ const { id, number, label } = Astro.props;
 		<path d="M0 107 51 86 95 92 132 74 179 102 219 111 241 128 269 126 326 159 460 187H0Z"/>
 	</svg>
 	<div class="band">
-		<div class="rail"><a href={`#${id}`}><span>{number}</span> / {label}</a></div>
+		<div class="rail" data-reveal={reveal ? 'head' : undefined}><a href={`#${id}`}><span>{number}</span> / {label}</a></div>
 		<slot />
 	</div>
 </section>

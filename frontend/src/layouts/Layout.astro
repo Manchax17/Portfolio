@@ -44,10 +44,18 @@ const {
 					   (defaults: navigator visible on the left, motion = system). */
 					document.documentElement.dataset.navPosition =
 						window.localStorage.getItem('vf-nav-position') === 'right' ? 'right' : 'left';
+					/* M05: side navigator is OFF by default for first-time visitors. */
 					document.documentElement.dataset.nav =
-						window.localStorage.getItem('vf-nav-visible') === 'off' ? 'off' : 'on';
+						window.localStorage.getItem('vf-nav-visible') === 'on' ? 'on' : 'off';
 					document.documentElement.dataset.motionPref =
 						window.localStorage.getItem('vf-motion') === 'reduced' ? 'reduced' : 'system';
+					/* M05: transitions on by default unless stored off or reduced. */
+					document.documentElement.dataset.transitions =
+						window.localStorage.getItem('vf-transitions') !== 'off' &&
+						window.localStorage.getItem('vf-motion') !== 'reduced' &&
+						!window.matchMedia('(prefers-reduced-motion: reduce)').matches
+							? 'on'
+							: 'off';
 				} catch {
 					/* The CSS system preference remains as fallback. */
 				}

@@ -19,7 +19,7 @@ const files = [
 
 <PortfolioBand id="sobre-mi" number="02" label={t.rail[1]}>
 	<div class="pn-desktop" id="trayectoria">
-		<div class="pn-intro">
+		<div class="pn-intro" data-reveal="head">
 			<p class="pn-kicker"><span aria-hidden="true">&gt;_</span> {t.about}</p>
 			<h2 id="sobre-mi-title">{im.title}</h2>
 			<p>{im.intro}</p>
@@ -34,7 +34,7 @@ const files = [
 				))}
 			</div>
 		</div>
-		<div class="pn-monitor" role="group" aria-label={im.desktopLabel}>
+		<div class="pn-monitor" role="group" aria-label={im.desktopLabel} data-reveal="body">
 			<MountainArt id="pn-wallpaper" class="pn-wallpaper" />
 			<div class="pn-taskbar" hidden>
 				<span>~/portfolio</span>

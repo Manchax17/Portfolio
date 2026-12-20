@@ -1,8 +1,8 @@
 ---
 import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
 
-/* M04-R1: centralized settings — theme, language, sakura, motion and the
-   section navigator live here instead of scattered header controls. */
+/* M04-R1/R2 settings panel: gear button + anchored panel (desktop) that
+   becomes a bottom sheet on mobile. One component, one preference source. */
 interface Props {
 	lang: ExperimentLang;
 }
@@ -10,6 +10,7 @@ const { lang } = Astro.props;
 const t = getExperimentCopy(lang);
 ---
 
+<div class="settings-backdrop" data-settings-backdrop aria-hidden="true"></div>
 <div class="settings" data-settings>
 	<button
 		type="button"
@@ -28,95 +29,102 @@ const t = getExperimentCopy(lang);
 	</button>
 
 	<div class="settings-panel" id="settings-panel" data-settings-panel role="dialog" aria-label={t.settingsLabel}>
-		<p class="settings-title">{t.settingsLabel}</p>
-		<fieldset class="settings-group">
-			<legend>{t.themeLabel}</legend>
-			<div class="settings-segments">
-				<label class="settings-segment">
-					<input type="radio" name="settings-theme" value="system" checked />
-					<span>{t.themeSystem}</span>
-				</label>
-				<label class="settings-segment">
-					<input type="radio" name="settings-theme" value="light" />
-					<span>{t.themeLight}</span>
-				</label>
-				<label class="settings-segment">
-					<input type="radio" name="settings-theme" value="dark" />
-					<span>{t.themeDark}</span>
-				</label>
-			</div>
-			{/* Existing Layout theme mechanism, kept as the single source of truth. */}
-			<select data-theme-select class="settings-theme-select" tabindex="-1" aria-hidden="true" hidden>
-				<option value="system">{t.themeSystem}</option>
-				<option value="light">{t.themeLight}</option>
-				<option value="dark">{t.themeDark}</option>
-			</select>
-		</fieldset>
-
-		<fieldset class="settings-group vf-lang">
-			<legend>{t.langLabel}</legend>
-			<div class="settings-segments" role="group" aria-label={t.langLabel}>
-				<a href="/" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
-				<a href="/en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
-			</div>
-		</fieldset>
-
-		<div class="settings-group settings-row">
-			<span id="settings-sakura-label">{t.ambientLabel}</span>
-			<button
-				type="button"
-				class="settings-switch"
-				data-ambient-toggle
-				data-reduced-title={t.ambientReduced}
-				aria-pressed="false"
-				aria-labelledby="settings-sakura-label"
-				title={t.ambientLabel}
-			>
-				<span class="settings-switch-track" aria-hidden="true"></span>
+		<div class="settings-head">
+			<p class="settings-title">{t.settingsLabel}</p>
+			<button type="button" class="settings-close" data-settings-close aria-label={t.closeSettingsLabel}>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+					<path d="M5 5l14 14M19 5L5 19" />
+				</svg>
 			</button>
 		</div>
 
-		<fieldset class="settings-group">
-			<legend>{t.motionLabel}</legend>
-			<div class="settings-segments">
-				<label class="settings-segment">
-					<input type="radio" name="settings-motion" value="system" checked />
-					<span>{t.motionSystem}</span>
-				</label>
-				<label class="settings-segment">
-					<input type="radio" name="settings-motion" value="reduced" />
-					<span>{t.motionReduced}</span>
-				</label>
-			</div>
-		</fieldset>
+		<section class="settings-category">
+			<h3 class="settings-category-title">{t.appearanceLabel}</h3>
+			<fieldset class="settings-group">
+				<legend>{t.themeLabel}</legend>
+				<div class="settings-segments">
+					<label class="settings-segment">
+						<input type="radio" name="settings-theme" value="system" checked />
+						<span>{t.themeSystem}</span>
+					</label>
+					<label class="settings-segment">
+						<input type="radio" name="settings-theme" value="light" />
+						<span>{t.themeLight}</span>
+					</label>
+					<label class="settings-segment">
+						<input type="radio" name="settings-theme" value="dark" />
+						<span>{t.themeDark}</span>
+					</label>
+				</div>
+				<select data-theme-select class="settings-theme-select" tabindex="-1" aria-hidden="true" hidden>
+					<option value="system">{t.themeSystem}</option>
+					<option value="light">{t.themeLight}</option>
+					<option value="dark">{t.themeDark}</option>
+				</select>
+			</fieldset>
 
-		<fieldset class="settings-group">
-			<legend>{t.navSectionLabel}</legend>
+			<fieldset class="settings-group vf-lang">
+				<legend>{t.langLabel}</legend>
+				<div class="settings-segments" role="group" aria-label={t.langLabel}>
+					<a href="/" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
+					<a href="/en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
+				</div>
+			</fieldset>
+		</section>
+
+		<section class="settings-category">
+			<h3 class="settings-category-title">{t.effectsLabel}</h3>
 			<div class="settings-row">
-				<span id="settings-nav-label">{t.navVisible}</span>
-				<button
-					type="button"
-					class="settings-switch"
-					data-nav-toggle
-					aria-pressed="true"
-					aria-labelledby="settings-nav-label"
-				>
+				<span id="settings-sakura-label">{t.ambientLabel}</span>
+				<button type="button" class="settings-switch" data-ambient-toggle data-reduced-title={t.ambientReduced} aria-pressed="false" aria-labelledby="settings-sakura-label" title={t.ambientLabel}>
 					<span class="settings-switch-track" aria-hidden="true"></span>
 				</button>
 			</div>
-			<div class="settings-segments settings-nav-position">
-				<label class="settings-segment">
-					<input type="radio" name="settings-nav-position" value="left" checked />
-					<span class="settings-pos-diagram settings-pos-left" aria-hidden="true"></span>
-					<span>{t.positionLeft}</span>
-				</label>
-				<label class="settings-segment">
-					<input type="radio" name="settings-nav-position" value="right" />
-					<span class="settings-pos-diagram settings-pos-right" aria-hidden="true"></span>
-					<span>{t.positionRight}</span>
-				</label>
+			<div class="settings-row">
+				<span id="settings-transitions-label">{t.transitionsLabel}</span>
+				<button type="button" class="settings-switch" data-transitions-toggle aria-pressed="true" aria-labelledby="settings-transitions-label">
+					<span class="settings-switch-track" aria-hidden="true"></span>
+				</button>
 			</div>
-		</fieldset>
+			<fieldset class="settings-group">
+				<legend>{t.motionLabel}</legend>
+				<div class="settings-segments">
+					<label class="settings-segment">
+						<input type="radio" name="settings-motion" value="system" checked />
+						<span>{t.motionSystem}</span>
+					</label>
+					<label class="settings-segment">
+						<input type="radio" name="settings-motion" value="reduced" />
+						<span>{t.motionReduced}</span>
+					</label>
+				</div>
+			</fieldset>
+		</section>
+
+		<section class="settings-category">
+			<h3 class="settings-category-title">{t.navigationLabel}</h3>
+			<div class="settings-row">
+				<span id="settings-nav-label">{t.navSectionLabel}</span>
+				<button type="button" class="settings-switch" data-nav-toggle aria-pressed="false" aria-labelledby="settings-nav-label">
+					<span class="settings-switch-track" aria-hidden="true"></span>
+				</button>
+			</div>
+			<fieldset class="settings-group" data-nav-position-group>
+				<legend>{t.navVisible}: {t.positionLeft}/{t.positionRight}</legend>
+				<div class="settings-segments settings-nav-position">
+					<label class="settings-segment">
+						<input type="radio" name="settings-nav-position" value="left" checked />
+						<span class="settings-pos-diagram settings-pos-left" aria-hidden="true"></span>
+						<span>{t.positionLeft}</span>
+					</label>
+					<label class="settings-segment">
+						<input type="radio" name="settings-nav-position" value="right" />
+						<span class="settings-pos-diagram settings-pos-right" aria-hidden="true"></span>
+						<span>{t.positionRight}</span>
+					</label>
+				</div>
+			</fieldset>
+		</section>
 
 		<button type="button" class="settings-reset" data-settings-reset>
 			{t.resetLabel}
@@ -126,7 +134,7 @@ const t = getExperimentCopy(lang);
 
 <noscript>
 	<style>
-		.settings-panel { display: block; position: static; width: auto; box-shadow: none; }
+		.settings-panel { display: block; position: static; width: auto; box-shadow: none; visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
 		.settings-theme-select { display: block; }
 	</style>
 </noscript>
@@ -135,6 +143,9 @@ const t = getExperimentCopy(lang);
 	.settings {
 		position: relative;
 		display: inline-flex;
+	}
+	.settings-backdrop {
+		display: none;
 	}
 	.settings-gear {
 		display: inline-flex;
@@ -153,63 +164,113 @@ const t = getExperimentCopy(lang);
 		outline-offset: 2px;
 	}
 	.settings-panel {
-		display: none;
 		position: absolute;
 		right: 0;
 		top: calc(100% + 0.6rem);
-		width: 17.5rem;
-		padding: 1rem;
+		width: clamp(320px, 25vw, 480px);
+		max-height: calc(100dvh - 6.5rem);
+		overflow-y: auto;
+		padding: 1.35rem;
 		border: 1px solid var(--vf-border);
 		border-radius: 1rem;
 		background: var(--vf-surface);
 		color: var(--vf-text);
 		box-shadow: var(--vf-shadow);
 		z-index: 80;
+		visibility: hidden;
+		opacity: 0;
+		transform: translateY(6px);
+		pointer-events: none;
+		transition:
+			opacity var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease),
+			transform var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease),
+			visibility 0s var(--motion-duration-fast, 120ms);
 	}
 	.settings-panel.is-open {
-		display: block;
+		visibility: visible;
+		opacity: 1;
+		transform: none;
+		pointer-events: auto;
+		transition:
+			opacity var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease),
+			transform var(--motion-duration-fast, 120ms) var(--motion-easing-standard, ease);
+	}
+	.settings-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 0.4rem;
 	}
 	.settings-title {
-		margin: 0 0 0.8rem;
-		font-size: 0.85rem;
+		margin: 0;
+		font-size: 0.9rem;
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--vf-accent-ink);
 	}
+	.settings-close {
+		display: none;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-accent-ink);
+		cursor: pointer;
+	}
+	.settings-category {
+		margin-bottom: 1.1rem;
+	}
+	.settings-category-title {
+		margin: 0 0 0.6rem;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--vf-accent);
+	}
 	.settings-group {
-		margin: 0 0 0.9rem;
+		margin: 0 0 0.8rem;
 		padding: 0;
 		border: 0;
 	}
 	.settings-group legend,
-	.settings-row {
-		font-size: 0.78rem;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--vf-text-secondary);
+	.settings-row > span {
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--vf-text);
+	}
+	.settings-group legend {
 		margin-bottom: 0.45rem;
 	}
 	.settings-row {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 1rem;
+		min-height: 2rem;
+		margin-bottom: 0.8rem;
+	}
+	.settings-row > span {
+		flex: 1 1 auto;
 	}
 	.settings-segments {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.45rem;
 	}
 	.settings-segment {
 		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.4rem;
-		padding: 0.4rem 0.7rem;
+		padding: 0.45rem 0.75rem;
 		border: 1px solid var(--vf-border);
 		border-radius: 999px;
-		font-size: 0.82rem;
+		font-size: 0.85rem;
 		cursor: pointer;
 	}
 	.settings-segment input {
@@ -229,10 +290,13 @@ const t = getExperimentCopy(lang);
 		outline-offset: 2px;
 	}
 	.settings-segments a {
-		padding: 0.4rem 0.7rem;
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
+		padding: 0.4rem 0.75rem;
 		border: 1px solid var(--vf-border);
 		border-radius: 999px;
-		font-size: 0.82rem;
+		font-size: 0.85rem;
 		color: inherit;
 		text-decoration: none;
 	}
@@ -243,6 +307,7 @@ const t = getExperimentCopy(lang);
 		font-weight: 700;
 	}
 	.settings-switch {
+		flex: none;
 		width: 2.6rem;
 		height: 1.4rem;
 		border: 0;
@@ -301,12 +366,13 @@ const t = getExperimentCopy(lang);
 	.settings-pos-right::after { right: 2px; }
 	.settings-reset {
 		width: 100%;
+		min-height: 2.25rem;
 		padding: 0.5rem;
 		border: 1px solid var(--vf-border);
 		border-radius: 0.6rem;
 		background: transparent;
 		color: var(--vf-text);
-		font-size: 0.82rem;
+		font-size: 0.85rem;
 		cursor: pointer;
 	}
 	.settings-reset:hover {
@@ -318,14 +384,60 @@ const t = getExperimentCopy(lang);
 		outline-offset: 2px;
 	}
 	@media (max-width: 48rem) {
+		.settings-backdrop {
+			display: none;
+			position: fixed;
+			inset: 0;
+			z-index: 59; /* below the header context (60) that contains the panel */
+			background: color-mix(in srgb, var(--vf-bg) 45%, transparent);
+			backdrop-filter: blur(2px);
+		}
+		.settings-backdrop.is-visible {
+			display: block;
+		}
+		.settings-close {
+			display: inline-flex;
+		}
 		.settings-panel {
 			position: fixed;
-			left: 0.75rem;
-			right: 0.75rem;
-			top: 4.75rem;
-			width: auto;
-			max-height: calc(100dvh - 6rem);
-			overflow-y: auto;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			top: auto;
+			width: 100%;
+			max-height: 88dvh;
+			padding: 1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
+			border-radius: 1.25rem 1.25rem 0 0;
+			transform: translateY(14px);
+		}
+		.settings-panel::before {
+			content: '';
+			display: block;
+			width: 2.5rem;
+			height: 4px;
+			border-radius: 999px;
+			background: var(--vf-border);
+			margin: 0 auto 0.9rem;
+		}
+		.settings-panel.is-open {
+			transform: none;
+		}
+		.settings-segment,
+		.settings-segments a,
+		.settings-row {
+			min-height: 44px;
+		}
+		.settings-switch {
+			min-width: 44px;
+			min-height: 44px;
+			display: inline-flex;
+			align-items: center;
+		}
+		.settings-switch-track {
+			height: 1.4rem;
+		}
+		.settings-reset {
+			min-height: 44px;
 		}
 	}
 </style>
