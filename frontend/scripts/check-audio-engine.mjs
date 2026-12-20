@@ -60,12 +60,26 @@ const {
 	getSoundPreferences,
 	applySoundPreferences,
 	resetSoundPreferences,
-	playSound,
+	playSound: rawPlaySound,
 	registerSound,
 	getRegisteredSoundIds,
 	stopAllVoices,
 	initAudioEngine,
 } = await import('../src/components/portfolio/audio.ts');
+
+// Exercise public playback inside the same trusted capture/bubble dispatch.
+const withGesture = fn => {
+	const event = { isTrusted: true, eventPhase: 1 };
+	captureListeners.get('click')(event);
+	try { return fn(); }
+	finally {
+		event.eventPhase = 3;
+		windowListeners.get('click')?.(event);
+		event.eventPhase = 0;
+	}
+};
+initAudioEngine();
+const playSound = id => withGesture(() => rawPlaySound(id));
 
 // 1) No Web Audio available: silent, no throw, no context attempts succeed.
 delete globalThis.AudioContext;
@@ -243,7 +257,7 @@ FakeAudioContext.prototype.resume = function () {
 	}));
 };
 const beforeFirst = startedOsc;
-fresh.playSound('pet.wake');
+withGesture(() => fresh.playSound('pet.wake'));
 check('first suspended gesture waits without scheduling', startedOsc === beforeFirst && resumes.length === 1);
 resumes.shift().resolve();
 await Promise.resolve();
@@ -255,8 +269,8 @@ fresh.stopAllVoices();
 // Only the latest still-valid gesture may complete a pending resume.
 context.state = 'suspended';
 let before = startedOsc;
-fresh.playSound('pet.confirm');
-fresh.playSound('pet.cancel');
+withGesture(() => fresh.playSound('pet.confirm'));
+withGesture(() => fresh.playSound('pet.cancel'));
 check('pending gestures schedule no notes', startedOsc === before);
 resumes.shift().resolve();
 await Promise.resolve();
@@ -268,7 +282,7 @@ fresh.stopAllVoices();
 
 context.state = 'suspended';
 before = startedOsc;
-fresh.playSound('pet.feed');
+withGesture(() => fresh.playSound('pet.feed'));
 fresh.applySoundPreferences({ enabled: false });
 fresh.applySoundPreferences({ enabled: true });
 resumes.shift().resolve();
@@ -276,7 +290,7 @@ await Promise.resolve();
 check('disable then enable invalidates pending gesture', startedOsc === before);
 
 context.state = 'suspended';
-fresh.playSound('pet.feed');
+withGesture(() => fresh.playSound('pet.feed'));
 fresh.initAudioEngine();
 document.visibilityState = 'hidden';
 documentListeners.get('visibilitychange')();
@@ -286,7 +300,7 @@ await Promise.resolve();
 check('hide then show invalidates pending gesture', startedOsc === before);
 
 context.state = 'suspended';
-fresh.playSound('pet.feed');
+withGesture(() => fresh.playSound('pet.feed'));
 captureListeners.get('pointerdown')?.({ isTrusted: true });
 resumes.shift().resolve();
 await Promise.resolve();
@@ -294,7 +308,7 @@ check('new unrelated gesture invalidates pending effect', startedOsc === before)
 
 fresh.registerSound({ id: 'test.expired', category: 'pet', notes: [{ freq: 440, at: 0, dur: 0.01, type: 'square' }] });
 context.state = 'suspended';
-fresh.playSound('test.expired');
+withGesture(() => fresh.playSound('test.expired'));
 navigator.userActivation.isActive = false;
 resumes.shift().resolve();
 await Promise.resolve();
@@ -303,7 +317,7 @@ navigator.userActivation.isActive = true;
 
 fresh.registerSound({ id: 'test.reject', category: 'pet', notes: [{ freq: 440, at: 0, dur: 0.01, type: 'square' }] });
 context.state = 'suspended';
-fresh.playSound('test.reject');
+withGesture(() => fresh.playSound('test.reject'));
 resumes.shift().reject(Error('denied'));
 await Promise.resolve();
 context.state = 'running';
@@ -315,10 +329,12 @@ const fallback = await import('../src/components/portfolio/audio.ts?no-user-acti
 fallback.initAudioEngine();
 const beforeFallback = startedOsc;
 check('no activation API causes no autoplay', startedOsc === beforeFallback);
+check('public playback without activation API rejects absent gesture', fallback.playSound('pet.feed') === false && startedOsc === beforeFallback && resumes.length === 0);
+captureListeners.get('click')({ isTrusted: false });
+check('public playback without activation API rejects synthetic gesture', fallback.playSound('pet.feed') === false && startedOsc === beforeFallback && resumes.length === 0);
 windowListeners.get('petaction')({ detail: { action: 'feed' } });
 check('untrusted pet event cannot start audio', startedOsc === beforeFallback && resumes.length === 0);
-captureListeners.get('click')({ isTrusted: true });
-windowListeners.get('petaction')({ detail: { action: 'feed' } });
+withGesture(() => windowListeners.get('petaction')({ detail: { action: 'feed' } }));
 check('trusted first gesture without activation API waits for resume', startedOsc === beforeFallback && resumes.length === 1);
 resumes.shift()?.resolve();
 await Promise.resolve();
@@ -327,10 +343,7 @@ await Promise.resolve();
 check('fallback does not replay first effect', startedOsc === beforeFallback + 3);
 fallback.stopAllVoices();
 const afterFallback = startedOsc;
-const gesture = action => {
-	captureListeners.get('click')({ isTrusted: true });
-	windowListeners.get('petaction')({ detail: { action } });
-};
+const gesture = action => withGesture(() => windowListeners.get('petaction')({ detail: { action } }));
 fallback.applySoundPreferences({ enabled: false });
 gesture('play');
 check('fallback respects disabled control', startedOsc === afterFallback && resumes.length === 0);
@@ -352,5 +365,163 @@ check('fallback rejected resume never replays', startedOsc === afterFallback);
 captureListeners.get('click')({ isTrusted: false });
 windowListeners.get('petaction')({ detail: { action: 'clean' } });
 check('fallback rejects synthetic gesture', startedOsc === afterFallback);
+// Reproduce category isolation, externally changed volume, and node failures.
+const probe = await import('../src/components/portfolio/audio.ts?advisories');
+initialContextState = 'running';
+Object.defineProperty(globalThis, 'navigator', { value: { userActivation: { isActive: true } }, configurable: true });
+probe.initAudioEngine();
+probe.resetSoundPreferences();
+probe.registerSound({ id: 'probe.pet', category: 'pet', notes: [{ freq: 440, at: 0, dur: 5, type: 'square' }] });
+probe.registerSound({ id: 'probe.desktop', category: 'desktop', notes: [{ freq: 440, at: 0, dur: 5, type: 'square' }] });
+const masterIndex = gains.length;
+withGesture(() => probe.playSound('probe.pet'));
+const petGain = gains[masterIndex + 1];
+withGesture(() => probe.playSound('probe.desktop'));
+const desktopGain = gains[masterIndex + 3];
+probe.applySoundPreferences({ categories: { pet: false } });
+check('category disable stops only its active voices', petGain.disconnected === true && !desktopGain.disconnected);
+store.set('vf-sound-volume', '80');
+probe.getSoundPreferences();
+check('external volume refresh updates master gain', gains[masterIndex].gain.value === 0.48);
+probe.stopAllVoices();
+probe.applySoundPreferences({ categories: { desktop: false } });
+check('reset restores all category defaults', probe.resetSoundPreferences().categories.desktop !== false);
+
+const originalCreateOscillator = context.createOscillator;
+let createdSources = [];
+context.createOscillator = () => {
+	const source = originalCreateOscillator.call(context);
+	createdSources.push(source);
+	if (createdSources.length === 2) source.stop = () => { throw Error('stop scheduling failed'); };
+	return source;
+};
+probe.registerSound({ id: 'probe.failure', category: 'pet', notes: [
+	{ freq: 440, at: 0, dur: 5, type: 'square' },
+	{ freq: 550, at: 0, dur: 5, type: 'square' },
+] });
+let failureResult;
+try { failureResult = withGesture(() => probe.playSound('probe.failure')); } catch { failureResult = 'threw'; }
+check('node operation failure is contained', failureResult === false);
+check('node operation failure cleans prior started source', createdSources[0]?.disconnected === true);
+context.createOscillator = originalCreateOscillator;
+probe.stopAllVoices();
+
+// Public playback must reject calls outside an active interaction.
+navigator.userActivation.isActive = false;
+probe.registerSound({ id: 'probe.gesture', category: 'desktop', notes: [{ freq: 440, at: 0, dur: 5, type: 'square' }] });
+const gestureBefore = startedOsc;
+const ungated = probe.playSound('probe.gesture');
+check('public playback rejects inactive gesture', ungated === false && startedOsc === gestureBefore);
+navigator.userActivation.isActive = true;
+check('public playback accepts active gesture', withGesture(() => probe.playSound('probe.gesture')) === true && startedOsc === gestureBefore + 1);
+probe.stopAllVoices();
+
+// A failed noise buffer initialization must not poison the next attempt.
+const originalCreateBuffer = context.createBuffer;
+let bufferAttempts = 0;
+context.createBuffer = () => {
+	bufferAttempts++;
+	return { getChannelData: () => {
+		if (bufferAttempts === 1) throw Error('buffer access failed');
+		return new Float32Array(32);
+	} };
+};
+probe.registerSound({ id: 'probe.noise', category: 'pet', notes: [{ freq: 0, at: 0, dur: 0.01, type: 'noise' }] });
+check('noise buffer initialization failure is contained', withGesture(() => probe.playSound('probe.noise')) === false);
+check('noise buffer initialization retries', withGesture(() => probe.playSound('probe.noise')) === true && bufferAttempts === 2);
+context.createBuffer = originalCreateBuffer;
+probe.stopAllVoices();
+
+// Visibility handling must contain synchronous Web Audio failures.
+probe.initAudioEngine();
+navigator.userActivation.isActive = false;
+probe.registerSound({ id: 'probe.inactive-trusted', category: 'desktop', notes: [{ freq: 440, at: 0, dur: 1, type: 'square' }] });
+const beforeInactiveTrusted = startedOsc;
+check('available activation API rejects inactive trusted event', withGesture(() => probe.playSound('probe.inactive-trusted')) === false && startedOsc === beforeInactiveTrusted);
+navigator.userActivation.isActive = true;
+context.state = 'running';
+const originalSuspend = context.suspend;
+context.suspend = () => { throw Error('suspend failed'); };
+document.visibilityState = 'hidden';
+let visibilityThrew = false;
+try { documentListeners.get('visibilitychange')(); } catch { visibilityThrew = true; }
+check('synchronous suspend failure is contained', !visibilityThrew);
+document.visibilityState = 'visible';
+context.suspend = originalSuspend;
+
+// A pending trusted gesture has a bounded monotonic lifetime without UserActivation.
+const originalPerformance = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+let monotonicNow = 1000;
+Object.defineProperty(globalThis, 'performance', { value: { now: () => monotonicNow }, configurable: true });
+Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+initialContextState = 'suspended';
+const deadline = await import('../src/components/portfolio/audio.ts?gesture-deadline');
+deadline.initAudioEngine();
+for (const id of ['immediate', 'boundary', 'expired', 'disabled', 'superseded', 'newer']) {
+	deadline.registerSound({ id: `deadline.${id}`, category: 'desktop', notes: [{ freq: 440, at: 0, dur: 0.01, type: 'square' }] });
+}
+const deadlineGesture = id => withGesture(() => deadline.playSound(`deadline.${id}`));
+let deadlineBefore = startedOsc;
+check('fallback gesture waits for resume', deadlineGesture('immediate') === false && startedOsc === deadlineBefore);
+resumes.shift().resolve();
+await Promise.resolve();
+check('fallback immediate resume plays once', startedOsc === deadlineBefore + 1);
+deadline.stopAllVoices();
+context.state = 'suspended';
+deadlineBefore = startedOsc;
+deadlineGesture('boundary');
+monotonicNow += 1000;
+resumes.shift().resolve();
+await Promise.resolve();
+check('fallback resume at one second remains eligible', startedOsc === deadlineBefore + 1);
+deadline.stopAllVoices();
+context.state = 'suspended';
+deadlineBefore = startedOsc;
+deadlineGesture('expired');
+monotonicNow += 1001;
+resumes.shift().resolve();
+await Promise.resolve();
+check('fallback resume after one second is discarded', startedOsc === deadlineBefore);
+deadline.stopAllVoices();
+deadlineBefore = startedOsc;
+context.state = 'suspended';
+deadlineGesture('disabled');
+deadline.applySoundPreferences({ enabled: false });
+deadline.applySoundPreferences({ enabled: true });
+resumes.shift().resolve();
+await Promise.resolve();
+check('fallback disable and re-enable invalidates pending gesture', startedOsc === deadlineBefore);
+deadlineBefore = startedOsc;
+context.state = 'suspended';
+deadlineGesture('superseded');
+deadlineGesture('newer');
+resumes.shift().resolve();
+await Promise.resolve();
+check('fallback newer interaction supersedes pending gesture', startedOsc === deadlineBefore);
+resumes.shift().resolve();
+await Promise.resolve();
+check('fallback newer interaction may complete', startedOsc === deadlineBefore + 1);
+deadline.stopAllVoices();
+if (originalPerformance) Object.defineProperty(globalThis, 'performance', originalPerformance);
+
+// Transient activation can outlast the trusted event dispatch.
+Object.defineProperty(globalThis, 'navigator', { value: { userActivation: { isActive: true } }, configurable: true });
+initialContextState = 'running';
+const dispatchProbe = await import('../src/components/portfolio/audio.ts?dispatch-gate');
+dispatchProbe.initAudioEngine();
+dispatchProbe.registerSound({ id: 'dispatch.desktop', category: 'desktop', notes: [{ freq: 440, at: 0, dur: 1, type: 'square' }] });
+const clickEvent = { isTrusted: true, eventPhase: 1 };
+captureListeners.get('click')(clickEvent);
+const dispatchBefore = startedOsc;
+check('desktop public playback during trusted dispatch', dispatchProbe.playSound('dispatch.desktop') === true && startedOsc === dispatchBefore + 1);
+clickEvent.eventPhase = 3;
+windowListeners.get('click')?.(clickEvent);
+clickEvent.eventPhase = 0;
+const timerBefore = startedOsc;
+await Promise.resolve();
+check('microtask after dispatch cannot use lingering activation', dispatchProbe.playSound('pet.feed') === false && startedOsc === timerBefore);
+await sleep(0);
+check('timer after dispatch cannot use lingering activation', dispatchProbe.playSound('pet.feed') === false && startedOsc === timerBefore);
+dispatchProbe.stopAllVoices();
 if (failures) { console.error(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nAll audio-engine checks passed.');

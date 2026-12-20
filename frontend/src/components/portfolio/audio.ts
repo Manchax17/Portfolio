@@ -1,9 +1,9 @@
 /* A03 Shared 8-bit audio engine (Web Audio API).
    One lazily-created AudioContext, a central typed registry of original
    synthesized effects, per-category toggles, a master gain, bounded voices,
-   and safe-stop semantics. Nothing ever plays without a user gesture:
-   contexts are created/resumed inside playSound(), which consumers call
-   from interaction handlers. Future consumers (Virtual Desktop window
+   and safe-stop semantics. Playback requires a trusted interaction currently
+   being dispatched, captured by initAudioEngine().
+   Contexts are created/resumed inside playSound(). Future consumers (Virtual Desktop window
    manager, terminal, Codec) register their own categories/effects here. */
 
 export type SoundCategory = 'pet' | 'desktop' | 'terminal' | 'codec';
@@ -45,6 +45,7 @@ export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = {
 
 const MAX_VOICES = 8;
 const MIN_RETRIGGER_MS = 60;
+const GESTURE_RESUME_LIMIT_MS = 1000;
 const MASTER_CEILING = 0.6; // volume 100 -> master gain 0.6 (safe headroom)
 
 const host = globalThis as unknown as {
@@ -87,6 +88,7 @@ export function getSoundPreferences(): SoundPreferences {
 			/* Keep the last known in-memory choice. */
 		}
 	}
+	syncActivePreferences(currentPreferences);
 	return { ...currentPreferences, categories: { ...currentPreferences.categories } };
 }
 
@@ -94,7 +96,8 @@ export function applySoundPreferences(
 	partial: Partial<SoundPreferences>,
 	persist = false,
 ): SoundPreferences {
-	const prefs = { ...getSoundPreferences(), ...partial };
+	const previous = getSoundPreferences();
+	const prefs = { ...previous, ...partial, categories: { ...previous.categories, ...partial.categories } };
 	playGeneration++;
 	prefs.volume = clampVolume(prefs.volume);
 	currentPreferences = { ...prefs, categories: { ...prefs.categories } };
@@ -119,8 +122,7 @@ export function applySoundPreferences(
 			}
 		});
 	}
-	masterGainNode && (masterGainNode.gain.value = (prefs.volume / 100) * MASTER_CEILING);
-	if (!isEffectivelyEnabled(prefs)) stopAllVoices();
+	syncActivePreferences(currentPreferences);
 	try {
 		win.dispatchEvent?.(
 			new CustomEvent('soundchange', { detail: prefs }),
@@ -140,6 +142,7 @@ export function resetSoundPreferences(): SoundPreferences {
 			/* ignore */
 		}
 	}
+	currentPreferences.categories = {};
 	return applySoundPreferences({ ...DEFAULT_SOUND_PREFERENCES });
 }
 
@@ -223,6 +226,8 @@ let noiseBuffer: AudioBuffer | null = null;
 interface Voice {
 	id: string;
 	nodes: AudioScheduledSourceNode[];
+	connected: AudioNode[];
+	category: SoundCategory;
 	gain: GainNode;
 	startedAt: number;
 }
@@ -237,6 +242,15 @@ const AudioContextCtor = (): (typeof AudioContext) | undefined => {
 	return ctor;
 };
 
+function syncActivePreferences(prefs: SoundPreferences): void {
+	try {
+		if (masterGainNode) masterGainNode.gain.value = (prefs.volume / 100) * MASTER_CEILING;
+	} catch { /* unavailable audio node */ }
+	for (const voice of voices) {
+		if (!isCategoryEnabled(prefs, voice.category)) releaseVoice(voice, true);
+	}
+}
+
 function ensureContext(): AudioContext | null {
 	if (ctx) return ctx;
 	const Ctor = AudioContextCtor();
@@ -249,6 +263,9 @@ function ensureContext(): AudioContext | null {
 		masterGainNode.connect(ctx.destination);
 		return ctx;
 	} catch {
+		try { masterGainNode?.disconnect(); } catch { /* unavailable */ }
+		try { if (ctx) void ctx.close().catch(() => undefined); } catch { /* unavailable */ }
+		masterGainNode = null;
 		ctx = null;
 		return null;
 	}
@@ -257,10 +274,11 @@ function ensureContext(): AudioContext | null {
 function getNoiseBuffer(context: AudioContext): AudioBuffer {
 	if (noiseBuffer) return noiseBuffer;
 	const length = Math.floor(context.sampleRate * 0.5);
-	noiseBuffer = context.createBuffer(1, length, context.sampleRate);
-	const data = noiseBuffer.getChannelData(0);
+	const buffer = context.createBuffer(1, length, context.sampleRate);
+	const data = buffer.getChannelData(0);
 	for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-	return noiseBuffer;
+	noiseBuffer = buffer;
+	return buffer;
 }
 
 function releaseVoice(voice: Voice, stop: boolean): void {
@@ -268,6 +286,9 @@ function releaseVoice(voice: Voice, stop: boolean): void {
 	if (stop) voice.nodes.forEach(n => {
 		try { n.stop(); } catch { /* already stopped */ }
 	});
+	for (const node of voice.connected) {
+		try { node.disconnect(); } catch { /* already released */ }
+	}
 	try { voice.gain.disconnect(); } catch { /* already released */ }
 }
 
@@ -276,10 +297,16 @@ export function stopAllVoices(): void {
 	for (const voice of voices) releaseVoice(voice, true);
 }
 
-/** Play a registered effect. Returns true only for synchronous playback;
- *  a suspended context may play after resume while the gesture remains active.
- *  Call only from a user gesture: context creation/resume happens here. */
+/** Play during dispatch of a trusted interaction captured by initAudioEngine().
+ *  Returns true only for synchronous playback; a suspended context may play
+ *  after resume within 1 second while that gesture remains eligible. */
 export function playSound(id: string): boolean {
+	const activation = typeof navigator !== 'undefined' ? navigator.userActivation : undefined;
+	if (!trustedGesture || trustedGesture.eventPhase === 0 || (activation && !activation.isActive)) return false;
+	return playAuthorizedSound(id, trustedGestureAt);
+}
+
+function playAuthorizedSound(id: string, gestureAt: number): boolean {
 	const effect = registry.get(id);
 	if (!effect) return false;
 	const prefs = getSoundPreferences();
@@ -297,71 +324,81 @@ export function playSound(id: string): boolean {
 			try {
 				void context.resume().then(() => {
 					if (generation !== playGeneration || context.state !== 'running' ||
+						performance.now() - gestureAt > GESTURE_RESUME_LIMIT_MS ||
 						(typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.isActive)) return;
-					playSound(id);
+					playAuthorizedSound(id, gestureAt);
 				}).catch(() => undefined);
 			} catch { /* unavailable */ }
 		}
 		return false;
 	}
-	lastPlayedAt.set(id, nowMs);
-
 	while (voices.size >= MAX_VOICES) {
 		const oldest = voices.values().next().value as Voice;
 		releaseVoice(oldest, true);
 	}
 
-	const gain = context.createGain();
-	gain.gain.value = 1;
-	gain.connect(masterGainNode);
-	const voice: Voice = { id, nodes: [], gain, startedAt: context.currentTime };
-	const endAt = context.currentTime + Math.max(...effect.notes.map(n => n.at + n.dur)) + 0.05;
+	let voice: Voice | undefined;
+	try {
+		const gain = context.createGain();
+		voice = { id, nodes: [], connected: [], category: effect.category, gain, startedAt: context.currentTime };
+		gain.gain.value = 1;
+		gain.connect(masterGainNode);
+		const endAt = context.currentTime + Math.max(...effect.notes.map(n => n.at + n.dur)) + 0.05;
 
-	for (const n of effect.notes) {
-		const start = context.currentTime + n.at;
-		const stop = start + n.dur;
-		let source: AudioScheduledSourceNode;
-		const noteGain = context.createGain();
-		const level = Math.max(0, Math.min(1, n.gain ?? 1)) * 0.7;
-		noteGain.gain.setValueAtTime(0, start);
-		noteGain.gain.linearRampToValueAtTime(level, start + 0.008);
-		noteGain.gain.setValueAtTime(level, Math.max(start + 0.008, stop - 0.015));
-		noteGain.gain.linearRampToValueAtTime(0, stop);
-		noteGain.connect(gain);
-		if (n.type === 'noise') {
-			const bufferSource = context.createBufferSource();
-			bufferSource.buffer = getNoiseBuffer(context);
-			const filter = context.createBiquadFilter();
-			filter.type = 'bandpass';
-			filter.frequency.value = 2400;
-			bufferSource.connect(filter);
-			filter.connect(noteGain);
-			bufferSource.start(start);
-			bufferSource.stop(stop);
-			source = bufferSource;
-		} else {
-			const osc = context.createOscillator();
-			osc.type = n.type;
-			osc.frequency.value = n.freq;
-			osc.connect(noteGain);
-			osc.start(start);
-			osc.stop(stop);
-			source = osc;
+		for (const n of effect.notes) {
+			const start = context.currentTime + n.at;
+			const stop = start + n.dur;
+			const noteGain = context.createGain();
+			voice.connected.push(noteGain);
+			const level = Math.max(0, Math.min(1, n.gain ?? 1)) * 0.7;
+			noteGain.gain.setValueAtTime(0, start);
+			noteGain.gain.linearRampToValueAtTime(level, start + 0.008);
+			noteGain.gain.setValueAtTime(level, Math.max(start + 0.008, stop - 0.015));
+			noteGain.gain.linearRampToValueAtTime(0, stop);
+			noteGain.connect(gain);
+			if (n.type === 'noise') {
+				const bufferSource = context.createBufferSource();
+				voice.nodes.push(bufferSource);
+				voice.connected.push(bufferSource);
+				bufferSource.buffer = getNoiseBuffer(context);
+				const filter = context.createBiquadFilter();
+				voice.connected.push(filter);
+				filter.type = 'bandpass';
+				filter.frequency.value = 2400;
+				bufferSource.connect(filter);
+				filter.connect(noteGain);
+				bufferSource.start(start);
+				bufferSource.stop(stop);
+			} else {
+				const osc = context.createOscillator();
+				voice.nodes.push(osc);
+				voice.connected.push(osc);
+				osc.type = n.type;
+				osc.frequency.value = n.freq;
+				osc.connect(noteGain);
+				osc.start(start);
+				osc.stop(stop);
+			}
 		}
-		voice.nodes.push(source);
-	}
 
-	voices.add(voice);
-	window.setTimeout(() => {
-		if (voices.has(voice)) releaseVoice(voice, false);
-	}, Math.max(0, (endAt - context.currentTime) * 1000) + 30);
-	return true;
+		const scheduledVoice = voice;
+		voices.add(scheduledVoice);
+		window.setTimeout(() => {
+			if (voices.has(scheduledVoice)) releaseVoice(scheduledVoice, false);
+		}, Math.max(0, (endAt - context.currentTime) * 1000) + 30);
+		lastPlayedAt.set(id, nowMs);
+		return true;
+	} catch {
+		if (voice) releaseVoice(voice, true);
+		return false;
+	}
 }
 
 /* ---------------- Pet adapter + lifecycle ---------------- */
 
 let initialized = false;
 let trustedGesture: Event | null = null;
+let trustedGestureAt = 0;
 
 /** Subscribe the pet adapter: petaction (A02) + petrename (A02-R1).
  *  Plays strictly in reaction to user interactions already dispatched by
@@ -375,10 +412,12 @@ export function initAudioEngine(): void {
 	for (const type of ['keydown', 'mousedown', 'pointerdown', 'pointerup', 'touchend', 'click']) {
 		window.addEventListener(type, event => {
 			trustedGesture = event.isTrusted ? event : null;
-			if (event.isTrusted) playGeneration++;
+			if (event.isTrusted) {
+				trustedGestureAt = performance.now();
+				playGeneration++;
+			}
 			window.setTimeout(() => { if (trustedGesture === event) trustedGesture = null; }, 0);
 		}, true);
-		window.addEventListener(type, event => { if (trustedGesture === event) trustedGesture = null; });
 	}
 
 	window.addEventListener('petaction', (event: Event) => {
@@ -406,7 +445,9 @@ export function initAudioEngine(): void {
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'hidden') {
 			stopAllVoices();
-			if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined);
+			try {
+				if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined);
+			} catch { /* unavailable */ }
 		}
 	});
 }
