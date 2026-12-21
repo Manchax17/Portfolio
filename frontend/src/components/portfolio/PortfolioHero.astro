@@ -42,15 +42,36 @@ const portraitAlt = lang === 'es'
 				</a></li>
 			</ul>
 		</div>
-		<Workstation>
-			<CodecCommunication lang={lang} />
-		</Workstation>
+		<div class="hero-experience" data-hero-experience>
+			<div class="hero-selector" data-hero-selector hidden role="group" aria-label={lang === 'es' ? 'Perspectiva del Hero' : 'Hero perspective'}>
+				<button type="button" data-hero-choice="codec" aria-pressed="false">Codec</button>
+				<button type="button" data-hero-choice="illustration" aria-pressed="false">{lang === 'es' ? 'Ilustración' : 'Illustration'}</button>
+			</div>
+			<div data-hero-codec hidden><CodecCommunication lang={lang} /></div>
+			<div data-hero-illustration><Workstation /></div>
+		</div>
 	</div>
 </PortfolioBand>
 
 <style>
-	.intro { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: min(32vw, 35rem); }
-	.copy { width: 41%; padding: clamp(2rem, 3.1vw, 3.5rem) 0 1.25rem; }
+	.intro { display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 56fr); gap: 3%; align-items: center; min-height: min(32vw, 35rem); }
+	.copy { width: 100%; padding: clamp(2rem, 3.1vw, 3.5rem) 0 1.25rem; }
+	.hero-experience { min-width: 0; display: grid; gap: .5rem; }
+	.hero-selector { grid-row: 1; display: flex; justify-content: flex-end; gap: .5rem; }
+	[data-hero-codec], [data-hero-illustration] { grid-area: 2 / 1; align-self: start; }
+	.hero-selector[hidden], [data-hero-codec][hidden], [data-hero-illustration][hidden] { display: none; }
+	.hero-experience[data-enhanced] [data-hero-codec][hidden],
+	.hero-experience[data-enhanced] [data-hero-illustration][hidden] { display: block; visibility: hidden; pointer-events: none; }
+	.hero-experience[data-enhanced] [data-hero-codec][hidden] *,
+	.hero-experience[data-enhanced] [data-hero-illustration][hidden] * { animation: none !important; }
+	:global(html[data-transitions='on']) [data-hero-codec]:not([hidden]),
+	:global(html[data-transitions='on']) [data-hero-illustration]:not([hidden]) { animation: hero-perspective-in .18s ease-out; }
+	@keyframes hero-perspective-in { from { opacity: .85; } to { opacity: 1; } }
+	:global(html[data-motion-pref='reduced'][data-transitions='on']) [data-hero-codec]:not([hidden]),
+	:global(html[data-motion-pref='reduced'][data-transitions='on']) [data-hero-illustration]:not([hidden]) { animation: none; }
+	.hero-selector button { min-height: 44px; padding: .4rem .8rem; color: var(--vf-text); background: var(--vf-surface-inset); border: 1px solid var(--vf-border-strong); border-radius: .3rem; }
+	.hero-selector button[aria-pressed='true'] { border-color: var(--vf-accent); font-weight: 700; }
+	.hero-selector button:focus-visible { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
 	.introduction { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; }
 	.portrait { width: clamp(6rem, 8vw, 7rem); height: auto; flex-shrink: 0; border-radius: .75rem; }
 	.vf-eyebrow { margin: 0; color: var(--vf-accent-ink); letter-spacing: .34em; font-size: .94rem; }
@@ -78,16 +99,19 @@ const portraitAlt = lang === 'es'
 	.vf-button--secondary { border-color: var(--vf-accent); }
 	.vf-socials { column-gap: 2rem; }
 	@media (prefers-reduced-motion: reduce) {
+		:global(html) [data-hero-codec], :global(html) [data-hero-illustration] { animation: none !important; }
 		.vf-button { transition: none; transform: none; }
 		:global(.tw-cursor) { animation: none; }
 	}
 	@media (max-width: 64rem) {
-		.copy { padding-top: .8rem; width: 46%; }
+		.intro { grid-template-columns: minmax(0, 46fr) minmax(0, 51fr); }
+		.copy { padding-top: .8rem; }
 		h1 { font-size: 4.8vw; }
 		.actions { gap: .5rem; }
 		.vf-button { padding-inline: .8rem; font-size: .85rem; }
 	}
 	@media (max-width: 48rem) {
+		.intro { grid-template-columns: minmax(0, 1fr); gap: 0; }
 		.copy { width: 100%; padding: .45rem 0 .5rem; }
 		h1 { font-size: clamp(2rem, 10.6vw, 3.6rem); }
 		.description { max-width: 46ch; }
@@ -98,6 +122,28 @@ const portraitAlt = lang === 'es'
 
 <script>
 	import { prefersReducedMotion } from './motion';
+	import { applyHeroPerspective, getHeroPerspective, HERO_PERSPECTIVE_KEY, type HeroPerspective } from './hero-experience';
+
+	const experience = document.querySelector<HTMLElement>('[data-hero-experience]');
+	if (experience) {
+		const selector = experience.querySelector<HTMLElement>('[data-hero-selector]')!;
+		const codec = experience.querySelector<HTMLElement>('[data-hero-codec]')!;
+		const illustration = experience.querySelector<HTMLElement>('[data-hero-illustration]')!;
+		const buttons = experience.querySelectorAll<HTMLButtonElement>('[data-hero-choice]');
+		const show = (perspective: HeroPerspective) => {
+			if (perspective === 'illustration' && codec.contains(document.activeElement))
+				experience.querySelector<HTMLButtonElement>('[data-hero-choice="illustration"]')?.focus();
+			codec.hidden = perspective !== 'codec';
+			illustration.hidden = perspective !== 'illustration';
+			buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.heroChoice === perspective)));
+		};
+		window.addEventListener('heroperspectivechange', event => show((event as CustomEvent<{ perspective: HeroPerspective }>).detail.perspective));
+		window.addEventListener('storage', event => { if (event.key === HERO_PERSPECTIVE_KEY || event.key === null) applyHeroPerspective(getHeroPerspective()); });
+		buttons.forEach(button => button.addEventListener('click', () => applyHeroPerspective(button.dataset.heroChoice as HeroPerspective, true)));
+		experience.dataset.enhanced = '';
+		selector.hidden = false;
+		applyHeroPerspective(getHeroPerspective());
+	}
 
 	const CHAR_MS = 70;
 	const LINE_PAUSE_MS = 260;

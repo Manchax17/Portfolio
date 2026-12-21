@@ -21,6 +21,8 @@ import {
 	isTransitionsEnabled,
 } from './transitions';
 
+import { applyHeroPerspective } from './hero-experience';
+
 export type NavPosition = 'left' | 'right';
 export interface NavPreferences {
 	visible: boolean;
@@ -62,6 +64,7 @@ export function applyNavPreferences(prefs: NavPreferences, persist = false): voi
 
 export function resetPreferences(): void {
 	clearPreferenceKeys();
+	applyHeroPerspective('codec');
 	// Theme: back to system through the existing Layout select mechanism
 	// (its change handler applies and persists 'system').
 	const themeSelect = document.querySelector<HTMLSelectElement>('[data-theme-select]');

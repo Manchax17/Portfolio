@@ -59,13 +59,9 @@ try {
  await send('Emulation.setDeviceMetricsOverride', { width:1440, height:1000, deviceScaleFactor:1, mobile:false });
  await navigate('/');
 
- await test('single codec panel inside studio wrapper', async () => (await ev(`document.querySelectorAll('[data-codec-panel]').length===1 && !!document.querySelector('.studio [data-codec-panel]')`)));
- await test('illustration still present behind panel', async () => (await ev(`!!document.querySelector('.studio-art')`)));
- await test('panel geometry matches pn-screen bbox (% of svg)', async () => {
-  const g = await ev(`(() => { const p=document.querySelector('[data-codec-panel]').getBoundingClientRect(); const s=document.querySelector('.studio').getBoundingClientRect(); return {pl:(p.left-s.left)/s.width, pt:(p.top-s.top)/s.height, pw:p.width/s.width, ph:p.height/s.height}; })()`);
-  return Math.abs(g.pl - 0.389) < 0.02 && Math.abs(g.pt - 0.065) < 0.02 && Math.abs(g.pw - 0.46) < 0.02 && Math.abs(g.ph - 0.629) < 0.03;
- });
- await test('clip-path cuts the trapezoid polygon', async () => (await ev(`getComputedStyle(document.querySelector('[data-codec-panel]')).clipPath.includes('polygon')`)));
+ await test('single independent codec panel', async () => (await ev(`document.querySelectorAll('[data-codec-panel]').length===1 && !document.querySelector('.studio [data-codec-panel]')`)));
+ await test('illustration exists as hidden sibling', async () => (await ev(`(() => {const c=document.querySelector('[data-hero-codec]'),i=document.querySelector('[data-hero-illustration]');return !!c && !!i && c.parentElement===i.parentElement && i.hidden && !!i.querySelector('.studio-art')})()`)));
+ await test('codec is rectangular without clipping', async () => (await ev(`getComputedStyle(document.querySelector('[data-codec-panel]')).clipPath==='none'`)));
  await test('definitive portraits loaded (C02 supersedes C01 placeholders)', async () => (await ev(`document.querySelectorAll('[data-codec-portrait]').length===2 && document.querySelectorAll('[data-codec-portrait] img').length===2 && [...document.querySelectorAll('[data-codec-portrait] img')].every(i=>i.naturalWidth===320) && document.querySelector('[data-codec-portrait="unknown"]').textContent.includes('UNKNOWN') && document.querySelector('[data-codec-portrait="manchax17"]').textContent.includes('MANCHAX17')`)));
  await test('controls gated by session (C03: only Call enabled at idle)', async () => (await ev(`document.querySelector('[data-codec-call]').disabled===false && document.querySelector('[data-codec-advance]').disabled && document.querySelector('[data-codec-replay]').disabled && document.querySelector('[data-codec-end]').disabled`)));
  await test('frequency + signal + standby visible', async () => (await ev(`document.querySelector('[data-codec-panel]').textContent.includes('140.85') && !!document.querySelector('.codec-signal')`)));
