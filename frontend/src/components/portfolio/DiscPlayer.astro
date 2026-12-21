@@ -480,6 +480,12 @@ const initial = currentDisc(createDiscPlayerState());
 			stopTimer();
 			timer = window.setInterval(() => {
 				if (document.visibilityState === 'hidden') return;
+				// W07: suspend while the view itself is hidden (window
+				// minimized/closed-parked in virtual perspective). The
+				// simulated position freezes in place — never rebuilt from
+				// timestamps — and resumes from the same second on show.
+				// Still a single interval: never a second timer.
+				if (root.getClientRects().length === 0) return;
 				const { state: next, ended } = tickDiscPlayer(state, 0.25);
 				state = next;
 				if (ended) emit('end');
