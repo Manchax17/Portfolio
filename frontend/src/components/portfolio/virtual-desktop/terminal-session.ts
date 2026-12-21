@@ -53,10 +53,18 @@ export interface CommandContext {
 	args: string[];
 }
 
+/** Typed rich output for fastfetch (W05): the host renders a known,
+ *  safe block; arbitrary command output stays plain text lines. */
+export interface FastfetchRichOutput {
+	kind: 'fastfetch';
+	info: FastfetchInfo;
+}
+
 export interface CommandResult {
 	lines: string[];
 	error?: string;
 	clear?: boolean;
+	rich?: FastfetchRichOutput;
 }
 
 export type CommandHandler = (ctx: CommandContext) => CommandResult;
@@ -184,6 +192,7 @@ export function createCommandRegistry(): CommandRegistry {
 				`${t(l, 'Runtime', 'Runtime')}:    Web ${t(l, '(Astro, estatico)', '(Astro, static)')}`,
 				`${t(l, 'Stack', 'Stack')}:       ${info.stack}`,
 			],
+			rich: { kind: 'fastfetch', info },
 		};
 	});
 
@@ -286,6 +295,7 @@ export interface ExecuteResult {
 	lines: string[];
 	error?: string;
 	clear?: boolean;
+	rich?: FastfetchRichOutput;
 }
 
 export function promptFor(session: TerminalSession): string {
@@ -328,7 +338,7 @@ export function executeCommand(
 	}
 	pushOutput(session, result.lines);
 	if (result.error) pushOutput(session, [result.error]);
-	return { echo, lines: result.lines, error: result.error };
+	return { echo, lines: result.lines, error: result.error, rich: result.rich };
 }
 
 /* ---------------- Completion ---------------- */
