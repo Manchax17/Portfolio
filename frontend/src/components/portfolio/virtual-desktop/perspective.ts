@@ -135,6 +135,10 @@ export function initVirtualDesktops(): void {
 				app.windowFrame.style.zIndex = String(win.z);
 				app.maxButton?.setAttribute('aria-pressed', String(win.maximized));
 				app.iconButton?.setAttribute('aria-pressed', String(open));
+				// W06: shortcut icons for the same app mirror its open state.
+				root.querySelectorAll<HTMLButtonElement>(`[data-vdesktop-open="${app.appId}"]`).forEach(btn =>
+					btn.setAttribute('aria-pressed', String(open)),
+				);
 				app.taskButton?.setAttribute('aria-pressed', String(win.status === 'open' || win.status === 'minimized'));
 				app.taskButton?.classList.toggle('is-minimized', win.status === 'minimized');
 			}
@@ -314,6 +318,23 @@ export function initVirtualDesktops(): void {
 				persist();
 			});
 		}
+
+		/* W06 shortcuts: open/focus the target app singleton at its VFS path
+		   (one desktop.open via userOpen; the path event adds no sound). */
+		root.addEventListener('click', event => {
+			const wrap = (event.target as HTMLElement).closest<HTMLElement>('[data-vdesktop-shortcut]');
+			if (!wrap) return;
+			const appId = wrap.dataset.shortcutApp ?? '';
+			const path = wrap.dataset.shortcutPath ?? '';
+			const app = apps.find(a => a.appId === appId);
+			if (!app) return;
+			userOpen(app);
+			if (appId === 'viewer') {
+				window.dispatchEvent(new CustomEvent('openmarkdown', { detail: { path } }));
+			} else if (appId === 'explorer') {
+				window.dispatchEvent(new CustomEvent('openexplorerpath', { detail: { path } }));
+			}
+		});
 
 		/* Cross-app open requests (e.g. File Explorer opening the Markdown
 		   viewer): focus/open the existing singleton window in virtual

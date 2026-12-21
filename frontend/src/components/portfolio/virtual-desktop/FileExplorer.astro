@@ -322,6 +322,15 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 			}
 		};
 
+		// W06 desktop shortcut: navigate this same explorer instance.
+		window.addEventListener('openexplorerpath', (event: Event) => {
+			const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+			if (!path) return;
+			const result = navigateToPath(session, path);
+			if (!result.ok) statusEl.textContent = result.error.message;
+			render();
+		});
+
 		backBtn.addEventListener('click', () => { goBack(session); render(); });
 		forwardBtn.addEventListener('click', () => { goForward(session); render(); });
 		root.querySelector<HTMLButtonElement>('[data-explorer-up]')?.addEventListener('click', () => { goUp(session); render(); });

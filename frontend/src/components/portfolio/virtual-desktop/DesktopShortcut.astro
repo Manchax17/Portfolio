@@ -1,0 +1,17 @@
+---
+import type { DesktopShortcutDefinition } from './DesktopShortcut.ts';
+import DesktopIcon from './DesktopIcon.astro';
+
+/* W06 desktop shortcut: file/directory access on the surface. Activation
+   is delegated by perspective.ts (open/focus the target app singleton at
+   the VFS path) — this component only renders the accessible button. */
+interface Props {
+	shortcut: DesktopShortcutDefinition;
+	openLabel: string;
+}
+const { shortcut, openLabel } = Astro.props;
+---
+
+<span class="vd-shortcut" data-vdesktop-shortcut={shortcut.id} data-shortcut-app={shortcut.appId} data-shortcut-path={shortcut.path}>
+	<DesktopIcon appId={shortcut.appId} label={shortcut.label} openLabel={openLabel} icon={shortcut.icon} />
+</span>
