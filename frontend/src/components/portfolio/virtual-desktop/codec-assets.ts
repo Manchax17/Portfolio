@@ -2,7 +2,8 @@
    derived WebP frames (320x400, sRGB, <30KB each, shared framing).
    Original photographs are never incorporated — only these derivatives.
    UNKNOWN has no smile frame by design (his state falls back to idle). */
-import { prefersReducedMotion } from '../motion.ts';
+// No motion.ts import here: this module stays pure/node-safe; the host
+// view passes `reducedMotion` explicitly (from motion.ts).
 
 export type CodecCharacter = 'unknown' | 'manchax17';
 export type PortraitState = 'idle' | 'talk-01' | 'talk-02' | 'blink' | 'smile';
@@ -62,7 +63,7 @@ const SMILE_MS = 1100;
  *  Priority: reduced-motion -> idle; writing -> talk alternation;
  *  blink window -> blink; smile window (manchax17) -> smile; else idle. */
 export function selectPortraitFrame(character: CodecCharacter, ctx: PortraitFrameContext): PortraitState {
-	if (ctx.reducedMotion ?? prefersReducedMotion()) return 'idle';
+	if (ctx.reducedMotion ?? false) return 'idle';
 	const t = Math.max(0, ctx.elapsedMs);
 	if (ctx.writing) {
 		return Math.floor(t / TALK_STEP_MS) % 2 === 0 ? 'talk-01' : 'talk-02';

@@ -1,7 +1,5 @@
 ---
 // A distant treeline and its reflection in the monitor share the same silhouette.
-// C01: the positioned wrapper (.studio) keeps the exact previous geometry and
-// hosts optional HTML overlays (Codec panel) in the same box as the SVG.
 const trees = Array.from({ length: 45 }, (_, i) => ({
 	x: 20 * i, y: 343 - Math.round(24 * Math.sin(i / 4)), size: .45 + (i * 7 % 13) / 18,
 }));
@@ -142,16 +140,12 @@ const trees = Array.from({ length: 45 }, (_, i) => ({
 		{[0,1,2,3,4].map(i => <use href="#pn-leaf-shape" transform={`translate(${i < 2 ? -14 : 1} ${i*30}) rotate(${i%2 ? 130 : 200}) scale(${.64-i*.065})`}/>)}
 	</g>
 </svg>
-<slot />
 </div>
 
 <style>
 	.studio {
-		position: absolute;
-		inset: 0 0 0 auto;
-		width: 56%;
-		height: 100%;
-		z-index: -1;
+		width: 100%;
+		aspect-ratio: 900 / 480;
 		pointer-events: none;
 	}
 	.studio-art {
@@ -160,12 +154,11 @@ const trees = Array.from({ length: 45 }, (_, i) => ({
 		display: block;
 		pointer-events: none;
 	}
-	@media (max-width: 64rem) { .studio { width: 55%; } }
 	@media (48rem < width < 78rem) {
 		.foreground { transform-origin: center 95%; transform: scaleY(.78); }
 	}
 	@media (max-width: 48rem) {
-		.studio { position: relative; width: calc(100% / .92); max-width: none; justify-self: center; height: auto; }
+		.studio { width: 100%; height: auto; }
 		.studio-art { height: auto; }
 	}
 </style>

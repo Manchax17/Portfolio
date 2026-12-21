@@ -1,12 +1,7 @@
 ---
 import { getExperimentCopy, type ExperimentLang } from '../../../experiments/visual-foundation/copy';
 
-/* C01 Codec interface: original panel overlaid on the Hero monitor screen
-   (Workstation's pn-screen polygon), NOT a window-manager app: it lives in
-   the Hero by design (C00). Structure/render only in C01 — session,
-   dialogues, portraits and audio arrive in C02–C04; controls are disabled
-   until their modules land. Portraits are clearly-marked placeholders
-   (final WebP frames come from the owner via C02). */
+/* Codec is an independent Hero perspective, not a window-manager app. */
 interface Props {
 	lang: ExperimentLang;
 }
@@ -14,7 +9,7 @@ const { lang } = Astro.props;
 const t = getExperimentCopy(lang);
 ---
 
-<section class="codec-panel" data-codec-panel aria-label={t.codecLabel}>
+<section class="codec-panel" data-codec-panel data-lang={lang} data-connecting-label={t.codecConnecting} data-ended-label={t.codecEnded} aria-label={t.codecLabel}>
 	<div class="codec-head">
 		<div class="codec-portrait" data-codec-portrait="unknown" data-codec-state="idle">
 			<img
@@ -57,22 +52,51 @@ const t = getExperimentCopy(lang);
 	<p class="codec-dialog" data-codec-dialog aria-live="polite">—</p>
 
 	<div class="codec-controls">
-		<button type="button" class="codec-btn" data-codec-call disabled title={t.codecComingSoon}>{t.codecCall}</button>
-		<button type="button" class="codec-btn" data-codec-advance disabled title={t.codecComingSoon}>{t.codecAdvance}</button>
-		<button type="button" class="codec-btn" data-codec-replay disabled title={t.codecComingSoon}>{t.codecReplay}</button>
-		<button type="button" class="codec-btn" data-codec-end disabled title={t.codecComingSoon}>{t.codecEnd}</button>
+		<button type="button" class="codec-btn" data-codec-call disabled>{t.codecCall}</button>
+		<button type="button" class="codec-btn" data-codec-advance disabled>{t.codecAdvance}</button>
+		<button type="button" class="codec-btn" data-codec-replay disabled>{t.codecReplay}</button>
+		<button type="button" class="codec-btn" data-codec-end disabled>{t.codecEnd}</button>
 	</div>
 </section>
 
 <script>
 	import { portraitUrl, preloadPortraits, selectPortraitFrame, type CodecCharacter } from './codec-assets.ts';
+	import { getWelcomeDialogue } from './codec-dialogues.ts';
+	import {
+		activeSpeaker,
+		advance,
+		completeLine,
+		connectionEstablished,
+		createCodecSession,
+		endCall,
+		replayLine,
+		startCall,
+		tickWriting,
+		visibleText,
+		type CodecSessionEvent,
+	} from './codec-session.ts';
 	import { prefersReducedMotion } from '../motion.ts';
+	import { getHeroPerspective, type HeroPerspective } from '../hero-experience.ts';
 
-	/* C02 isolated portrait animation: one timer, suspended offscreen or
-	   with the tab hidden; reduced-motion keeps the idle frame. Dialogue
-	   writing (C03) will drive `writing` per speaker later. */
+	/* C03 dialogue runtime: ONE scheduler drives connection timing, the
+	   typewriter and facial frames. It suspends offscreen / with the tab
+	   hidden (nothing advances unseen) and freezes to idle complete lines
+	   under reduced-motion. Semantic `codecaction` events are dispatched
+	   for C04 audio; no sound is produced yet. */
 	const root = document.querySelector<HTMLElement>('[data-codec-panel]');
 	if (root) {
+		const lang = root.dataset.lang === 'en' ? 'en' : 'es';
+		const session = createCodecSession(getWelcomeDialogue(lang));
+		const dialogEl = root.querySelector<HTMLElement>('[data-codec-dialog]')!;
+		const stateEl = root.querySelector<HTMLElement>('.codec-state')!;
+		const callBtn = root.querySelector<HTMLButtonElement>('[data-codec-call]')!;
+		const advanceBtn = root.querySelector<HTMLButtonElement>('[data-codec-advance]')!;
+		const replayBtn = root.querySelector<HTMLButtonElement>('[data-codec-replay]')!;
+		const endBtn = root.querySelector<HTMLButtonElement>('[data-codec-end]')!;
+		const standbyText = stateEl.textContent ?? '';
+		const connectingText = root.dataset.connectingLabel ?? '';
+		const endedText = root.dataset.endedLabel ?? '';
+
 		preloadPortraits();
 		const frames = new Map<CodecCharacter, { wrap: HTMLElement; img: HTMLImageElement }>();
 		for (const character of ['unknown', 'manchax17'] as CodecCharacter[]) {
@@ -80,35 +104,129 @@ const t = getExperimentCopy(lang);
 			const img = root.querySelector<HTMLImageElement>(`[data-codec-portrait-img="${character}"]`);
 			if (wrap && img) frames.set(character, { wrap, img });
 		}
+
+		const typedEl = document.createElement('span');
+		typedEl.setAttribute('aria-hidden', 'true');
+		const srEl = document.createElement('span');
+		srEl.className = 'codec-sr-only';
+		srEl.setAttribute('aria-live', 'polite');
+		dialogEl.replaceChildren(typedEl, srEl);
+
 		let timer = 0;
 		let elapsed = 0;
+		let connectElapsed = 0;
 		let visible = true;
+		let perspective = getHeroPerspective();
+		let announcedLineIndex = -1;
 		const reduced = () => prefersReducedMotion();
 
-		const applyFrame = (character: CodecCharacter) => {
-			const binding = frames.get(character);
-			if (!binding) return;
-			const state = selectPortraitFrame(character, { writing: false, elapsedMs: elapsed, reducedMotion: reduced() });
-			binding.wrap.dataset.codecState = state;
-			const url = portraitUrl(character, state);
-			if (binding.img.getAttribute('src') !== url) binding.img.src = url;
+		const dispatchEvents = (events: CodecSessionEvent[]) => {
+			for (const action of events) {
+				window.dispatchEvent(new CustomEvent('codecaction', { detail: { action } }));
+			}
 		};
+
+		const render = () => {
+			root.dataset.codecStatus = session.status;
+			const speaker = activeSpeaker(session);
+			root.dataset.activeSpeaker = speaker ?? '';
+			typedEl.textContent = visibleText(session) || '—';
+			const current = session.dialogue.lines[session.lineIndex];
+			if (session.status === 'awaiting' && current && announcedLineIndex !== session.lineIndex) {
+				announcedLineIndex = session.lineIndex;
+				srEl.textContent = current.text;
+			}
+			if (session.status === 'idle' || session.status === 'ended' && session.lineIndex === 0 && session.shownChars === 0) {
+				// idle before any call: keep the standby announcement only.
+				if (session.status === 'idle') srEl.textContent = '';
+			}
+			stateEl.textContent =
+				session.status === 'connecting' ? connectingText
+				: session.status === 'ended' ? endedText
+				: session.status === 'writing' || session.status === 'awaiting' ? (speaker === 'unknown' ? 'UNKNOWN' : speaker === 'manchax17' ? 'MANCHAX17' : standbyText)
+				: standbyText;
+			callBtn.disabled = !(session.status === 'idle' || session.status === 'ended');
+			advanceBtn.disabled = !(session.status === 'writing' || session.status === 'awaiting');
+			replayBtn.disabled = !(session.status === 'writing' || session.status === 'awaiting' || session.status === 'ended');
+			endBtn.disabled = !(session.status === 'connecting' || session.status === 'writing' || session.status === 'awaiting');
+			for (const [character, binding] of frames) {
+				binding.wrap.classList.toggle('is-active-speaker', speaker === character);
+				const frame = selectPortraitFrame(character, {
+					writing: session.status === 'writing' && speaker === character,
+					elapsedMs: elapsed,
+					reducedMotion: reduced(),
+				});
+				binding.wrap.dataset.codecState = frame;
+				const url = portraitUrl(character, frame);
+				if (binding.img.getAttribute('src') !== url) binding.img.src = url;
+			}
+		};
+
 		const tick = () => {
-			elapsed += 120;
-			for (const character of frames.keys()) applyFrame(character);
+			elapsed += 90;
+			if (session.status === 'connecting') {
+				connectElapsed += 90;
+				if (connectElapsed >= 900) {
+					connectElapsed = 0;
+					dispatchEvents(connectionEstablished(session).events);
+					if (reduced()) dispatchEvents(completeLine(session).events);
+				}
+			} else if (session.status === 'writing') {
+				if (reduced()) {
+					dispatchEvents(completeLine(session).events);
+				} else {
+					dispatchEvents(tickWriting(session, 2).events);
+				}
+			}
+			render();
 		};
 		const start = () => {
-			if (timer || reduced()) return;
-			timer = window.setInterval(tick, 120);
+			if (timer) return;
+			timer = window.setInterval(tick, 90);
 		};
 		const stop = () => {
 			window.clearInterval(timer);
 			timer = 0;
 		};
 		const sync = () => {
-			if (visible && document.visibilityState === 'visible' && !reduced()) start();
+			if (visible && perspective === 'codec' && document.visibilityState === 'visible') start();
 			else stop();
 		};
+
+		callBtn.addEventListener('click', () => {
+			const result = startCall(session);
+			if (!result.changed) return;
+			announcedLineIndex = -1;
+			srEl.textContent = '';
+			connectElapsed = 0;
+			dispatchEvents(result.events);
+			if (reduced()) { /* connecting still shows; line completes on connect */ }
+			render();
+			sync();
+		});
+		advanceBtn.addEventListener('click', () => {
+			const result = advance(session);
+			if (!result.changed) return;
+			if (session.status === 'writing') announcedLineIndex = -1;
+			dispatchEvents(result.events);
+			if (session.status === 'writing' && reduced()) dispatchEvents(completeLine(session).events);
+			render();
+		});
+		replayBtn.addEventListener('click', () => {
+			const result = replayLine(session);
+			if (!result.changed) return;
+			announcedLineIndex = -1;
+			srEl.textContent = '';
+			dispatchEvents(result.events);
+			if (session.status === 'writing' && reduced()) dispatchEvents(completeLine(session).events);
+			render();
+		});
+		endBtn.addEventListener('click', () => {
+			const result = endCall(session);
+			if (!result.changed) return;
+			dispatchEvents(result.events);
+			render();
+		});
 
 		if ('IntersectionObserver' in window) {
 			new IntersectionObserver(entries => {
@@ -117,24 +235,18 @@ const t = getExperimentCopy(lang);
 			}).observe(root);
 		}
 		document.addEventListener('visibilitychange', sync);
-		for (const character of frames.keys()) applyFrame(character);
+		window.addEventListener('heroperspectivechange', event => {
+			perspective = (event as CustomEvent<{ perspective: HeroPerspective }>).detail.perspective;
+			sync();
+		});
+		render();
 		sync();
 	}
 </script>
 
 <style>
 	.codec-panel {
-		/* Screen bbox inside the 900x480 Workstation viewBox:
-		   x 350..764 (38.9%..84.9%), y 31..333 (6.5%..69.4%). The panel box
-		   is that bbox; clip-path re-cuts the trapezoid screen polygon.
-		   Text stays axis-aligned (no skews) for legibility. */
-		position: absolute;
-		left: 38.9%;
-		top: 6.5%;
-		width: 46%;
-		height: 62.9%;
-		clip-path: polygon(10.1% 22.5%, 100% 0%, 85.5% 100%, 0% 97%);
-		pointer-events: auto;
+		width: 100%;
 		display: flex;
 		flex-direction: column;
 		gap: 0.35rem;
@@ -188,7 +300,6 @@ const t = getExperimentCopy(lang);
 		flex-direction: column;
 		align-items: center;
 		gap: 0.1rem;
-		/* Keep the frequency clear of the slanted top edge of pn-screen. */
 		padding-top: clamp(0.8rem, 4cqw, 1.6rem);
 		text-align: center;
 	}
@@ -220,6 +331,25 @@ const t = getExperimentCopy(lang);
 	.codec-signal i:nth-child(3) { height: 65%; opacity: .75; }
 	.codec-signal i:nth-child(4) { height: 85%; opacity: .9; }
 	.codec-signal i:nth-child(5) { height: 100%; }
+	.codec-panel[data-codec-status='connecting'] .codec-signal i {
+		animation: codec-signal-blink 0.6s steps(1, end) infinite alternate;
+	}
+	@keyframes codec-signal-blink {
+		from { opacity: 0.25; }
+		to { opacity: 1; }
+	}
+	.codec-portrait.is-active-speaker {
+		border-color: var(--vf-accent);
+		box-shadow: 0 0 0 1px var(--vf-accent-soft);
+	}
+	:global(.codec-sr-only) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
 	.codec-state {
 		font-size: clamp(0.55rem, 2.4cqw, 0.75rem);
 		color: var(--vf-text-secondary);
@@ -273,23 +403,13 @@ const t = getExperimentCopy(lang);
 		outline: 2px solid var(--vf-accent);
 		outline-offset: 2px;
 	}
-	/* Small screens: the trapezoid is too small to read in place; the panel
-	   becomes a full-width card under the illustration (no clip, no overlap
-	   with the copy column) while the Hero artwork stays above it. */
-	@media (max-width: 48rem) {
-		.codec-panel {
-			position: relative;
-			left: auto;
-			top: auto;
-			width: 100%;
-			height: auto;
-			clip-path: none;
-			margin-top: 0.75rem;
-		}
-	}
+	:global(html[data-motion-pref='reduced']) .codec-panel[data-codec-status='connecting'] .codec-signal i { animation: none; }
 	@media (prefers-reduced-motion: reduce) {
 		.codec-btn {
 			transition: none;
+		}
+		.codec-panel[data-codec-status='connecting'] .codec-signal i {
+			animation: none;
 		}
 	}
 </style>

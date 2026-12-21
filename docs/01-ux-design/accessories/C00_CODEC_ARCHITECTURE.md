@@ -1,12 +1,12 @@
 # C00 — Pink Noir Codec Communication: arquitectura
 
-**Estado:** Planificación técnica y artística (solo documentación). **Módulo:** C00. Inspiración: el Codec del primer Metal Gear Solid (1998), adaptado a Pink Noir. **Sin assets, personajes, diálogos ni sonidos del videojuego**: todo el arte, texto y audio serán originales.
+**Estado:** documento de planificación C00, actualizado con la integración candidata C05; revisión del propietario pendiente. Inspiración: el Codec del primer Metal Gear Solid (1998), adaptado a Pink Noir. **Sin assets, personajes, diálogos ni sonidos del videojuego**: todo el arte, texto y audio serán originales.
 
 ## 1. Ubicación e integración con el Hero (verificado)
 
-El Hero (`PortfolioHero.astro`) monta `Workstation.astro`: un SVG decorativo (`pointer-events:none`, `z-index:-1`, `aria-hidden`) a la derecha, cuyo monitor contiene una pantalla dibujada (clip `pn-screen`, polígono en viewBox 900×480: `392,99 764,31 704,333 350,324`) con una mini-terminal ilustrada dentro.
+C05 sustituye la decisión anterior de superponer el Codec sobre el polígono `pn-screen`: `PortfolioHero.astro` presenta `Workstation.astro` y `CodecCommunication.astro` como alternativas hermanas e independientes. El SVG conserva su pantalla y mini-terminal decorativa; el Codec es rectangular y no depende de su geometría. Un selector local permanece fuera de ambas perspectivas. Sin JavaScript se muestra la ilustración completa; con JavaScript Codec es el valor por defecto si no existe preferencia guardada.
 
-Estrategia propuesta (detalle en C05): un panel HTML `CodecCommunication` superpuesto sobre esa pantalla —recortado con `clip-path` al mismo polígono en porcentajes y anclado en el mismo contenedor relativo—, **sin skew/perspectiva sobre el texto** (el texto va recto dentro del recorte; el bisel del monitor lo enmarca). La ilustración actual permanece debajo como presentación alternativa: con Codec desactivado o sin JS se ve exactamente el Hero actual. No se crea sección independiente ni se tocan libros/escritorios virtuales.
+La reserva compartida de altura reduce saltos, a cambio de espacio vacío bajo la ilustración móvil. La evidencia automática y las capturas pendientes de aprobación están en [C05](C05_CODEC_HERO_INTEGRATION.md). C04 no está implementado; A06/M06 conservan la validación de rendimiento y lifecycle.
 
 ## 2. Arquitectura propuesta (sin fragmentación innecesaria)
 
@@ -34,7 +34,7 @@ Diagrama de dependencias: `CodecCommunication → codec-session/codec-dialogues/
 
 Secuencia: llamada (botón explícito) → conexión (señal parpadea, sube nivel) → escritura progresiva por interlocutor (boca alterna `talk-01/02` al ritmo de caracteres, parpadeo ocasional, indicador del hablante activo, indicador de señal) → espera de avance → siguiente línea → fin de llamada (desconexión). Controles: avanzar (completa la línea si está escribiendo; siguiente si ya terminó), repetir conversación, finalizar.
 
-- Un solo temporizador de escritura en la vista; se **suspende** si el panel sale del viewport (IntersectionObserver) o la pestaña se oculta, y se reanuda sin perder texto visible.
+- Un solo temporizador en la vista; se **suspende** al seleccionar la ilustración, salir del viewport o ocultar la pestaña y se reanuda sin perder línea ni caracteres. C04 sigue pendiente: cualquier audio futuro deberá cancelar sonidos pendientes al ocultar y no reproducirlos al volver.
 - `prefers-reduced-motion` (y la preferencia de movimiento del sistema ya existente): escritura instantánea por línea, sin parpadeo ni alternancia de boca; la conversación sigue siendo navegable con el botón de avance.
 - Sin autoplay: nada empieza al cargar; la llamada nace de una interacción válida (botón), que también es el gesto que habilita el audio.
 
@@ -44,7 +44,7 @@ Conversaciones originales breves (UNKNOWN interroga, MANCHAX17 responde) que pre
 
 ## 6. Preferencias
 
-Codec **activado por defecto** cuando A05/W08 consolide las preferencias globales (decisión aprobada; se respeta lo guardado y la accesibilidad del sistema). Hasta entonces, C01–C05 no reordenan el menú: el panel mostrará su control local mínimo (llamar/finalizar) y la preferencia `codec` se integrará en `settings.ts` siguiendo el patrón existente. Sin JS: ilustración actual (fallback completo).
+La clave `vf-hero-perspective` guarda `codec` o `illustration` solo al elegir explícitamente. `getHeroPerspective` y `applyHeroPerspective` comparten el contrato de lectura y el evento `heroperspectivechange`; el reset de preferencias la elimina y restaura Codec. Los eventos `storage` sincronizan otras pestañas. A05/W08 podrá reutilizar este contrato sin reorganizar ahora el panel global.
 
 ## 7. Riesgos y mitigaciones
 
@@ -52,7 +52,7 @@ Codec **activado por defecto** cuando A05/W08 consolide las preferencias globale
 |---|---|
 | Retratos del propietario no entregados/aprobados | C02 bloqueado en ese punto; rutas exactas solicitadas; prohibido derivar de fotos del repo sin aprobación expresa. |
 | Parecido con assets/personajes de MGS (IP) | Arte, nombres («UNKNOWN» genérico), diálogos y sonidos 100% originales; revisión en C05. |
-| Panel HTML sobre pantalla SVG responsive | Recorte por polígono en % del contenedor + pruebas a 320/390/1440; si el encaje degrada legibilidad, añadir paso adaptativo (panel opaco interior) decidido en C05 con evidencia. |
+| Perspectivas responsive | Contenedores hermanos exclusivos; verificar composición y ausencia de overflow en escritorio y móvil. |
 | Temporizadores/animación con la pestaña oculta | Suspensión por visibilidad (§4); un solo timer. |
 | Coste de red de retratos | WebP pequeños, `loading`/`decoding` adecuados, precarga solo del estado siguiente. |
 
@@ -65,4 +65,4 @@ Codec **activado por defecto** cuando A05/W08 consolide las preferencias globale
 Unitarios puros de sesión/parser de diálogo/animación (patrón `check-*.mjs`); CDP: conexión solo tras gesto, escritura/avance/repetición/final, sincronía boca-texto, suspensión al ocultar, reduced-motion, sin JS (ilustración), ES/EN, claro/oscuro, móvil sin overflow, gating de audio por categoría, 0 errores. Regresiones W01–W07 + A02–A04.
 
 ## Definición de terminado
-Este documento + C01–C05 revisables por el propietario, sin código de Codec implementado. C01 no empieza hasta aprobar este plan y disponer de la decisión sobre retratos (C02).
+En la planificación original, este documento y C01–C05 debían ser revisables antes de implementar el Codec. C01–C03 ya avanzaron; la corrección C05 sigue pendiente de revisión visual y funcional del propietario.
