@@ -16,7 +16,11 @@
 | W00 | [Arquitectura del escritorio virtual](W00_VIRTUAL_DESKTOP_ARCHITECTURE.md) + [ADR-0016](../../adr/0016-virtual-desktop-single-node-perspectives.md) | Documentado; pendiente revisión del propietario |
 | W01–W04 | Virtual Desktop (componente, gestor, VFS y terminal) | Integrados hasta W04; ver módulos `W0N_*.md` |
 | W05 | [Explorador, visor y fastfetch](W05_APPS.md) | Candidato en curso; revisión visual y funcional pendiente |
-| W06–W08 | Integraciones y preferencias | Planificados; no iniciarlos desde W05; ver [roadmap](ACCESSORIES_ROADMAP.md) |
+| W05–W07 | Explorador/visor/fastfetch, escritorio profesional, escritorio de accesorios | Integrados (ver módulos `W0N_*.md`) |
+| W09 | [Correcciones de experiencia](W09_DESKTOP_EXPERIENCE_CORRECTIONS.md) | Implementado en esta rama; pendiente revisión visual |
+| W10 | [Workspace escribible](W10_WRITABLE_WORKSPACE.md) | Planificado (tras C05); no implementar todavía |
+| A07 | [Reproductor funcional](A07_FUNCTIONAL_DISC_PLAYER.md) | Planificado (tras C05); no implementar todavía |
+| W08 | Preferencias y perspectivas | Planificado (A05/W08); ver [roadmap](ACCESSORIES_ROADMAP.md) |
 | C00 | [Arquitectura Pink Noir Codec](C00_CODEC_ARCHITECTURE.md) | Planificado; pendiente revisión y retratos aprobados del propietario |
 | C01–C05 | Codec Communication (interfaz→retratos→diálogos→audio→Hero) | Comprometidos, sin iniciar; módulos `C0N_*.md` creados |
 | A05 | [Integración de Preferencias](A05_PREFERENCES.md) | Planificado; ahora A05/W08 con perspectivas (dep. A02+A04+W) |
@@ -27,7 +31,7 @@
 A00 → A01 ─→ A02 → A03 ─┐
           └→ A04 ───────┴→ A05 → A06
 ```
-Orden vigente: **A01 → A02 → A03 → A04 → W00–W07 (Virtual Desktop) → C00–C05 (Codec) → A05/W08 (preferencias y perspectivas) → A06/M06 (validación integral)**. Detalle, dos perspectivas, defaults y despliegue futuro en [ACCESSORIES_ROADMAP.md](ACCESSORIES_ROADMAP.md).
+Orden vigente: **A01 → … → W00–W07 (Virtual Desktop) → C00/C01 (Codec) → W09 (correcciones, antes de C02) → C02–C05 (Codec) → A05/W08 (preferencias y perspectivas) → W10 + A07 (planificados) → A06/M06 (validación integral)**. Detalle, dos perspectivas, defaults y despliegue futuro en [ACCESSORIES_ROADMAP.md](ACCESSORIES_ROADMAP.md).
 
 ## Arquitectura propuesta
 - `DesktopAccessories.astro` (contenedor, layout responsive, `data-reveal="body"` de M05) dentro de `#sobre-mi`.
