@@ -17,7 +17,8 @@
 | W01–W04 | Virtual Desktop (componente, gestor, VFS y terminal) | Integrados hasta W04; ver módulos `W0N_*.md` |
 | W05 | [Explorador, visor y fastfetch](W05_APPS.md) | Candidato en curso; revisión visual y funcional pendiente |
 | W06–W08 | Integraciones y preferencias | Planificados; no iniciarlos desde W05; ver [roadmap](ACCESSORIES_ROADMAP.md) |
-| C00–C05 | Codec Communication | Comprometido, sin iniciar (fotografía de referencia pendiente) |
+| C00 | [Arquitectura Pink Noir Codec](C00_CODEC_ARCHITECTURE.md) | Planificado; pendiente revisión y retratos aprobados del propietario |
+| C01–C05 | Codec Communication (interfaz→retratos→diálogos→audio→Hero) | Comprometidos, sin iniciar; módulos `C0N_*.md` creados |
 | A05 | [Integración de Preferencias](A05_PREFERENCES.md) | Planificado; ahora A05/W08 con perspectivas (dep. A02+A04+W) |
 | A06 | [Validación Integral](A06_INTEGRATED_VALIDATION.md) | Planificado; ahora A06/M06 (dep. A01–A05+W+C) |
 

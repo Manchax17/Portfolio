@@ -19,6 +19,7 @@ Sin cambios funcionales salvo correcciones menores derivadas de la validación (
 
 ## Requisitos funcionales
 - Ningún criterio de A01–A05 sin verificar; pendientes con dispositivo real explícitos, no maquillados.
+- **Pendientes registrados (verificar en esta fase):** (1) posible regresión de rendimiento W05/W06 en laboratorio (tareas largas/layout al entrar a virtual, sin causalidad demostrada; medir INP p75 y presupuestos completos de `PERFORMANCE_BUDGET.md`); (2) fallo intermitente de timing en `check-w05-lifecycle-browser.mjs` observado en la sesión W07 (2 fallos en un pase, 38/38 al re-ejecutar): reproducir, estabilizar el script u documentar la causa antes de cerrar W05.
 
 ## Requisitos no funcionales
 - Solo `transform`/`opacity` (+ audio si aplica); `prefers-reduced-motion` respetado (M01); sin JS el contenido es completo; presupuestos y WCAG 2.2 AA de `AGENTS.md`; Pink Noir claro/oscuro/sistema.

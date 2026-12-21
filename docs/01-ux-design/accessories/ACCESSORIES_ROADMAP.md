@@ -13,7 +13,7 @@
 10. **W05** `fastfetch`, explorador de archivos y visor Markdown. *(Candidato en curso; revisión visual y funcional pendiente; ver [W05](W05_APPS.md).)*
 11. **W06** Integración del escritorio profesional (instancia 01, dentro de Sobre mí).
 12. **W07** Integración del escritorio de accesorios (instancia 02: Bit y Disc Player como ventanas, reutilizando `VirtualPet.astro`/`DiscPlayer.astro` y su estado; no reimplementar).
-13. **C00–C05** Codec Communication (ver extensión abajo).
+13. **C00–C05** Codec Communication (ver extensión abajo). *(C00 planificado; ver [C00_CODEC_ARCHITECTURE.md](C00_CODEC_ARCHITECTURE.md).)*
 14. **A05 / W08** Consolidación de preferencias, controles locales/rápidos y cambio de perspectivas.
 15. **A06 / M06** Validación integral y cierre de pruebas pendientes.
 
@@ -30,7 +30,9 @@
 - **W00:** «Arquitectura en [W00_VIRTUAL_DESKTOP_ARCHITECTURE.md](W00_VIRTUAL_DESKTOP_ARCHITECTURE.md) + ADR-0016 (nodo único portable). Pendiente revisión del propietario.»
 - **W01:** «Ejecuta solo W01 según docs/01-ux-design/accessories/W01_COMPONENT.md y W00_VIRTUAL_DESKTOP_ARCHITECTURE.md. Componente base VirtualDesktop reutilizable con dos instancias y perspectivas por traslado de nodo (ADR-0016), sin gestor de ventanas todavía.»
 - **W02–W08:** documentación modular en `W0N_*.md` de este directorio; prompt específico al asignar cada módulo.
-- **C00–C05:** por crear al asignar cada subfase de Codec bajo las dependencias de C00.
+- **C00:** «Planificación en [C00_CODEC_ARCHITECTURE.md](C00_CODEC_ARCHITECTURE.md) y módulos C01–C05. Pendiente revisión y entrega de retratos aprobados (rutas exactas); no generar retratos provisionales como definitivos.»
+- **C01:** «Ejecuta solo C01 según C01_CODEC_INTERFACE.md y C00_CODEC_ARCHITECTURE.md. Panel del Codec dentro de la pantalla derecha del Hero (ilustración como alternativa), sin diálogos ni audio definitivos todavía.»
+- **C02–C05:** documentación modular en `C0N_*.md`; prompts específicos al asignar cada subfase (C02 exige las rutas exactas de los recursos aprobados por el propietario).
 - **A05/W08:** «Ejecuta A05/W08 según A05_PREFERENCES.md y ACCESSORIES_ROADMAP.md §Datos predeterminados y controles rápidos. Consolida visibilidad de accesorios, controles locales (Hero y junto a escritorios) y cambio de perspectiva sobre la misma infraestructura de preferencias.»
 - **A06/M06:** «Ejecuta A06/M06 según A06_INTEGRATED_VALIDATION.md. Matriz completa ES/EN, temas, navegadores, móvil, teclado, reduced-motion, sin JS, perspectivas y no-regresión M01–M05/W/C.»
 
