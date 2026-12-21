@@ -2,6 +2,7 @@
 import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
 import PortfolioBand from './PortfolioBand.astro';
 import Workstation from './Workstation.astro';
+import CodecCommunication from './virtual-desktop/CodecCommunication.astro';
 
 interface Props { lang: ExperimentLang }
 const { lang } = Astro.props;
@@ -41,7 +42,9 @@ const portraitAlt = lang === 'es'
 				</a></li>
 			</ul>
 		</div>
-		<Workstation />
+		<Workstation>
+			<CodecCommunication lang={lang} />
+		</Workstation>
 	</div>
 </PortfolioBand>
 
