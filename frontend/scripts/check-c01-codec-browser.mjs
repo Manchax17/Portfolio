@@ -67,7 +67,7 @@ try {
  });
  await test('clip-path cuts the trapezoid polygon', async () => (await ev(`getComputedStyle(document.querySelector('[data-codec-panel]')).clipPath.includes('polygon')`)));
  await test('definitive portraits loaded (C02 supersedes C01 placeholders)', async () => (await ev(`document.querySelectorAll('[data-codec-portrait]').length===2 && document.querySelectorAll('[data-codec-portrait] img').length===2 && [...document.querySelectorAll('[data-codec-portrait] img')].every(i=>i.naturalWidth===320) && document.querySelector('[data-codec-portrait="unknown"]').textContent.includes('UNKNOWN') && document.querySelector('[data-codec-portrait="manchax17"]').textContent.includes('MANCHAX17')`)));
- await test('all controls disabled (C01 interface only)', async () => (await ev(`[...document.querySelectorAll('[data-codec-panel] button')].every(b=>b.disabled)`)));
+ await test('controls gated by session (C03: only Call enabled at idle)', async () => (await ev(`document.querySelector('[data-codec-call]').disabled===false && document.querySelector('[data-codec-advance]').disabled && document.querySelector('[data-codec-replay]').disabled && document.querySelector('[data-codec-end]').disabled`)));
  await test('frequency + signal + standby visible', async () => (await ev(`document.querySelector('[data-codec-panel]').textContent.includes('140.85') && !!document.querySelector('.codec-signal')`)));
  await shot('01-codec-desktop-light.png');
 
