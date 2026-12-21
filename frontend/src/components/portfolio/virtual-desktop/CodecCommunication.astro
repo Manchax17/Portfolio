@@ -16,13 +16,17 @@ const t = getExperimentCopy(lang);
 
 <section class="codec-panel" data-codec-panel aria-label={t.codecLabel}>
 	<div class="codec-head">
-		<div class="codec-portrait" data-codec-portrait="unknown">
-			<svg viewBox="0 0 96 120" class="codec-silhouette" aria-hidden="true" focusable="false">
-				<path d="M14 118V92c0-14 10-22 24-24l10-16h0l10 16c14 2 24 10 24 24v26z" fill="currentColor" opacity=".85" />
-				<circle cx="48" cy="34" r="18" fill="currentColor" opacity=".85" />
-				<rect x="34" y="30" width="28" height="5" fill="#000" opacity=".55" />
-			</svg>
-			<span class="codec-portrait-tag">{t.codecPlaceholder}</span>
+		<div class="codec-portrait" data-codec-portrait="unknown" data-codec-state="idle">
+			<img
+				class="codec-portrait-img"
+				data-codec-portrait-img="unknown"
+				src="/codec/unknown-idle.webp"
+				width="320"
+				height="400"
+				alt=""
+				aria-hidden="true"
+				decoding="async"
+			/>
 			<span class="codec-name">{t.codecUnknown}</span>
 		</div>
 
@@ -35,13 +39,17 @@ const t = getExperimentCopy(lang);
 			<span class="codec-state">{t.codecStandby}</span>
 		</div>
 
-		<div class="codec-portrait" data-codec-portrait="manchax17">
-			<svg viewBox="0 0 96 120" class="codec-silhouette" aria-hidden="true" focusable="false">
-				<path d="M14 118V92c0-14 10-22 24-24l10-16h0l10 16c14 2 24 10 24 24v26z" fill="currentColor" opacity=".85" />
-				<circle cx="48" cy="34" r="18" fill="currentColor" opacity=".85" />
-				<path d="M30 22c6-8 30-8 36 0l2 8H28z" fill="#000" opacity=".45" />
-			</svg>
-			<span class="codec-portrait-tag">{t.codecPlaceholder}</span>
+		<div class="codec-portrait" data-codec-portrait="manchax17" data-codec-state="idle">
+			<img
+				class="codec-portrait-img"
+				data-codec-portrait-img="manchax17"
+				src="/codec/manchax17-idle.webp"
+				width="320"
+				height="400"
+				alt=""
+				aria-hidden="true"
+				decoding="async"
+			/>
 			<span class="codec-name">MANCHAX17</span>
 		</div>
 	</div>
@@ -55,6 +63,64 @@ const t = getExperimentCopy(lang);
 		<button type="button" class="codec-btn" data-codec-end disabled title={t.codecComingSoon}>{t.codecEnd}</button>
 	</div>
 </section>
+
+<script>
+	import { portraitUrl, preloadPortraits, selectPortraitFrame, type CodecCharacter } from './codec-assets.ts';
+	import { prefersReducedMotion } from '../motion.ts';
+
+	/* C02 isolated portrait animation: one timer, suspended offscreen or
+	   with the tab hidden; reduced-motion keeps the idle frame. Dialogue
+	   writing (C03) will drive `writing` per speaker later. */
+	const root = document.querySelector<HTMLElement>('[data-codec-panel]');
+	if (root) {
+		preloadPortraits();
+		const frames = new Map<CodecCharacter, { wrap: HTMLElement; img: HTMLImageElement }>();
+		for (const character of ['unknown', 'manchax17'] as CodecCharacter[]) {
+			const wrap = root.querySelector<HTMLElement>(`[data-codec-portrait="${character}"]`);
+			const img = root.querySelector<HTMLImageElement>(`[data-codec-portrait-img="${character}"]`);
+			if (wrap && img) frames.set(character, { wrap, img });
+		}
+		let timer = 0;
+		let elapsed = 0;
+		let visible = true;
+		const reduced = () => prefersReducedMotion();
+
+		const applyFrame = (character: CodecCharacter) => {
+			const binding = frames.get(character);
+			if (!binding) return;
+			const state = selectPortraitFrame(character, { writing: false, elapsedMs: elapsed, reducedMotion: reduced() });
+			binding.wrap.dataset.codecState = state;
+			const url = portraitUrl(character, state);
+			if (binding.img.getAttribute('src') !== url) binding.img.src = url;
+		};
+		const tick = () => {
+			elapsed += 120;
+			for (const character of frames.keys()) applyFrame(character);
+		};
+		const start = () => {
+			if (timer || reduced()) return;
+			timer = window.setInterval(tick, 120);
+		};
+		const stop = () => {
+			window.clearInterval(timer);
+			timer = 0;
+		};
+		const sync = () => {
+			if (visible && document.visibilityState === 'visible' && !reduced()) start();
+			else stop();
+		};
+
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(entries => {
+				visible = entries.some(e => e.isIntersecting);
+				sync();
+			}).observe(root);
+		}
+		document.addEventListener('visibilitychange', sync);
+		for (const character of frames.keys()) applyFrame(character);
+		sync();
+	}
+</script>
 
 <style>
 	.codec-panel {
@@ -102,18 +168,13 @@ const t = getExperimentCopy(lang);
 			var(--vf-surface-inset);
 		padding: 0.3rem;
 	}
-	.codec-silhouette {
+	.codec-portrait-img {
 		width: 100%;
 		height: auto;
 		aspect-ratio: 4 / 5;
-		color: var(--vf-accent-ink);
-	}
-	.codec-portrait-tag {
-		font-size: clamp(0.5rem, 2cqw, 0.62rem);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--vf-text-muted);
-		text-align: center;
+		object-fit: cover;
+		image-rendering: pixelated;
+		display: block;
 	}
 	.codec-name {
 		font-weight: 700;
