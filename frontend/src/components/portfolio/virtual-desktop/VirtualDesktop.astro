@@ -3,6 +3,8 @@ import { getExperimentCopy, type ExperimentLang } from '../../../experiments/vis
 import type { DesktopAppDefinition, DesktopInstanceId } from './application-registry';
 import DesktopIcon from './DesktopIcon.astro';
 import DesktopWindow from './DesktopWindow.astro';
+import DesktopShortcut from './DesktopShortcut.astro';
+import type { DesktopShortcutDefinition } from './DesktopShortcut.ts';
 
 /* W01 VirtualDesktop: reusable desktop shell for one instance.
    Conventional perspective (default, SSR-complete without JS) renders the
@@ -18,8 +20,10 @@ interface Props {
 	/** Taskbar home text (e.g. "~/portfolio"). */
 	homeLabel: string;
 	apps: DesktopAppDefinition[];
+	/** W06: optional file/directory shortcuts on the surface. */
+	shortcuts?: DesktopShortcutDefinition[];
 }
-const { instanceId, lang, label, homeLabel, apps } = Astro.props;
+const { instanceId, lang, label, homeLabel, apps, shortcuts = [] } = Astro.props;
 const t = getExperimentCopy(lang);
 ---
 
@@ -50,6 +54,9 @@ const t = getExperimentCopy(lang);
 		<div class="vdesktop-icons" role="group" aria-label={label}>
 			{apps.map(app => (
 				<DesktopIcon appId={app.id} label={app.label} openLabel={t.desktopOpenApp} icon={app.icon} />
+			))}
+			{shortcuts.map(shortcut => (
+				<DesktopShortcut shortcut={shortcut} openLabel={t.desktopOpenApp} />
 			))}
 		</div>
 		<div class="vdesktop-windows" data-vdesktop-windows>
@@ -189,6 +196,10 @@ const t = getExperimentCopy(lang);
 		font: 700 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
 		color: var(--vf-accent-ink);
 		white-space: nowrap;
+	}
+	/* W06 file/directory shortcuts read as document accesses, not apps. */
+	.vdesktop-surface :global(.vd-shortcut .vd-icon-glyph) {
+		border-style: dashed;
 	}
 	.vdesktop-taskbar-apps {
 		display: flex;

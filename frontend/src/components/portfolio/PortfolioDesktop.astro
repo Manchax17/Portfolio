@@ -10,6 +10,7 @@ import Terminal from './virtual-desktop/Terminal.astro';
 import FileExplorer from './virtual-desktop/FileExplorer.astro';
 import MarkdownViewer from './virtual-desktop/MarkdownViewer.astro';
 import { createProfessionalApps } from './virtual-desktop/application-registry';
+import { createProfessionalShortcuts } from './virtual-desktop/DesktopShortcut.ts';
 import './desktop.css';
 
 interface Props { lang: ExperimentLang }
@@ -23,6 +24,14 @@ const files = [
 ] as const;
 /* W01 professional instance: existing editor/terminal panes are its first
    hostable views; files/explorer apps arrive in W05/W06. */
+/* W06: file/directory shortcuts on the professional surface (real VFS
+   paths; opened through the existing explorer/viewer singletons). */
+const proShortcuts = createProfessionalShortcuts({
+	projects: t.nav.projects,
+	about: t.about,
+	trayectoria: 'Trayectoria',
+	technologies: t.nav.technologies,
+});
 const proApps = createProfessionalApps({
 	editor: im.editorTitle,
 	terminal: 'Terminal',
@@ -48,7 +57,7 @@ const proApps = createProfessionalApps({
 				))}
 			</div>
 		</div>
-		<VirtualDesktop instanceId="professional" lang={Astro.props.lang} label={im.desktopLabel} homeLabel="~/portfolio" apps={proApps}>
+		<VirtualDesktop instanceId="professional" lang={Astro.props.lang} label={im.desktopLabel} homeLabel="~/portfolio" apps={proApps} shortcuts={proShortcuts}>
 		<div class="pn-monitor" role="group" aria-label={im.desktopLabel} data-reveal="body">
 			<MountainArt id="pn-wallpaper" class="pn-wallpaper" />
 			<div class="pn-taskbar" hidden>
