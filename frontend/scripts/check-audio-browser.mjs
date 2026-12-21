@@ -81,6 +81,8 @@ try {
 	const settings = () => ev(`(() => { const q=s=>document.querySelector(s); return {on:q('[data-sound-toggle]').getAttribute('aria-pressed'),pet:q('[data-pet-sound-toggle]').getAttribute('aria-pressed'),volume:q('[data-sound-volume]').value,output:q('[data-sound-volume-output]').textContent,labels:['[data-sound-toggle]','[data-pet-sound-toggle]'].map(s=>document.getElementById(q(s).getAttribute('aria-labelledby'))?.textContent.trim()),volumeLabel:q('label[for="settings-volume"]')?.textContent.trim()}; })()`);
 	await navigate('/');
 	check('no autoplay on initial load', (await audio()).starts.length === 0);
+	// W09: first visit defaults to virtual; return accessories to conventional so the pet button is uncovered (as before W09).
+	await click('[data-virtual-desktop="accessories"] [data-vdesktop-toggle]');
 	await click('[data-settings-button]');
 	let s = await settings();
 	check('default accessible settings on / 25 / pet on', s.on === 'true' && s.pet === 'true' && s.volume === '25' && s.output === '25%' && s.labels.every(Boolean) && !!s.volumeLabel, JSON.stringify(s));

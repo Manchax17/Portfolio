@@ -50,9 +50,9 @@ const initialContent = initial.ok ? initial.value : '';
 	.md-toolbar {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 0.45rem;
 		flex-wrap: wrap;
-		padding: 0.5rem 0.7rem;
+		padding: 0.35rem 0.55rem;
 		background: var(--vf-surface-inset);
 		border-bottom: 1px solid var(--vf-border);
 	}
@@ -76,14 +76,15 @@ const initialContent = initial.ok ? initial.value : '';
 	}
 	.md-badge {
 		flex: none;
-		font-size: 0.68rem;
-		font-weight: 700;
-		letter-spacing: 0.08em;
+		font-size: 0.62rem;
+		font-weight: 600;
+		letter-spacing: 0.05em;
 		text-transform: uppercase;
-		color: var(--vf-accent-ink);
-		border: 1px solid color-mix(in srgb, var(--vf-accent) 45%, transparent);
+		color: var(--vf-text-muted);
+		border: 1px solid var(--vf-border);
 		border-radius: 999px;
-		padding: 0.15rem 0.5rem;
+		padding: 0.08rem 0.45rem;
+		opacity: 0.85;
 	}
 	.md-modes {
 		display: inline-flex;
@@ -112,8 +113,9 @@ const initialContent = initial.ok ? initial.value : '';
 	}
 	.md-body {
 		overflow-y: auto;
-		max-height: 22rem;
-		padding: 1rem 1.15rem;
+		flex: 1;
+		min-height: 8rem;
+		padding: 0.8rem 1rem;
 	}
 	.md-body[hidden] {
 		display: none;

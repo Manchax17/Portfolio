@@ -13,9 +13,11 @@
 10. **W05** `fastfetch`, explorador de archivos y visor Markdown. *(Candidato en curso; revisión visual y funcional pendiente; ver [W05](W05_APPS.md).)*
 11. **W06** Integración del escritorio profesional (instancia 01, dentro de Sobre mí).
 12. **W07** Integración del escritorio de accesorios (instancia 02: Bit y Disc Player como ventanas, reutilizando `VirtualPet.astro`/`DiscPlayer.astro` y su estado; no reimplementar).
-13. **C00–C05** Codec Communication (ver extensión abajo). *(C00 planificado; ver [C00_CODEC_ARCHITECTURE.md](C00_CODEC_ARCHITECTURE.md).)*
-14. **A05 / W08** Consolidación de preferencias, controles locales/rápidos y cambio de perspectivas.
-15. **A06 / M06** Validación integral y cierre de pruebas pendientes.
+13. **C00–C05** Codec Communication (ver extensión abajo). *(C00/C01 implementados; ver [C00_CODEC_ARCHITECTURE.md](C00_CODEC_ARCHITECTURE.md).)*
+14. **W09** Correcciones de experiencia (default virtual, distribución inicial, explorador/visor compactos) — **antes de C02**, por decisión del propietario. *(Implementado en esta rama; ver [W09](W09_DESKTOP_EXPERIENCE_CORRECTIONS.md).)*
+15. **W10** Workspace escribible y **A07** reproductor funcional: planificados ahora, a implementar **después de C05**. Ver [W10](W10_WRITABLE_WORKSPACE.md) y [A07](A07_FUNCTIONAL_DISC_PLAYER.md).
+16. **A05 / W08** Consolidación de preferencias, controles locales/rápidos y cambio de perspectivas.
+17. **A06 / M06** Validación integral y cierre de pruebas pendientes.
 
 ## Estrategia Git (por módulo)
 - Una rama por módulo (`feature/a01-desktop-accessories`, `feature/a02-virtual-pet`, `feature/a03-shared-audio-engine`, `feature/a04-disc-player`, `feature/w00-virtual-desktop-architecture`, …) desde `develop` actualizado; si la PR anterior sigue abierta, apilar/PR encadenada en lugar de rebasar sin permiso.

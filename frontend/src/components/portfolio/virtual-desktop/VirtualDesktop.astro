@@ -22,14 +22,17 @@ interface Props {
 	apps: DesktopAppDefinition[];
 	/** W06: optional file/directory shortcuts on the surface. */
 	shortcuts?: DesktopShortcutDefinition[];
+	/** W09: app ids open on a first visit (default: all registered apps). */
+	defaultOpenApps?: string[];
 }
-const { instanceId, lang, label, homeLabel, apps, shortcuts = [] } = Astro.props;
+const { instanceId, lang, label, homeLabel, apps, shortcuts = [], defaultOpenApps } = Astro.props;
 const t = getExperimentCopy(lang);
 ---
 
 <section
 	class="vdesktop"
 	data-virtual-desktop={instanceId}
+	data-default-open={defaultOpenApps?.join(',')}
 	data-perspective="conventional"
 	aria-label={label}
 >
