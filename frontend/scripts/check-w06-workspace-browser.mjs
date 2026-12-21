@@ -67,7 +67,7 @@ try {
  await test('singletons present', async () => (await ev(`document.querySelectorAll('[data-file-explorer]').length===1 && document.querySelectorAll('[data-markdown-viewer]').length===1 && document.querySelectorAll('[data-terminal-app]').length===1`)));
  await test('shortcuts exist in DOM (virtual surface)', async () => (await ev(`document.querySelectorAll('[data-vdesktop-shortcut]').length===4`)));
 
- await click(`${PRO} [data-vdesktop-toggle]`);
+ if ((await ev(`document.querySelector(${q(PRO)}).dataset.perspective`)) !== 'virtual') await click(`${PRO} [data-vdesktop-toggle]`);
  await test('virtual perspective active', async () => (await ev(`document.querySelector(${q(PRO)}).dataset.perspective==='virtual'`)));
 
  await click(shortcut('projects'));
@@ -106,7 +106,7 @@ try {
 
  // EN + mobile
  await navigate('/en/');
- await click(`${PRO} [data-vdesktop-toggle]`);
+ if ((await ev(`document.querySelector(${q(PRO)}).dataset.perspective`)) !== 'virtual') await click(`${PRO} [data-vdesktop-toggle]`);
  await test('EN shortcuts present and navigate', async () => {
   if ((await ev(`document.querySelectorAll('[data-vdesktop-shortcut]').length`)) !== 4) return false;
   await click(shortcut('projects'));
@@ -114,7 +114,7 @@ try {
  });
  await send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
  await navigate('/');
- await click(`${PRO} [data-vdesktop-toggle]`);
+ if ((await ev(`document.querySelector(${q(PRO)}).dataset.perspective`)) !== 'virtual') await click(`${PRO} [data-vdesktop-toggle]`);
  await test('mobile no h-overflow + shortcut opens viewer', async () => {
   if ((await ev(`document.documentElement.scrollWidth`)) > 390) return false;
   await click(shortcut('about'));

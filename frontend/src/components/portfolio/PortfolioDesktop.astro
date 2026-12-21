@@ -57,7 +57,7 @@ const proApps = createProfessionalApps({
 				))}
 			</div>
 		</div>
-		<VirtualDesktop instanceId="professional" lang={Astro.props.lang} label={im.desktopLabel} homeLabel="~/portfolio" apps={proApps} shortcuts={proShortcuts}>
+		<VirtualDesktop instanceId="professional" lang={Astro.props.lang} label={im.desktopLabel} homeLabel="~/portfolio" apps={proApps} shortcuts={proShortcuts} defaultOpenApps={['editor', 'terminal']}>
 		<div class="pn-monitor" role="group" aria-label={im.desktopLabel} data-reveal="body">
 			<MountainArt id="pn-wallpaper" class="pn-wallpaper" />
 			<div class="pn-taskbar" hidden>

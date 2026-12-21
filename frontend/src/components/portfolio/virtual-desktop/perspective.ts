@@ -90,6 +90,20 @@ export function initVirtualDesktops(): void {
 		if (!apps.length) continue;
 		const appIds = apps.map(a => a.appId);
 
+		// W09: first visit (no saved preference) defaults to virtual; an
+		// explicit saved choice always wins. SSR stays conventional (no-JS).
+		const perspectiveKey = `vf-desktop-perspective-${instanceId}`;
+		const savedPerspective = (() => {
+			try {
+				const v = window.localStorage.getItem(perspectiveKey);
+				return v === 'virtual' || v === 'conventional' ? v : null;
+			} catch {
+				return null;
+			}
+		})();
+		const defaultOpenIds = (root.dataset.defaultOpen ?? '').split(',').map(s => s.trim()).filter(Boolean);
+		const initialOpenIds = defaultOpenIds.length ? defaultOpenIds : appIds;
+
 		let manager: WindowManagerState | null = null;
 		const workspace = (): WorkspaceSize => {
 			const w = windowsRoot.clientWidth;
@@ -107,8 +121,12 @@ export function initVirtualDesktops(): void {
 			return manager;
 		};
 		const openWindowAll = (state: WindowManagerState): WindowManagerState => {
+			// W09 first-visit layout: only the declared default apps open;
+			// the rest start closed (parked) and open from icons/shortcuts.
 			let next = state;
-			for (const appId of appIds) next = openWindow(next, appId);
+			for (const appId of appIds) {
+				next = initialOpenIds.includes(appId) ? openWindow(next, appId) : closeWindow(next, appId);
+			}
 			return next;
 		};
 		const persist = () => {
@@ -191,7 +209,7 @@ export function initVirtualDesktops(): void {
 			persist();
 		};
 
-		const setPerspective = (virtual: boolean) => {
+		const setPerspective = (virtual: boolean, focusToggle = true) => {
 			if (root.dataset.perspective === (virtual ? 'virtual' : 'conventional')) return;
 			root.dataset.perspective = virtual ? 'virtual' : 'conventional';
 			if (virtual) {
@@ -211,11 +229,20 @@ export function initVirtualDesktops(): void {
 				}
 			}
 			render();
-			toggle.focus({ preventScroll: true });
+			if (focusToggle) toggle.focus({ preventScroll: true });
 		};
 
 		toggle.addEventListener('click', () => {
-			setPerspective(root.dataset.perspective !== 'virtual');
+			const next = root.dataset.perspective !== 'virtual';
+			setPerspective(next);
+			try {
+				window.localStorage.setItem(perspectiveKey, next ? 'virtual' : 'conventional');
+				// W09: remember only the explicit choice; A05/W08 will own the
+				// global preference system later.
+				window.dispatchEvent(new CustomEvent('perspectivechange', { detail: { instanceId, virtual: next } }));
+			} catch {
+				/* Persistence is optional. */
+			}
 		});
 
 		for (const app of apps) {
@@ -363,5 +390,7 @@ export function initVirtualDesktops(): void {
 
 		render();
 		root.dataset.vdesktopInstance = instanceId;
+		// W09 default: virtual unless the visitor explicitly saved conventional.
+		if (savedPerspective !== 'conventional') setPerspective(true, false);
 	}
 }
