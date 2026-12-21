@@ -104,7 +104,7 @@ p = moveWindow(p, 'pet', 120, 90, WS);
 const saved = JSON.stringify(serializeWindowManager(p));
 const restored = parseWindowManager(saved, APPS, WS);
 check('round-trip statuses', restored.windows.pet.status === 'open' && restored.windows.disc.status === 'minimized');
-check('round-trip geometry', restored.windows.pet.bounds.x === 120 && restored.windows.pet.bounds.y === 90);
+check('round-trip geometry', restored.windows.pet.bounds.x === 120 && restored.windows.pet.bounds.y === 80, `y=${restored.windows.pet.bounds.y}`); // bottom-clamped: y+520 <= 600
 check('round-trip active is top open', restored.activeAppId === 'pet');
 check('conventional windows not serialized', !('pet' in serializeWindowManager(createWindowManagerState(APPS, WS))));
 for (const raw of [null, '', 'not-json', '{}', '[]', '"x"']) {

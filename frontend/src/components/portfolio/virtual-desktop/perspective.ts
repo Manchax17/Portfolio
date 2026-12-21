@@ -315,6 +315,16 @@ export function initVirtualDesktops(): void {
 			});
 		}
 
+		/* Cross-app open requests (e.g. File Explorer opening the Markdown
+		   viewer): focus/open the existing singleton window in virtual
+		   perspective, never a duplicate. User-gesture driven by callers. */
+		window.addEventListener('vdesktopopenapp', (event: Event) => {
+			if (root.dataset.perspective !== 'virtual') return;
+			const appId = (event as CustomEvent<{ appId?: string }>).detail?.appId;
+			const app = apps.find(a => a.appId === appId);
+			if (app) userOpen(app);
+		});
+
 		/* Keep every window reachable when the container changes size. */
 		if (typeof ResizeObserver !== 'undefined') {
 			let lastWidth = 0;
