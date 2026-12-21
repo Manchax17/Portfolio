@@ -217,7 +217,7 @@ const t = getExperimentCopy(lang);
 				[L('Rol', 'Role'), info.role],
 				['OS', `Pink Noir Web OS ${L('(virtual)', '(virtual)')}`],
 				[L('Shell', 'Shell'), `bash ${L('(simulada)', '(simulated)')}`],
-				[L('Sistema de archivos', 'File system'), L('Virtual, solo lectura', 'Virtual, read-only')],
+				[L('Sistema de archivos', 'File system'), `${L('Virtual, solo lectura', 'Virtual, read-only')} (${session.fs.home})`],
 				[L('Tema', 'Theme'), info.theme],
 				['Runtime', L('Web (Astro, estatico)', 'Web (Astro, static)')],
 				['Stack', info.stack],
