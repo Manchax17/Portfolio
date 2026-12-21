@@ -6,7 +6,7 @@
 
 export type DesktopInstanceId = 'professional' | 'accessories';
 
-export type DesktopAppIcon = 'terminal' | 'editor' | 'pet' | 'disc' | 'window';
+export type DesktopAppIcon = 'terminal' | 'editor' | 'pet' | 'disc' | 'window' | 'folder' | 'file-text';
 
 export interface DesktopAppDefinition {
 	/** Stable application id, unique within its instance. */
@@ -28,14 +28,18 @@ export interface DesktopWindowContract {
 	maximized?: boolean;
 }
 
-/** Professional workspace apps available in W01: the existing editor and
- *  terminal panes of PortfolioDesktop. Files/explorer arrive in W05/W06. */
+/** Professional workspace apps: editor and terminal (W01/W04) plus the
+ *  file explorer and Markdown viewer (W05). */
 export const createProfessionalApps = (labels: {
 	editor: string;
 	terminal: string;
+	explorer: string;
+	viewer: string;
 }): DesktopAppDefinition[] => [
 	{ id: 'editor', label: labels.editor, icon: 'editor', viewSelector: '.pn-editor' },
 	{ id: 'terminal', label: labels.terminal, icon: 'terminal', viewSelector: '.pn-terminal' },
+	{ id: 'explorer', label: labels.explorer, icon: 'folder', viewSelector: '[data-file-explorer]' },
+	{ id: 'viewer', label: labels.viewer, icon: 'file-text', viewSelector: '[data-markdown-viewer]' },
 ];
 
 /** Accessories workspace apps: Bit and Disc Player, reused as-is (W07 will

@@ -1,25 +1,37 @@
-# W05 — Fastfetch, explorador y visor Markdown
+# W05 — Explorador, visor Markdown y fastfetch
 
-**Estado:** Planificado (sin implementar). **Módulo:** W05. **Objetivo:** Explorador del VFS y visor Markdown (contenido escapado, formato mínimo) como aplicaciones registrables; fastfetch con presentación personalizada. Reutiliza el contenido ya renderizado en la perspectiva convencional sin duplicarlo.
+**Estado:** implementación candidata en curso, pendiente de revisión visual y funcional del propietario. Los resultados automatizados son acotados y pueden evolucionar; no constituyen aprobación ni cierre de W05. No iniciar W06.
 
-## Dependencias
-- W02, W03, (W04 para fastfetch). Contrato general: [W00_VIRTUAL_DESKTOP_ARCHITECTURE.md](W00_VIRTUAL_DESKTOP_ARCHITECTURE.md); perspectivas: [ADR-0016](../../adr/0016-virtual-desktop-single-node-perspectives.md).
+## Arquitectura y contratos
 
-## Alcance
-- Explorador del VFS y visor Markdown (contenido escapado, formato mínimo) como aplicaciones registrables; fastfetch con presentación personalizada. Reutiliza el contenido ya renderizado en la perspectiva convencional sin duplicarlo.
-- Sin funcionalidades fuera de este módulo; no modificar el comportamiento de Bit/Disc Player salvo la adaptación mínima indicada en W07.
+| Pieza | Responsabilidad |
+|---|---|
+| `explorer-session.ts` | Navegación, historial y selección propios, independientes del `cwd` de la terminal. |
+| `markdown-viewer.ts` y `markdown.ts` | Estado del documento y modo; lectura del VFS y transformación a bloques tipados de un subconjunto Markdown. |
+| `FileExplorer.astro` y `MarkdownViewer.astro` | Presentación, controles y construcción del DOM; no son una segunda fuente de contenido. |
+| `application-registry.ts`, `perspective.ts` y `window-manager.ts` | Registro, traslado de la vista única y gestión de ventanas, foco y geometría. |
+| `terminal-session.ts` y `Terminal.astro` | Registro de comandos existente, sesión y representación textual y gráfica tipada de `fastfetch`. |
 
-## Criterios de aceptación verificables
-- [ ] Alcance anterior funciona en ES/EN, claro/oscuro, teclado y móvil 390px según aplique al módulo.
-- [ ] Sin JS: la perspectiva convencional SSR sigue mostrando el contenido completo.
-- [ ] Cero errores nuevos de consola; presupuestos de rendimiento de AGENTS.md sin regresión.
-- [ ] Una sola instancia funcional por aplicación (conteo de nodos/listeners/timers) tras abrir/cerrar/minimizar y cambiar de perspectiva.
+El VFS de [W03](W03_VIRTUAL_FILE_SYSTEM.md) es de solo lectura y no accede al sistema real. `portfolio-content.ts` construye el árbol localizado desde `copy.ts` y `bookContent.ts`; explorador y terminal usan el contrato de `virtual-fs.ts`, no una copia manual de los archivos. El visor y `cat` leen mediante `readFile`: Source conserva el contenido original. Véanse también [W04](W04_TERMINAL.md), [W00](W00_VIRTUAL_DESKTOP_ARCHITECTURE.md) y [ADR-0016](../../adr/0016-virtual-desktop-single-node-perspectives.md).
 
-## Pruebas
-Build (`cd frontend && npm run build`), checks puros del módulo cuando haya lógica en `.ts` (patrón `frontend/scripts/check-*.mjs`), validación CDP cuando aplique y regresión A02/A03/A04 + geometría M04. La escucha real y el lector de pantalla quedan para A06/M06.
+## Aplicaciones
 
-## Estrategia Git
-Rama `docs/w00-virtual-desktop-architecture` es solo W00; este módulo abre su propia rama `feature/w05-<slug>` desde `develop` actualizado, PR hacia `develop`, sin fusionar sin revisión del propietario.
+- **Explorador:** listado dinámico de archivos y carpetas, selección, ruta con breadcrumbs, atrás/adelante, subir y home; contador, errores e indicador de solo lectura. La apertura admite doble clic, teclado o botón explícito, alternativa al doble clic para táctil. No crea, edita, mueve, renombra ni elimina archivos.
+- **Visor:** valida la ruta con el VFS, rechaza directorios y archivos que no terminan en `.md`, muestra nombre, ruta, errores y modos Preview/Source con desplazamiento. Abrir otro archivo actualiza el visor existente. Preview soporta títulos niveles 1–3, párrafos, listas simples, negrita, cursiva, código inline y cercado y enlaces; no es un renderizador Markdown completo.
+- **Fastfetch:** combina nombre, alias, rol y stack de la fuente localizada con metadatos del entorno virtual, claramente simulado. El bloque usa logo y paleta decorativos y se adapta a ventanas estrechas; mantiene líneas de texto seleccionables. No consulta hardware ni sistema operativo del visitante. Solo la salida tipada `fastfetch` produce el bloque conocido; `echo`, `cat` y demás salida arbitraria siguen siendo texto.
 
-## Definición de terminado
-Criterios marcados con evidencia (comando/check), build verde y checkpoint privado actualizado. Sin evidencia, el estado sigue «en curso».
+## Seguridad y ciclo de vida
+
+El visor construye nodos conocidos con `createElement`, `createTextNode` y `textContent`, no interpreta HTML del Markdown ni carga sus imágenes como recursos. La allowlist de enlaces del código acepta `http://`, `https://` y `mailto:`; `javascript:`, `data:` y otros esquemas no admitidos permanecen como texto. Los enlaces llevan `rel="noopener noreferrer"`. Es una defensa para este subconjunto y estas rutas, no una auditoría de seguridad general ni garantía frente a toda entrada posible. El explorador usa `innerHTML` únicamente para un SVG constante de su botón, no para contenido del VFS.
+
+Las aplicaciones se registran con una vista SSR por aplicación. Según ADR-0016, la perspectiva traslada el mismo nodo, sin clonarlo; el gestor conserva su estado de ventana y la aplicación su estado en memoria durante la visita. Cerrar aparca la vista; reabrir o enfocar el visor reutiliza la instancia. Minimizar, maximizar, restaurar y cambiar de perspectiva no pretenden reiniciar navegación, selección, documento, modo ni sesión de terminal. Las acciones de ventana reutilizan el audio compartido; la inicialización y el cambio de perspectiva no deben emitir sonidos. Sin JavaScript permanece la presentación convencional SSR, no la interacción completa de las aplicaciones.
+
+## Evidencia acotada y pendientes
+
+El contexto de entrega reporta 39 checks unitarios W05, 9 de Chrome focalizados, 37 de ciclo de vida e historial de terminal y 19 de seguridad en navegador con fixture autónomo aislado (SSR sin JS ES/EN, reapertura desde el explorador y `cat`). También reporta 32 checks de layout móvil a 320/390 px en ES/EN y claro/oscuro, build v4 ES/EN y siete regresiones aprobadas. Son resultados de ejecuciones concretas, no reproducidos por esta edición documental; deben reconfirmarse contra el candidato final. El [registro local de ciclo de vida](../evidence/w05-professional-desktop-apps/04-lifecycle-browser-observations.txt) conserva una ejecución anterior final de 35 checks y explica el fallo inicial del comparador de líneas. La auditoría nativa de seguridad confirmó el alcance del fixture aislado: no demuestra inyección de Markdown arbitrario por la interfaz pública de un VFS de solo lectura ni seguridad exhaustiva.
+
+La [muestra inicial de rendimiento](../evidence/w05-professional-desktop-apps/05-performance-lab.txt) es CDP de laboratorio sobre un build preexistente cuya correspondencia con el árbol no se verificó. La [comparación W04/W05](../evidence/w05-professional-desktop-apps/07-performance-comparison.txt) usa dos builds y tres muestras locales por secuencia: ambos observaron tareas de al menos 50 ms solapadas con acciones comunes; el candidato W05 anterior al ajuste móvil mostró máximos mayores de tareas largas y muestras de layout más largas, sin demostrar causalidad ni regresión atribuible. Los experimentos A/B de renderizado y contención de layout no mostraron un beneficio fiable y no se aplicaron optimizaciones de rendimiento. Una comparación posterior del build actual W05 con W04 `e6f2c53` realizó seis ensayos de traza contrabalanceados, tres por build, en Chrome local a 390×844 y CPU 4×, sin limitar la red. En la acción de perspectiva virtual, las muestras de tarea larga fueron 100/98/96 ms en W04 y 124/123/117 ms en W05; las muestras de layout fueron 51,0/40,7/40,6 ms y 68,1/70,2/65,4 ms respectivamente. El contexto de entrega indica que `src` y `public` se copiaron y compararon sin diferencias con el candidato al construir; el log local está en `/tmp/gpjlz6S4/gentle-jobs-Xd1Sr6/job-30.log` y no es evidencia permanente. El solapamiento temporal no demuestra causalidad: esta muestra pequeña señala una **posible regresión de rendimiento aún sin resolver**, no una conclusión de campo ni de Lighthouse. Los indicadores LCP y CLS son locales, no de campo. No se midieron Lighthouse, INP, TBT ni los presupuestos completos de recursos; no se verifica el cumplimiento global ni la experiencia real.
+
+Las capturas locales del propietario incluyen [explorador y visor](../evidence/w05-professional-desktop-apps/01-explorer-viewer-projects.png), [fastfetch](../evidence/w05-professional-desktop-apps/02-fastfetch-graphic.png), [móvil virtual](../evidence/w05-professional-desktop-apps/03-mobile-virtual.png) y la [ruta completa actual del visor móvil](../evidence/w05-professional-desktop-apps/10-viewer-mobile-full-path.png). La [captura 09 anterior](../evidence/w05-professional-desktop-apps/09-viewer-mobile-fixed.png) se conserva y refleja el truncamiento previo de la ruta. Ninguna equivale a aprobación visual.
+
+Pendientes: revisión humana visual y funcional, tacto en dispositivo real, calidad audible y validación de accesibilidad con lector de pantalla. La simulación táctil, los checks de consola y el fallback SSR cubren únicamente los escenarios ejecutados. Revalidar las regresiones y presupuestos aplicables sobre el candidato final antes de la entrega; no inferir aprobación del propietario ni fusionar la PR automáticamente. W06 y la integración de iconos de archivos sobre el escritorio quedan fuera de este módulo.

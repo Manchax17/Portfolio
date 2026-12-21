@@ -1,0 +1,332 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../../experiments/visual-foundation/copy';
+import { buildPortfolioVirtualFileSystem } from './portfolio-content.ts';
+import { createExplorerSession, listCurrent } from './explorer-session.ts';
+
+/* W05 File Explorer: registrable VFS browser (read-only). SSR lists the
+   virtual home so the conventional perspective works without JS; the
+   script binds the singleton session (independent of the terminal cwd). */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const initialFs = buildPortfolioVirtualFileSystem(lang);
+const initialSession = createExplorerSession(initialFs);
+const initialListing = listCurrent(initialSession);
+const initialEntries = initialListing.ok ? initialListing.value : [];
+---
+
+<section class="explorer" data-file-explorer data-lang={lang} aria-label={t.fileExplorer}>
+	<div class="explorer-toolbar">
+		<button type="button" class="explorer-btn" data-explorer-back disabled aria-label={t.explorerBack} title={t.explorerBack}>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+		</button>
+		<button type="button" class="explorer-btn" data-explorer-forward disabled aria-label={t.explorerForward} title={t.explorerForward}>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+		</button>
+		<button type="button" class="explorer-btn" data-explorer-up aria-label={t.explorerUp} title={t.explorerUp}>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+		</button>
+		<button type="button" class="explorer-btn" data-explorer-home aria-label={t.explorerHome} title={t.explorerHome}>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg>
+		</button>
+		<nav class="explorer-crumbs" data-explorer-crumbs aria-label="Path"></nav>
+		<span class="explorer-badge">{t.explorerReadOnly}</span>
+	</div>
+	<ul class="explorer-list" data-explorer-list>
+		{initialEntries.map(node => (
+			<li class="explorer-row" data-explorer-row data-path={`/${node.name}`} data-kind={node.type === 'directory' ? 'directory' : 'file'}>
+				<button type="button" class="explorer-name" data-explorer-select>
+					{node.type === 'directory' ? '📁' : '📄'}<span>{node.name}{node.type === 'directory' ? '/' : ''}</span>
+				</button>
+				<button type="button" class="explorer-open" data-explorer-open aria-label={`${t.explorerOpen}: ${node.name}`} title={t.explorerOpen}>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+				</button>
+			</li>
+		))}
+	</ul>
+	<p class="explorer-status" data-explorer-status role="status"></p>
+	<p class="explorer-count" data-explorer-count>{initialEntries.length} {t.explorerItems}</p>
+</section>
+
+<style>
+	.explorer {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		border: 1px solid var(--vf-border-strong);
+		border-radius: 0.78rem;
+		background: var(--vf-surface);
+		box-shadow: var(--vf-shadow-sm);
+		overflow: hidden;
+		font-size: 0.9rem;
+	}
+	.explorer-toolbar {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.45rem 0.6rem;
+		background: var(--vf-surface-inset);
+		border-bottom: 1px solid var(--vf-border);
+		flex-wrap: wrap;
+	}
+	.explorer-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid transparent;
+		border-radius: 0.55rem;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		cursor: pointer;
+	}
+	.explorer-btn:hover:not(:disabled) {
+		border-color: var(--vf-border);
+		color: var(--vf-text);
+	}
+	.explorer-btn:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.explorer-btn:focus-visible,
+	.explorer-name:focus-visible,
+	.explorer-open:focus-visible,
+	.explorer-crumb:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.explorer-crumbs {
+		display: flex;
+		align-items: center;
+		gap: 0.15rem;
+		flex: 1;
+		min-width: 0;
+		overflow-x: auto;
+		font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		font-size: 0.8rem;
+	}
+	.explorer-crumb {
+		border: 0;
+		background: transparent;
+		color: var(--vf-accent-ink);
+		font: inherit;
+		padding: 0.4rem 0.35rem;
+		min-height: 44px;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+	.explorer-badge {
+		flex: none;
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--vf-accent-ink);
+		border: 1px solid color-mix(in srgb, var(--vf-accent) 45%, transparent);
+		border-radius: 999px;
+		padding: 0.15rem 0.5rem;
+	}
+	.explorer-list {
+		list-style: none;
+		margin: 0;
+		padding: 0.4rem;
+		overflow-y: auto;
+		max-height: 20rem;
+	}
+	.explorer-row {
+		display: flex;
+		align-items: center;
+		gap: 0.2rem;
+		border-radius: 0.55rem;
+	}
+	.explorer-row.is-selected {
+		background: color-mix(in srgb, var(--vf-accent) 18%, transparent);
+	}
+	.explorer-name {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		min-height: 44px;
+		padding: 0.45rem 0.6rem;
+		border: 0;
+		background: transparent;
+		color: var(--vf-text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		min-width: 0;
+	}
+	.explorer-name span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.explorer-open {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		min-width: 44px;
+		min-height: 44px;
+		border: 0;
+		border-radius: 0.55rem;
+		background: transparent;
+		color: var(--vf-accent-ink);
+		cursor: pointer;
+	}
+	.explorer-open:hover {
+		background: color-mix(in srgb, var(--vf-accent) 16%, transparent);
+	}
+	.explorer-status {
+		margin: 0;
+		padding: 0 0.8rem;
+		color: #d64560;
+		font-size: 0.82rem;
+		min-height: 1.2rem;
+	}
+	.explorer-count {
+		margin: 0;
+		padding: 0.45rem 0.8rem;
+		border-top: 1px solid var(--vf-border);
+		color: var(--vf-text-muted);
+		font-size: 0.78rem;
+	}
+</style>
+
+<script>
+	import { buildPortfolioVirtualFileSystem } from './portfolio-content.ts';
+	import {
+		breadcrumbsFor,
+		canGoBack,
+		canGoForward,
+		createExplorerSession,
+		goBack,
+		goForward,
+		goHome,
+		goUp,
+		listCurrent,
+		navigateToPath,
+		resolveOpenTarget,
+		selectPath,
+	} from './explorer-session.ts';
+
+	const root = document.querySelector<HTMLElement>('[data-file-explorer]');
+	if (root) {
+		const lang = root.dataset.lang === 'en' ? 'en' : 'es';
+		const session = createExplorerSession(buildPortfolioVirtualFileSystem(lang));
+		const listEl = root.querySelector<HTMLElement>('[data-explorer-list]')!;
+		const crumbsEl = root.querySelector<HTMLElement>('[data-explorer-crumbs]')!;
+		const statusEl = root.querySelector<HTMLElement>('[data-explorer-status]')!;
+		const countEl = root.querySelector<HTMLElement>('[data-explorer-count]')!;
+		const backBtn = root.querySelector<HTMLButtonElement>('[data-explorer-back]')!;
+		const forwardBtn = root.querySelector<HTMLButtonElement>('[data-explorer-forward]')!;
+
+		const iconFor = (kind: string) => (kind === 'directory' ? '📁' : '📄');
+
+		const render = () => {
+			const listed = listCurrent(session);
+			listEl.replaceChildren();
+			if (!listed.ok) {
+				statusEl.textContent = listed.error.message;
+				countEl.textContent = '0';
+				return;
+			}
+			statusEl.textContent = '';
+			for (const node of listed.value) {
+				const path = session.cwd === '/' ? `/${node.name}` : `${session.cwd}/${node.name}`;
+				const li = document.createElement('li');
+				li.className = 'explorer-row' + (session.selectedPath === path ? ' is-selected' : '');
+				li.dataset.explorerRow = '';
+				li.dataset.path = path;
+				li.dataset.kind = node.type;
+				const nameBtn = document.createElement('button');
+				nameBtn.type = 'button';
+				nameBtn.className = 'explorer-name';
+				nameBtn.dataset.explorerSelect = '';
+				const glyph = document.createElement('span');
+				glyph.setAttribute('aria-hidden', 'true');
+				glyph.textContent = iconFor(node.type);
+				const label = document.createElement('span');
+				label.textContent = node.type === 'directory' ? `${node.name}/` : node.name;
+				nameBtn.append(glyph, label);
+				nameBtn.addEventListener('click', () => {
+					selectPath(session, path);
+					for (const row of listEl.querySelectorAll<HTMLElement>('[data-explorer-row]')) {
+						row.classList.toggle('is-selected', row.dataset.path === session.selectedPath);
+					}
+				});
+				nameBtn.addEventListener('dblclick', () => openEntry(path));
+				nameBtn.addEventListener('keydown', (event: KeyboardEvent) => {
+					if (event.key === 'Enter') {
+						event.preventDefault();
+						openEntry(path, true);
+					}
+				});
+				const openBtn = document.createElement('button');
+				openBtn.type = 'button';
+				openBtn.className = 'explorer-open';
+				openBtn.dataset.explorerOpen = '';
+				openBtn.setAttribute('aria-label', `${lang === 'es' ? 'Abrir' : 'Open'}: ${node.name}`);
+				openBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>';
+				openBtn.addEventListener('click', () => openEntry(path));
+				li.append(nameBtn, openBtn);
+				listEl.appendChild(li);
+			}
+			crumbsEl.replaceChildren();
+			for (const [index, crumb] of breadcrumbsFor(session).entries()) {
+				if (index > 0) {
+					const sep = document.createElement('span');
+					sep.setAttribute('aria-hidden', 'true');
+					sep.textContent = '/';
+					crumbsEl.appendChild(sep);
+				}
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'explorer-crumb';
+				btn.textContent = crumb.label;
+				btn.addEventListener('click', () => {
+					navigateToPath(session, crumb.path);
+					render();
+				});
+				crumbsEl.appendChild(btn);
+			}
+			backBtn.disabled = !canGoBack(session);
+			forwardBtn.disabled = !canGoForward(session);
+			countEl.textContent = `${listed.value.length}`;
+		};
+
+		const openEntry = (path: string, keyboard = false) => {
+			const target = resolveOpenTarget(session, path);
+			if (!target.ok) {
+				statusEl.textContent = target.error.message;
+				return;
+			}
+			selectPath(session, target.value.path);
+			if (target.value.kind === 'directory') {
+				navigateToPath(session, target.value.path);
+				render();
+				if (keyboard) (listEl.querySelector<HTMLButtonElement>('[data-explorer-select]') ?? root.querySelector<HTMLButtonElement>('[data-explorer-up]'))?.focus();
+			} else {
+				window.dispatchEvent(new CustomEvent('vdesktopopenapp', { detail: { appId: 'viewer' } }));
+				window.dispatchEvent(new CustomEvent('openmarkdown', { detail: { path: target.value.path } }));
+				render();
+				if (keyboard) document.querySelector<HTMLButtonElement>('[data-markdown-viewer] [data-md-mode][aria-pressed="true"]')?.focus();
+			}
+		};
+
+		backBtn.addEventListener('click', () => { goBack(session); render(); });
+		forwardBtn.addEventListener('click', () => { goForward(session); render(); });
+		root.querySelector<HTMLButtonElement>('[data-explorer-up]')?.addEventListener('click', () => { goUp(session); render(); });
+		root.querySelector<HTMLButtonElement>('[data-explorer-home]')?.addEventListener('click', () => { goHome(session); render(); });
+
+		render();
+	}
+</script>

@@ -115,6 +115,45 @@ const t = getExperimentCopy(lang);
 		outline-offset: 2px;
 		border-radius: 0.3rem;
 	}
+	/* W05 fastfetch graphic block (decorative logo/palette, real text rows). */
+	.terminal-app :global(.ff-block) {
+		display: flex;
+		gap: 1.1rem;
+		align-items: flex-start;
+		margin: 0.4rem 0;
+		flex-wrap: wrap;
+	}
+	.terminal-app :global(.ff-logo) {
+		margin: 0;
+		color: var(--term-prompt);
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.terminal-app :global(.ff-body) {
+		flex: 1;
+		min-width: 12rem;
+	}
+	.terminal-app :global(.ff-row) {
+		display: flex;
+		gap: 0.7rem;
+	}
+	.terminal-app :global(.ff-key) {
+		flex: none;
+		width: 5.2rem;
+		color: var(--term-accent);
+		font-weight: 700;
+	}
+	.terminal-app :global(.ff-palette) {
+		display: flex;
+		gap: 0.3rem;
+		margin-top: 0.5rem;
+	}
+	.terminal-app :global(.ff-palette i) {
+		width: 1.1rem;
+		height: 1.1rem;
+		border-radius: 0.25rem;
+		display: inline-block;
+	}
 </style>
 
 <script>
@@ -153,6 +192,64 @@ const t = getExperimentCopy(lang);
 		const renderPrompt = () => {
 			promptEl.textContent = promptFor(session);
 		};
+		/* W05 fastfetch rich block: known structured data rendered as safe,
+		   selectable DOM text; the logo and palette are decorative. */
+		const appendFastfetchBlock = (info: { name: string; alias: string; role: string; stack: string; theme: string }) => {
+			const block = document.createElement('div');
+			block.className = 'ff-block';
+			block.setAttribute('data-fastfetch-block', '');
+			const logo = document.createElement('pre');
+			logo.className = 'ff-logo';
+			logo.setAttribute('aria-hidden', 'true');
+			logo.textContent = [
+				'  /\\  ',
+				' /  \\ ',
+				'/____\\',
+				' Pink',
+				' Noir ',
+			].join('\n');
+			const body = document.createElement('div');
+			body.className = 'ff-body';
+			const L = (es: string, en: string) => (lang === 'es' ? es : en);
+			const rows: [string, string][] = [
+				[L('Nombre', 'Name'), info.name],
+				['Alias', info.alias],
+				[L('Rol', 'Role'), info.role],
+				['OS', `Pink Noir Web OS ${L('(virtual)', '(virtual)')}`],
+				[L('Shell', 'Shell'), `bash ${L('(simulada)', '(simulated)')}`],
+				[L('Sistema de archivos', 'File system'), `${L('Virtual, solo lectura', 'Virtual, read-only')} (${session.fs.home})`],
+				[L('Tema', 'Theme'), info.theme],
+				['Runtime', L('Web (Astro, estatico)', 'Web (Astro, static)')],
+				['Stack', info.stack],
+			];
+			for (const [label, value] of rows) {
+				const row = document.createElement('div');
+				row.className = 'ff-row';
+				const k = document.createElement('span');
+				k.className = 'ff-key';
+				k.textContent = label;
+				const v = document.createElement('span');
+				v.textContent = value;
+				row.append(k, v);
+				body.appendChild(row);
+			}
+			const palette = document.createElement('div');
+			palette.className = 'ff-palette';
+			palette.setAttribute('aria-hidden', 'true');
+			for (const color of ['#f6a8c1', '#ffd9e2', '#c9b8f2', '#ee6c9e', '#3d5a80', '#68ad92']) {
+				const swatch = document.createElement('i');
+				swatch.style.background = color;
+				palette.appendChild(swatch);
+			}
+			body.appendChild(palette);
+			block.append(logo, body);
+			outputEl.appendChild(block);
+			while (outputEl.children.length > TERMINAL_LIMITS.maxOutputLines) {
+				outputEl.firstElementChild?.remove();
+			}
+			outputEl.scrollTop = outputEl.scrollHeight;
+		};
+
 		const appendLine = (text: string, isError = false) => {
 			const line = document.createElement('div');
 			line.className = isError ? 'terminal-line terminal-error' : 'terminal-line';
@@ -176,7 +273,8 @@ const t = getExperimentCopy(lang);
 			if (result.clear) {
 				outputEl.replaceChildren();
 			} else {
-				for (const line of result.lines) appendLine(line);
+				if (result.rich?.kind === 'fastfetch') appendFastfetchBlock(result.rich.info);
+				else for (const line of result.lines) appendLine(line);
 				if (result.error) appendLine(result.error, true);
 			}
 			if (raw.trim()) {

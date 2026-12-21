@@ -10,7 +10,7 @@
 7. **W02** Gestor de ventanas (abrir/cerrar, arrastre, minimizar, maximizar/restaurar, foco, orden, límites, teclado, táctil/móvil, sonidos vía `audio.ts`).
 8. **W03** Sistema de archivos virtual.
 9. **W04** Terminal Bash simulada (sin ejecutar comandos reales ni acceder al FS real del visitante).
-10. **W05** `fastfetch`, explorador de archivos y visor Markdown.
+10. **W05** `fastfetch`, explorador de archivos y visor Markdown. *(Candidato en curso; revisión visual y funcional pendiente; ver [W05](W05_APPS.md).)*
 11. **W06** Integración del escritorio profesional (instancia 01, dentro de Sobre mí).
 12. **W07** Integración del escritorio de accesorios (instancia 02: Bit y Disc Player como ventanas, reutilizando `VirtualPet.astro`/`DiscPlayer.astro` y su estado; no reimplementar).
 13. **C00–C05** Codec Communication (ver extensión abajo).

@@ -1,0 +1,285 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../../experiments/visual-foundation/copy';
+import { buildPortfolioVirtualFileSystem } from './portfolio-content.ts';
+import { readFile } from './virtual-fs.ts';
+
+/* W05 Markdown viewer: single registrable instance. SSR shows about.md as
+   escaped source text (no-JS fallback); with JS it renders the safe
+   typed preview from markdown.ts. Explorer opens files by dispatching
+   'openmarkdown' — this binder updates the same instance in place. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const fs0 = buildPortfolioVirtualFileSystem(lang);
+const initial = readFile(fs0, '/', '/home/manchax17/about.md');
+const initialContent = initial.ok ? initial.value : '';
+---
+
+<section class="md-viewer" data-markdown-viewer data-lang={lang} aria-label={t.markdownViewer}>
+	<div class="md-toolbar">
+		<div class="md-head">
+			<span class="md-name" data-md-name>about.md</span>
+			<span class="md-path" data-md-path>/home/manchax17/about.md</span>
+		</div>
+		<span class="md-badge">{t.explorerReadOnly}</span>
+		<div class="md-modes" role="group" aria-label={t.markdownViewer}>
+			<button type="button" class="md-mode" data-md-mode="preview" aria-pressed="true">{t.viewerPreview}</button>
+			<button type="button" class="md-mode" data-md-mode="source" aria-pressed="false">{t.viewerSource}</button>
+		</div>
+	</div>
+	<div class="md-body" data-md-body>
+		<pre class="md-source" data-md-source>{initialContent}</pre>
+		<div class="md-preview" data-md-preview hidden></div>
+	</div>
+	<p class="md-status" data-md-status role="status"></p>
+</section>
+
+<style>
+	.md-viewer {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		border: 1px solid var(--vf-border-strong);
+		border-radius: 0.78rem;
+		background: var(--vf-surface);
+		box-shadow: var(--vf-shadow-sm);
+		overflow: hidden;
+	}
+	.md-toolbar {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+		padding: 0.5rem 0.7rem;
+		background: var(--vf-surface-inset);
+		border-bottom: 1px solid var(--vf-border);
+	}
+	.md-head {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		flex: 1 1 100%;
+	}
+	.md-name {
+		min-width: 0;
+		overflow-wrap: anywhere;
+		font-weight: 700;
+		color: var(--vf-text);
+	}
+	.md-path {
+		font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		font-size: 0.75rem;
+		color: var(--vf-text-muted);
+		overflow-wrap: anywhere;
+	}
+	.md-badge {
+		flex: none;
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--vf-accent-ink);
+		border: 1px solid color-mix(in srgb, var(--vf-accent) 45%, transparent);
+		border-radius: 999px;
+		padding: 0.15rem 0.5rem;
+	}
+	.md-modes {
+		display: inline-flex;
+		gap: 0.3rem;
+	}
+	.md-mode {
+		min-height: 44px;
+		padding: 0.4rem 0.7rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.md-mode[aria-pressed='true'] {
+		background: var(--vf-accent);
+		border-color: transparent;
+		color: var(--vf-on-accent);
+	}
+	.md-mode:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.md-body {
+		overflow-y: auto;
+		max-height: 22rem;
+		padding: 1rem 1.15rem;
+	}
+	.md-body[hidden] {
+		display: none;
+	}
+	.md-source {
+		margin: 0;
+		font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		font-size: 0.85rem;
+		white-space: pre-wrap;
+		word-break: break-word;
+		color: var(--vf-text);
+	}
+	.md-preview h1,
+	.md-preview h2,
+	.md-preview h3 {
+		color: var(--vf-accent-ink);
+		line-height: 1.25;
+	}
+	.md-preview p,
+	.md-preview li {
+		color: var(--vf-text);
+		line-height: 1.55;
+	}
+	.md-preview code {
+		font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		background: var(--vf-surface-inset);
+		border-radius: 0.3rem;
+		padding: 0.05rem 0.3rem;
+	}
+	.md-preview pre {
+		background: var(--vf-surface-inset);
+		border-radius: 0.6rem;
+		padding: 0.8rem;
+		overflow-x: auto;
+	}
+	.md-preview pre code {
+		background: transparent;
+		padding: 0;
+	}
+	.md-preview a {
+		color: var(--vf-accent-ink);
+		text-decoration: underline;
+	}
+	.md-status {
+		margin: 0;
+		padding: 0 0.8rem 0.4rem;
+		color: #d64560;
+		font-size: 0.82rem;
+		min-height: 1.1rem;
+	}
+</style>
+
+<script>
+	import { buildPortfolioVirtualFileSystem } from './portfolio-content.ts';
+	import {
+		createMarkdownViewerState,
+		openMarkdownFile,
+		setViewMode,
+		type MarkdownViewMode,
+	} from './markdown-viewer.ts';
+	import type { InlineSegment, MarkdownBlock } from './markdown.ts';
+
+	const root = document.querySelector<HTMLElement>('[data-markdown-viewer]');
+	if (root) {
+		const lang = root.dataset.lang === 'en' ? 'en' : 'es';
+		const fs = buildPortfolioVirtualFileSystem(lang);
+		const state = createMarkdownViewerState();
+		const nameEl = root.querySelector<HTMLElement>('[data-md-name]')!;
+		const pathEl = root.querySelector<HTMLElement>('[data-md-path]')!;
+		const bodyEl = root.querySelector<HTMLElement>('[data-md-body]')!;
+		const sourceEl = root.querySelector<HTMLElement>('[data-md-source]')!;
+		const previewEl = root.querySelector<HTMLElement>('[data-md-preview]')!;
+		const statusEl = root.querySelector<HTMLElement>('[data-md-status]')!;
+		const modeButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-md-mode]')];
+
+		const renderSegments = (parent: HTMLElement, segments: InlineSegment[]) => {
+			for (const seg of segments) {
+				let node: Node = document.createTextNode(seg.text);
+				if (seg.code) {
+					const code = document.createElement('code');
+					code.textContent = seg.text;
+					node = code;
+				} else if (seg.href) {
+					const a = document.createElement('a');
+					a.href = seg.href;
+					a.textContent = seg.text;
+					a.rel = 'noopener noreferrer';
+					if (seg.href.startsWith('http')) a.target = '_blank';
+					node = a;
+				} else {
+					if (seg.bold) {
+						const strong = document.createElement('strong');
+						strong.textContent = seg.text;
+						node = strong;
+					}
+					if (seg.italic) {
+						const em = document.createElement('em');
+						em.textContent = seg.text;
+						node = em;
+					}
+				}
+				parent.appendChild(node);
+			}
+		};
+
+		const render = (blocks: MarkdownBlock[] | null) => {
+			nameEl.textContent = state.name ?? '—';
+			pathEl.textContent = state.path ?? '—';
+			statusEl.textContent = state.error ?? '';
+			sourceEl.textContent = state.content ?? '';
+			for (const btn of modeButtons) {
+				btn.setAttribute('aria-pressed', String(btn.dataset.mdMode === state.mode));
+			}
+			const preview = state.mode === 'preview';
+			previewEl.hidden = !preview;
+			sourceEl.hidden = preview;
+			if (!preview || !blocks) return;
+			previewEl.replaceChildren();
+			for (const block of blocks) {
+				if (block.type === 'heading') {
+					const h = document.createElement(`h${block.level}`);
+					renderSegments(h, block.segments);
+					previewEl.appendChild(h);
+				} else if (block.type === 'paragraph') {
+					const p = document.createElement('p');
+					renderSegments(p, block.segments);
+					previewEl.appendChild(p);
+				} else if (block.type === 'list') {
+					const ul = document.createElement('ul');
+					for (const item of block.items) {
+						const li = document.createElement('li');
+						renderSegments(li, item);
+						ul.appendChild(li);
+					}
+					previewEl.appendChild(ul);
+				} else {
+					const pre = document.createElement('pre');
+					const code = document.createElement('code');
+					code.textContent = block.text;
+					pre.appendChild(code);
+					previewEl.appendChild(pre);
+				}
+			}
+		};
+
+		let currentBlocks: MarkdownBlock[] | null = null;
+		const open = (path: string) => {
+			const opened = openMarkdownFile(state, fs, path);
+			currentBlocks = opened.ok ? opened.value : null;
+			render(currentBlocks);
+		};
+
+		for (const btn of modeButtons) {
+			btn.addEventListener('click', () => {
+				setViewMode(state, btn.dataset.mdMode as MarkdownViewMode);
+				render(currentBlocks);
+			});
+		}
+
+		window.addEventListener('openmarkdown', (event: Event) => {
+			const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+			if (path) open(path);
+		});
+
+		// Initial document (about.md) rendered through the same safe path.
+		open('/home/manchax17/about.md');
+		bodyEl.scrollTop = 0;
+	}
+</script>

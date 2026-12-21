@@ -84,6 +84,28 @@ check('resize clamps to minimums', m.windows.pet.bounds.width >= 260 && m.window
 m = resizeWindow(m, 'pet', 99999, 99999, WS);
 check('resize clamps to workspace', m.windows.pet.bounds.width <= WS.width && m.windows.pet.bounds.height <= WS.height);
 
+// W04 geometry remains reachable, including persisted positions below the workspace.
+for (const appId of ['terminal', 'explorer', 'viewer']) {
+	const apps = [appId];
+	const expected = { x: 120, y: 500, width: 560, height: 520 };
+	const same = (actual, bounds) => JSON.stringify(actual) === JSON.stringify(bounds);
+	let state = openWindow(createWindowManagerState(apps, WS), appId);
+	state = moveWindow(state, appId, 120, 500, WS);
+	check(`${appId} move preserves W04 geometry and reachable title`, same(state.windows[appId].bounds, expected) && state.windows[appId].bounds.y <= WS.height - 44);
+	const raw = JSON.stringify({ [appId]: { bounds: expected, status: 'open', maximized: false } });
+	let restored = parseWindowManager(raw, apps, WS);
+	check(`${appId} persisted restore preserves W04 geometry`, same(restored.windows[appId].bounds, expected) && restored.windows[appId].status === 'open');
+	restored = resizeWindow(restored, appId, 400, 300, WS);
+	const resized = { x: 120, y: 500, width: 400, height: 300 };
+	check(`${appId} resize preserves position`, same(restored.windows[appId].bounds, resized));
+	restored = toggleMaximizeWindow(restored, appId, WS);
+	check(`${appId} maximize fills workspace`, same(restored.windows[appId].bounds, { x: 0, y: 0, width: 1000, height: 600 }));
+	restored = toggleMaximizeWindow(restored, appId, WS);
+	check(`${appId} unmaximize restores geometry`, same(restored.windows[appId].bounds, resized));
+	state = moveWindow(state, appId, 99999, 99999, WS);
+	check(`${appId} extreme move retains title access`, same(state.windows[appId].bounds, { x: 920, y: 556, width: 560, height: 520 }));
+}
+
 // Unknown apps are ignored by operations
 check('unknown app open ignored', openWindow(m, 'nope').windows.nope === undefined);
 

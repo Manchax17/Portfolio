@@ -7,6 +7,8 @@ import VirtualPet from './VirtualPet.astro';
 import DiscPlayer from './DiscPlayer.astro';
 import VirtualDesktop from './virtual-desktop/VirtualDesktop.astro';
 import Terminal from './virtual-desktop/Terminal.astro';
+import FileExplorer from './virtual-desktop/FileExplorer.astro';
+import MarkdownViewer from './virtual-desktop/MarkdownViewer.astro';
 import { createProfessionalApps } from './virtual-desktop/application-registry';
 import './desktop.css';
 
@@ -21,7 +23,12 @@ const files = [
 ] as const;
 /* W01 professional instance: existing editor/terminal panes are its first
    hostable views; files/explorer apps arrive in W05/W06. */
-const proApps = createProfessionalApps({ editor: im.editorTitle, terminal: 'Terminal' });
+const proApps = createProfessionalApps({
+	editor: im.editorTitle,
+	terminal: 'Terminal',
+	explorer: t.fileExplorer,
+	viewer: t.markdownViewer,
+});
 ---
 
 <PortfolioBand id="sobre-mi" number="02" label={t.rail[1]}>
@@ -71,6 +78,12 @@ const proApps = createProfessionalApps({ editor: im.editorTitle, terminal: 'Term
 				{/* W04: real simulated Bash terminal replaces the button mock;
 				    the editor panes above remain the conventional file views. */}
 				<Terminal lang={Astro.props.lang} />
+				</div>
+				<div data-vdesktop-host-for="explorer" style="display:contents">
+					<FileExplorer lang={Astro.props.lang} />
+				</div>
+				<div data-vdesktop-host-for="viewer" style="display:contents">
+					<MarkdownViewer lang={Astro.props.lang} />
 				</div>
 			</div>
 		</div>
