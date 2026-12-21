@@ -162,11 +162,20 @@ export function parseInline(text: string): InlineSegment[] {
 				continue;
 			}
 		}
-		// plain run until the next special character
+		// A bare URL is one token, including any formatting markers in its path.
 		let j = i + 1;
 		while (j < text.length && !['`', '*', '\\', '['].includes(text[j])) j++;
-		pushText(text.slice(i, j));
-		i = j;
+		BARE_URL_RE.lastIndex = 0;
+		const url = BARE_URL_RE.exec(text.slice(i));
+		BARE_URL_RE.lastIndex = 0;
+		if (url && i + url.index < j) {
+			pushText(text.slice(i, i + url.index));
+			pushSegment(segments, isSafeHref(url[0]) ? { text: url[0], href: url[0] } : { text: url[0] });
+			i += url.index + url[0].length;
+		} else {
+			pushText(text.slice(i, j));
+			i = j;
+		}
 	}
 	return segments;
 }

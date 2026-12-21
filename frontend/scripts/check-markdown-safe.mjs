@@ -131,5 +131,23 @@ check('HTTP URLs require valid hostnames', () => {
 	assert.equal(isSafeHref('https://example.com/a'), true);
 });
 
+check('bare HTTP URLs retain asterisks in text and href', () => {
+	for (const url of ['https://example.com/a*b*c', 'http://example.com/a*b*c']) {
+		assert.deepEqual(parseInline(url), [{ text: url, href: url }]);
+	}
+});
+check('bare URLs preserve adjacent formatting', () => {
+	const url = 'https://example.com/a*b*c';
+	assert.deepEqual(parseInline(`*before* ${url} **after**`), [
+		{ text: 'before', italic: true }, { text: ' ' }, { text: url, href: url },
+		{ text: ' ' }, { text: 'after', bold: true },
+	]);
+});
+check('unsafe bare protocols and invalid HTTP URLs do not become links', () => {
+	for (const input of ['javascript:evil', 'data:text/html,evil', 'ftp://example.com/a*b*c', 'https://']) {
+		assert.deepEqual(links(parseInline(input)), []);
+	}
+});
+
 console.log(`\n${checks - failures}/${checks} PASS${failures ? `; ${failures} FAILURE(S)` : ''}`);
 process.exitCode = failures ? 1 : 0;
