@@ -14,7 +14,9 @@
 | A03 | [Motor de Audio 8 Bits](A03_AUDIO_8BIT.md) | Integrado (PR #26); escucha real confirmada por el propietario |
 | A04 | [Reproductor de Discos](A04_DISC_PLAYER.md) | Implementado; pendiente revisión del propietario (dep. A01) |
 | W00 | [Arquitectura del escritorio virtual](W00_VIRTUAL_DESKTOP_ARCHITECTURE.md) + [ADR-0016](../../adr/0016-virtual-desktop-single-node-perspectives.md) | Documentado; pendiente revisión del propietario |
-| W01–W08 | Virtual Desktop (componente→gestor→FS→terminal→integraciones→preferencias) | Comprometido, sin iniciar; módulos `W0N_*.md` creados; ver [roadmap](ACCESSORIES_ROADMAP.md) |
+| W01–W04 | Virtual Desktop (componente, gestor, VFS y terminal) | Integrados hasta W04; ver módulos `W0N_*.md` |
+| W05 | [Explorador, visor y fastfetch](W05_APPS.md) | Candidato en curso; revisión visual y funcional pendiente |
+| W06–W08 | Integraciones y preferencias | Planificados; no iniciarlos desde W05; ver [roadmap](ACCESSORIES_ROADMAP.md) |
 | C00–C05 | Codec Communication | Comprometido, sin iniciar (fotografía de referencia pendiente) |
 | A05 | [Integración de Preferencias](A05_PREFERENCES.md) | Planificado; ahora A05/W08 con perspectivas (dep. A02+A04+W) |
 | A06 | [Validación Integral](A06_INTEGRATED_VALIDATION.md) | Planificado; ahora A06/M06 (dep. A01–A05+W+C) |
