@@ -68,15 +68,11 @@ export function clampBounds(bounds: WindowBounds, workspace: WorkspaceSize): Win
 		-(width - MIN_VISIBLE_X),
 		Math.max(0, workspace.width - MIN_VISIBLE_X),
 	);
-	let y = clamp(
+	const y = clamp(
 		finite(bounds.y, 16),
 		0,
 		Math.max(0, workspace.height - MIN_VISIBLE_TITLE),
 	);
-	// Keep the whole window inside the workspace when it fits (never over
-	// the taskbar/dock); title-visibility clamp above still applies for
-	// oversized heights, which cannot occur after the height clamp.
-	if (y + height > workspace.height) y = Math.max(0, workspace.height - height);
 	return { x, y, width, height };
 }
 
