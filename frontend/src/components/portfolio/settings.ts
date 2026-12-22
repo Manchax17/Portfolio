@@ -200,6 +200,7 @@ export function initSettings(): void {
 	const backdrop = document.querySelector<HTMLElement>('[data-settings-backdrop]');
 	const mobileQuery = window.matchMedia('(max-width: 48rem)');
 	let savedScroll: number | undefined;
+	let savedOverflow = '';
 
 	const setOpen = (open: boolean, focusPanel = true) => {
 		panel.classList.toggle('is-open', open);
@@ -208,10 +209,11 @@ export function initSettings(): void {
 		if (open && mobileQuery.matches) {
 			// Bottom-sheet mode: lock background scroll, restore on close.
 			savedScroll = window.scrollY;
+			savedOverflow = document.body.style.overflow;
 			document.body.style.overflow = 'hidden';
 		}
 		if (!open && savedScroll !== undefined) {
-			document.body.style.overflow = '';
+			document.body.style.overflow = savedOverflow;
 			window.scrollTo(0, savedScroll);
 			savedScroll = undefined;
 		}
@@ -226,7 +228,7 @@ export function initSettings(): void {
 		if (!isOpen()) return;
 		backdrop?.classList.toggle('is-visible', mobileQuery.matches);
 		if (!mobileQuery.matches && savedScroll !== undefined) {
-			document.body.style.overflow = '';
+			document.body.style.overflow = savedOverflow;
 			window.scrollTo(0, savedScroll);
 			savedScroll = undefined;
 		}

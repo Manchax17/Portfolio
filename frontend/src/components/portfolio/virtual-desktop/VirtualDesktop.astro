@@ -55,6 +55,7 @@ const t = getExperimentCopy(lang);
 	</div>
 
 	<div class="vdesktop-surface" data-vdesktop-surface hidden>
+		<span class="vdesktop-status" role="status" data-vdesktop-status data-expanded={t.desktopExpandedStatus} data-integrated={t.desktopIntegratedStatus}></span>
 		<div class="vdesktop-icons" role="group" aria-label={label}>
 			{apps.map(app => (
 				<DesktopIcon appId={app.id} label={app.label} openLabel={t.desktopOpenApp} icon={app.icon} />
@@ -104,7 +105,13 @@ const t = getExperimentCopy(lang);
 						<span class="vdesktop-task-label">{app.label}</span>
 					</button>
 				))}
+				<button type="button" class="vdesktop-mode" data-vdesktop-expand aria-label={t.desktopExpand} title={t.desktopExpand}>
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+				</button>
 			</span>
+			<button type="button" class="vdesktop-mode" data-vdesktop-exit-expanded aria-label={t.desktopExitExpanded} title={t.desktopExitExpanded} hidden>
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4" /></svg>
+			</button>
 			<DesktopSystemTray lang={lang} />
 			<button
 				type="button"
@@ -185,6 +192,42 @@ const t = getExperimentCopy(lang);
 			linear-gradient(204deg, transparent 53%, #4b315b 53.2% 70%, transparent 70.2%),
 			linear-gradient(180deg, #281a38 0%, #693557 60%, #37213e 100%);
 	}
+	.vdesktop-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.vdesktop-mode {
+		flex: none;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.6rem;
+		background: var(--vf-surface);
+		color: var(--vf-text);
+		cursor: pointer;
+	}
+	.vdesktop-mode[hidden] { display: none; }
+	.vdesktop-mode:focus-visible { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
+	.vdesktop[data-presentation='expanded'] {
+		position: fixed;
+		inset: 0;
+		z-index: 10000;
+	}
+	.vdesktop[data-presentation='expanded'] .vdesktop-surface {
+		position: fixed;
+		inset: 0;
+		z-index: 10000;
+		width: 100vw;
+		height: 100dvh;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		border: 0;
+		border-radius: 0;
+	}
+	.vdesktop[data-presentation='expanded'] .vdesktop-windows { flex: 1; min-height: 0; height: auto; }
+	.vdesktop[data-presentation='expanded'] .vdesktop-icons { height: calc(100% - 3.6rem); min-height: 0; }
+	.vdesktop[data-presentation='expanded'] .vdesktop-taskbar { flex: none; }
+	:global(body.vdesktop-expanded .vf-header) { z-index: 10001; visibility: hidden; pointer-events: none; }
+	:global(body.vdesktop-expanded [data-settings]) { position: fixed; top: 0.5rem; right: 0.5rem; z-index: 10001; visibility: visible; pointer-events: auto; }
+	:global(body.vdesktop-expanded [data-settings-backdrop]) { z-index: 10000; visibility: visible; pointer-events: auto; }
 	.vdesktop-surface[hidden],
 	.vdesktop-conventional[hidden] {
 		display: none;

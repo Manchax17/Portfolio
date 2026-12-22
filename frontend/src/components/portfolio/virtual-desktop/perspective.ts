@@ -7,6 +7,7 @@
    persistence. Sounds (desktop.*) fire only from user-initiated actions
    below, during the trusted gesture; perspective switches and restored
    layouts are silent. */
+import { initDesktopPresentation } from './desktop-fullscreen';
 import {
 	clampAllWindows,
 	closeWindow,
@@ -139,8 +140,27 @@ export function initVirtualDesktops(): void {
 			}
 			return next;
 		};
+		// The transient viewport never owns the integrated geometry. Preserve the
+		// original bounds separately while allowing window status and z-order to
+		// continue changing on the live manager.
+		let integratedGeometry: WindowManagerState | null = null;
+		let integratedSize: WorkspaceSize | null = null;
+		let restoredSize: WorkspaceSize | null = null;
+		const integratedProjection = (state: WindowManagerState): WindowManagerState => {
+			if (!integratedGeometry) return state;
+			const windows = { ...state.windows };
+			for (const [id, win] of Object.entries(windows)) {
+				const original = integratedGeometry.windows[id];
+				if (!original) continue;
+				const normal = original.maximized ? original.prevBounds ?? original.bounds : original.bounds;
+				windows[id] = { ...win, bounds: win.maximized && integratedSize
+					? { x: 0, y: 0, ...integratedSize } : normal,
+					prevBounds: win.maximized ? normal : null };
+			}
+			return { ...state, windows };
+		};
 		const persist = () => {
-			if (manager) saveWindowManager(instanceId, manager);
+			if (manager) saveWindowManager(instanceId, integratedProjection(manager));
 		};
 
 		const render = () => {
@@ -217,8 +237,21 @@ export function initVirtualDesktops(): void {
 			persist();
 		};
 
+		const presentation = initDesktopPresentation(root, {
+			enter: () => { integratedGeometry = manager; integratedSize = workspace(); },
+			exit: () => {
+				if (manager) {
+					const restored = integratedProjection(manager);
+					integratedGeometry = null;
+					integratedSize = null;
+					restoredSize = workspace();
+					applyManager(clampAllWindows(restored, restoredSize));
+				}
+			},
+		});
 		const setPerspective = (virtual: boolean, focusToggle = true) => {
 			if (root.dataset.perspective === (virtual ? 'virtual' : 'conventional')) return;
+			presentation.perspective(virtual);
 			root.dataset.perspective = virtual ? 'virtual' : 'conventional';
 			if (virtual) {
 				ensureManager();
@@ -428,7 +461,7 @@ export function initVirtualDesktops(): void {
 		   visible inside the horizontally scrolling mobile taskbar. */
 		root.addEventListener('focusin', event => {
 			const target = event.target as HTMLElement;
-			if (target.hasAttribute?.('data-vdesktop-task')) {
+			if (target.hasAttribute?.('data-vdesktop-task') || target.hasAttribute?.('data-vdesktop-expand')) {
 				target.scrollIntoView({ block: 'nearest', inline: 'center' });
 			}
 		});
@@ -454,7 +487,10 @@ export function initVirtualDesktops(): void {
 				lastWidth = rect.width;
 				lastHeight = rect.height;
 				applyManager(clampAllWindows(manager, { width: rect.width, height: rect.height }));
-				persist();
+				if (integratedGeometry) return;
+				const restored = restoredSize && Math.abs(rect.width - restoredSize.width) < 1 && Math.abs(rect.height - restoredSize.height) < 1;
+				restoredSize = null;
+				if (!restored) persist();
 			}).observe(windowsRoot);
 		}
 
