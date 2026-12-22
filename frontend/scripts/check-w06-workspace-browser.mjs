@@ -55,7 +55,7 @@ try {
  const navigate = async path => { await send('Page.navigate',{url:base+path}); await sleep(1600); };
  const test = async (name,fn) => { try { const result=await fn(); check(name,result === true, result === true ? '' : JSON.stringify(result)); } catch(e) { check(name,false,e.message); } };
 
- const PRO = `[data-virtual-desktop="professional"]`;
+ const PRO = `[data-virtual-desktop="unified"]`;
  const shortcut = id => `${PRO} [data-vdesktop-shortcut="${id}"] button`;
  const viewerName = () => ev(`document.querySelector('[data-md-name]').textContent`);
  const explorerCrumbs = () => ev(`document.querySelector('[data-explorer-crumbs]').textContent`);

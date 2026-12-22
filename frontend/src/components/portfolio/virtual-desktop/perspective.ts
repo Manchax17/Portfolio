@@ -94,12 +94,22 @@ export function initVirtualDesktops(): void {
 		// explicit saved choice always wins. SSR stays conventional (no-JS).
 		const perspectiveKey = `vf-desktop-perspective-${instanceId}`;
 		const savedPerspective = (() => {
-			try {
-				const v = window.localStorage.getItem(perspectiveKey);
-				return v === 'virtual' || v === 'conventional' ? v : null;
-			} catch {
-				return null;
-			}
+			const read = (key: string): string | null => {
+				try {
+					const v = window.localStorage.getItem(key);
+					return v === 'virtual' || v === 'conventional' ? v : null;
+				} catch {
+					return null;
+				}
+			};
+			// DTE01: unified instance inherits the legacy two-instance choices
+			// (professional wins, then accessories); old keys stay untouched.
+			return (
+				read(perspectiveKey) ??
+				(instanceId === 'unified'
+					? read('vf-desktop-perspective-professional') ?? read('vf-desktop-perspective-accessories')
+					: null)
+			);
 		})();
 		const defaultOpenIds = (root.dataset.defaultOpen ?? '').split(',').map(s => s.trim()).filter(Boolean);
 		const initialOpenIds = defaultOpenIds.length ? defaultOpenIds : appIds;

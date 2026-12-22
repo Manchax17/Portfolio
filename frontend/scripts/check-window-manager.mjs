@@ -20,6 +20,7 @@ const {
 	serializeWindowManager,
 	parseWindowManager,
 	storageKeyForInstance,
+	mergeLegacyGeometries,
 } = await import('../src/components/portfolio/virtual-desktop/window-manager.ts');
 
 let failures = 0;
@@ -141,5 +142,22 @@ check('evil numbers clamped, ghost ignored', evil.windows.ghost === undefined &&
 	Number.isFinite(evil.windows.pet.bounds.x) && evil.windows.pet.bounds.width >= 260 && evil.windows.pet.bounds.height <= WS.height);
 check('clampBounds direct', (() => { const b = clampBounds({ x: 5000, y: -20, width: 4000, height: 50 }, WS); return b.x <= WS.width - 80 && b.y === 0 && b.height >= 180; })());
 
+// DTE01 migration merge (pure)
+{
+	const pro = parseWindowManager(JSON.stringify({ terminal: { bounds: { x: 50, y: 40, width: 500, height: 400 }, status: 'open', maximized: false }, editor: { bounds: { x: 10, y: 10, width: 400, height: 300 }, status: 'minimized', maximized: false } }), ['editor','terminal','explorer','viewer'], WS);
+	const acc = parseWindowManager(JSON.stringify({ pet: { bounds: { x: 700, y: 20, width: 320, height: 420 }, status: 'open', maximized: false }, disc: { bounds: { x: 30, y: 30, width: 500, height: 400 }, status: 'closed', maximized: false } }), ['pet','disc'], WS);
+	const merged = mergeLegacyGeometries(pro, acc, ['editor','terminal','explorer','viewer','pet','disc','settings'], WS);
+	check('migration keeps statuses', merged.windows.terminal.status === 'open' && merged.windows.editor.status === 'minimized' && merged.windows.pet.status === 'open' && merged.windows.disc.status === 'closed');
+	check('migration keeps geometry (terminal)', merged.windows.terminal.bounds.x === 50 && merged.windows.terminal.bounds.width === 500);
+	check('migration z: accessories after professional', merged.windows.pet.z > merged.windows.terminal.z);
+	check('migration active is topmost open (pet)', merged.activeAppId === 'pet');
+	check('migration defaults settings window', merged.windows.settings.status === 'conventional');
+	// Idempotency path in loadWindowManager: once vf-wm-unified exists it is
+	// parsed directly (migration does not re-run), preserving statuses.
+	const again = parseWindowManager(JSON.stringify(serializeWindowManager(merged)), ['editor','terminal','explorer','viewer','pet','disc','settings'], WS);
+	check('migration idempotent statuses', again.windows.terminal.status === 'open' && again.windows.pet.status === 'open' && again.windows.disc.status === 'closed');
+	const corrupt = mergeLegacyGeometries(parseWindowManager('garbage', ['editor','terminal'], WS), parseWindowManager(null, ['pet'], WS), ['editor','pet'], WS);
+	check('migration corrupto -> defaults conventional', corrupt.windows.editor.status === 'conventional' && corrupt.windows.pet.status === 'conventional');
+}
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);
