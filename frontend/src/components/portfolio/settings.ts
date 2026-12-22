@@ -201,6 +201,13 @@ export function initSettings(): void {
 	const mobileQuery = window.matchMedia('(max-width: 48rem)');
 	let savedScroll: number | undefined;
 	let savedOverflow = '';
+	// The desktop may release its own lock while this mobile sheet remains open.
+	window.addEventListener('vdesktopscrollrestore', event => {
+		if (savedScroll === undefined) return;
+		const detail = (event as CustomEvent<{ overflow: string; scrollY: number }>).detail;
+		savedOverflow = detail.overflow;
+		savedScroll = detail.scrollY;
+	});
 
 	const setOpen = (open: boolean, focusPanel = true) => {
 		panel.classList.toggle('is-open', open);
@@ -220,7 +227,15 @@ export function initSettings(): void {
 		if (open && focusPanel) {
 			panel.querySelector<HTMLElement>('input,button,a,[tabindex]')?.focus();
 		}
-		if (!open) gear.focus({ preventScroll: true });
+		if (!open) {
+			// The global gear is visually suppressed in transient desktop modes;
+			// return to the existing launcher, or its taskbar action if parked.
+			const launcher = document.querySelector<HTMLElement>('[data-settings-launcher]');
+			const task = document.querySelector<HTMLElement>('[data-vdesktop-task-settings]');
+			const target = getComputedStyle(gear).visibility !== 'hidden' ? gear
+				: launcher?.getClientRects().length ? launcher : task;
+			target?.focus({ preventScroll: true });
+		}
 	};
 	const isOpen = () => panel.classList.contains('is-open');
 
