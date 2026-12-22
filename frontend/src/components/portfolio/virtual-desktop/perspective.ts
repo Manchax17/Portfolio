@@ -83,7 +83,7 @@ export function initVirtualDesktops(): void {
 				maxButton: frame.querySelector<HTMLButtonElement>(`[data-vdesktop-maximize="${appId}"]`),
 				closeButton: frame.querySelector<HTMLButtonElement>(`[data-vdesktop-close="${appId}"]`),
 				resizeGrip: frame.querySelector<HTMLElement>(`[data-vdesktop-resize="${appId}"]`),
-				iconButton: root.querySelector<HTMLButtonElement>(`[data-vdesktop-open="${appId}"]`),
+				iconButton: root.querySelector<HTMLButtonElement>(`.vdesktop-icons > [data-vdesktop-open="${appId}"]`),
 				taskButton: root.querySelector<HTMLButtonElement>(`[data-vdesktop-task="${appId}"]`),
 			});
 		}
@@ -158,16 +158,14 @@ export function initVirtualDesktops(): void {
 				app.windowFrame.classList.toggle('is-maximized', win.maximized);
 				app.windowFrame.style.left = `${win.bounds.x}px`;
 				app.windowFrame.style.top = `${win.bounds.y}px`;
+				app.windowFrame.style.setProperty('--vd-y', `${win.bounds.y}px`);
 				app.windowFrame.style.width = `${win.bounds.width}px`;
 				app.windowFrame.style.height = `${win.bounds.height}px`;
 				app.windowFrame.style.zIndex = String(win.z);
 				app.maxButton?.setAttribute('aria-pressed', String(win.maximized));
 				app.iconButton?.setAttribute('aria-pressed', String(open));
-				// W06: shortcut icons for the same app mirror its open state.
-				root.querySelectorAll<HTMLButtonElement>(`[data-vdesktop-open="${app.appId}"]`).forEach(btn =>
-					btn.setAttribute('aria-pressed', String(open)),
-				);
-				app.taskButton?.setAttribute('aria-pressed', String(win.status === 'open' || win.status === 'minimized'));
+				app.taskButton?.setAttribute('aria-pressed', String(open && manager.activeAppId === app.appId));
+				app.taskButton?.classList.toggle('is-open', open);
 				app.taskButton?.classList.toggle('is-minimized', win.status === 'minimized');
 			}
 		};
@@ -255,6 +253,53 @@ export function initVirtualDesktops(): void {
 			}
 		});
 
+		const menuButton = root.querySelector<HTMLButtonElement>('[data-vdesktop-menu-btn]');
+		const menu = root.querySelector<HTMLElement>('[data-vdesktop-menu]');
+		const menuItems = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-vdesktop-menu-item]'));
+		const closeMenu = (restoreFocus = false) => {
+			if (!menu || !menuButton) return;
+			menu.hidden = true;
+			menuButton.setAttribute('aria-expanded', 'false');
+			if (restoreFocus) menuButton.focus();
+		};
+		menuButton?.addEventListener('click', () => {
+			if (!menu) return;
+			if (!menu.hidden) return closeMenu();
+			menu.hidden = false;
+			menuButton.setAttribute('aria-expanded', 'true');
+			menuItems[0]?.focus();
+		});
+		menu?.addEventListener('keydown', event => {
+			if (event.key === 'Tab') {
+				// Let focus leave naturally; just close (no trap, no focus theft).
+				closeMenu(false);
+			} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				event.preventDefault();
+				const index = menuItems.indexOf(document.activeElement as HTMLButtonElement);
+				const step = event.key === 'ArrowDown' ? 1 : -1;
+				menuItems[(index + step + menuItems.length) % menuItems.length]?.focus();
+			}
+		});
+		document.addEventListener('click', event => {
+			if (menu && !menu.hidden && !menu.contains(event.target as Node) && !menuButton?.contains(event.target as Node)) closeMenu();
+		});
+		// Escape anywhere (incl. from the menu button) closes and restores focus.
+		document.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && menu && !menu.hidden) {
+				event.preventDefault();
+				closeMenu(true);
+			}
+		});
+		// Moving focus out of the menu closes it without stealing focus back.
+		menu?.addEventListener('focusout', event => {
+			const next = (event as FocusEvent).relatedTarget as Node | null;
+			if (next && !menu.contains(next) && next !== menuButton) closeMenu(false);
+		});
+		for (const item of menuItems) item.addEventListener('click', () => {
+			const app = apps.find(a => a.appId === item.dataset.vdesktopMenuItem);
+			closeMenu();
+			if (app) userOpen(app);
+		});
 		for (const app of apps) {
 			app.iconButton?.addEventListener('click', () => userOpen(app));
 			app.taskButton?.addEventListener('click', () => userOpen(app));
@@ -370,6 +415,15 @@ export function initVirtualDesktops(): void {
 				window.dispatchEvent(new CustomEvent('openmarkdown', { detail: { path } }));
 			} else if (appId === 'explorer') {
 				window.dispatchEvent(new CustomEvent('openexplorerpath', { detail: { path } }));
+			}
+		});
+
+		/* Keyboard focus on taskbar buttons: keep the focused button fully
+		   visible inside the horizontally scrolling mobile taskbar. */
+		root.addEventListener('focusin', event => {
+			const target = event.target as HTMLElement;
+			if (target.hasAttribute?.('data-vdesktop-task')) {
+				target.scrollIntoView({ block: 'nearest', inline: 'center' });
 			}
 		});
 

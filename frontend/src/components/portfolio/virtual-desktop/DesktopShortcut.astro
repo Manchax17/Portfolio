@@ -10,8 +10,9 @@ interface Props {
 	openLabel: string;
 }
 const { shortcut, openLabel } = Astro.props;
+const label = shortcut.icon === 'file-text' ? shortcut.path.split('/').pop() ?? shortcut.label : shortcut.label;
 ---
 
 <span class="vd-shortcut" data-vdesktop-shortcut={shortcut.id} data-shortcut-app={shortcut.appId} data-shortcut-path={shortcut.path}>
-	<DesktopIcon appId={shortcut.appId} label={shortcut.label} openLabel={openLabel} icon={shortcut.icon} />
+	<DesktopIcon appId={shortcut.appId} label={label} openLabel={openLabel} icon={shortcut.icon} />
 </span>
