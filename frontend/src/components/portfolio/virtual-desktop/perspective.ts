@@ -10,6 +10,7 @@
 import { initDesktopPresentation } from './desktop-fullscreen';
 import {
 	clampAllWindows,
+	clampBounds,
 	closeWindow,
 	focusWindow,
 	loadWindowManager,
@@ -20,6 +21,7 @@ import {
 	restoreWindow,
 	saveWindowManager,
 	toggleMaximizeWindow,
+	type WindowBounds,
 	type WindowManagerState,
 	type WorkspaceSize,
 } from './window-manager';
@@ -140,12 +142,24 @@ export function initVirtualDesktops(): void {
 			}
 			return next;
 		};
-		// The transient viewport never owns the integrated geometry. Preserve the
-		// original bounds separately while allowing window status and z-order to
-		// continue changing on the live manager.
+		// Keep integrated geometry apart from automatic transient viewport clamping;
+		// explicit geometry edits update this snapshot without copying that clamping.
 		let integratedGeometry: WindowManagerState | null = null;
 		let integratedSize: WorkspaceSize | null = null;
 		let restoredSize: WorkspaceSize | null = null;
+		const recordGeometryEdit = (id: string, before: WindowBounds, after: WindowBounds) => {
+			if (!integratedGeometry || !integratedSize) return;
+			const original = integratedGeometry.windows[id];
+			if (!original) return;
+			const normal = original.maximized ? original.prevBounds ?? original.bounds : original.bounds;
+			const bounds = clampBounds({
+				x: normal.x + after.x - before.x, y: normal.y + after.y - before.y,
+				width: normal.width + after.width - before.width, height: normal.height + after.height - before.height,
+			}, integratedSize);
+			integratedGeometry = { ...integratedGeometry, windows: { ...integratedGeometry.windows,
+				[id]: original.maximized ? { ...original, prevBounds: bounds } : { ...original, bounds },
+			} };
+		};
 		const integratedProjection = (state: WindowManagerState): WindowManagerState => {
 			if (!integratedGeometry) return state;
 			const windows = { ...state.windows };
@@ -367,7 +381,10 @@ export function initVirtualDesktops(): void {
 				surface.classList.add('is-dragging');
 				const onMove = (moveEvent: PointerEvent) => {
 					if (!manager) return;
-					applyManager(moveWindow(manager, app.appId, origin.x + moveEvent.clientX - startX, origin.y + moveEvent.clientY - startY, workspace()));
+					const before = manager.windows[app.appId].bounds;
+					const next = moveWindow(manager, app.appId, origin.x + moveEvent.clientX - startX, origin.y + moveEvent.clientY - startY, workspace());
+					recordGeometryEdit(app.appId, before, next.windows[app.appId].bounds);
+					applyManager(next);
 				};
 				const onEnd = () => {
 					window.removeEventListener('pointermove', onMove);
@@ -400,7 +417,10 @@ export function initVirtualDesktops(): void {
 				surface.classList.add('is-dragging');
 				const onMove = (moveEvent: PointerEvent) => {
 					if (!manager) return;
-					applyManager(resizeWindow(manager, app.appId, origin.width + moveEvent.clientX - startX, origin.height + moveEvent.clientY - startY, workspace()));
+					const before = manager.windows[app.appId].bounds;
+					const next = resizeWindow(manager, app.appId, origin.width + moveEvent.clientX - startX, origin.height + moveEvent.clientY - startY, workspace());
+					recordGeometryEdit(app.appId, before, next.windows[app.appId].bounds);
+					applyManager(next);
 				};
 				const onEnd = () => {
 					window.removeEventListener('pointermove', onMove);
@@ -431,11 +451,11 @@ export function initVirtualDesktops(): void {
 				const delta = arrows[event.key];
 				if (!delta) return;
 				event.preventDefault();
-				if (event.shiftKey && event.altKey) {
-					applyManager(resizeWindow(manager, app.appId, win.bounds.width + delta[0], win.bounds.height + delta[1], workspace()));
-				} else {
-					applyManager(moveWindow(manager, app.appId, win.bounds.x + delta[0], win.bounds.y + delta[1], workspace()));
-				}
+				const next = event.shiftKey && event.altKey
+					? resizeWindow(manager, app.appId, win.bounds.width + delta[0], win.bounds.height + delta[1], workspace())
+					: moveWindow(manager, app.appId, win.bounds.x + delta[0], win.bounds.y + delta[1], workspace());
+				recordGeometryEdit(app.appId, win.bounds, next.windows[app.appId].bounds);
+				applyManager(next);
 				persist();
 			});
 		}
