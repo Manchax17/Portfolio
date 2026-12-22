@@ -26,6 +26,13 @@ El build aislado de la fuente candidata (`npm run build`, ES/EN) terminó correc
 
 El controlador también verificó con fixtures correctas: audio navegador exit 0, aplicaciones profesionales 9/9 y seguridad W05 19/19; Codec C01 10/10, C02 12/12, C03 15/15, Hero 28/28, Fastfetch navegador 85/85 y 13 scripts puros exit 0. Audio audible, tacto real, lector de pantalla, presupuestos de rendimiento y aprobación visual del propietario siguen pendientes.
 
+## Correcciones DTE02-R1 (accesibilidad del menú y taskbar móvil)
+
+- **Escape global**: cerrar el menú funciona desde cualquier foco (incluido el propio botón disparador) con restauración de foco al botón; antes solo funcionaba con el foco dentro del menú.
+- **Tab sin trampa**: Tab desde un ítem cierra el menú dejando seguir el foco natural (sin `preventDefault` ni robo de foco); `focusout` hacia fuera también lo cierra. Las flechas ↑/↓ siguen recorriendo los ítems con wrap.
+- **Taskbar móvil en una fila**: en contenedores estrechos la barra ya no envuelve a 3 filas; botón de menú y Configuración quedan fijos y las apps se desplazan horizontalmente, con `scrollIntoView` del botón enfocado (el navegador no lo revelaba por completo al quedar parcialmente visible) para que el recorrido por teclado mantenga cada acción visible.
+- Regresión específica en `check-dte02-shell-browser.mjs` (32/32): Tab sale del menú, Escape desde el disparador restaura foco, taskbar móvil de una sola fila alcanzable por teclado a 320/390px ES/EN. El wallpaper CSS sigue siendo provisional (fondos definitivos pendientes del propietario).
+
 ## Estrategia Git
 Rama `docs/dte00-pink-noir-desktop` es solo DTE00; este módulo abre su propia rama `feature/dte02-<slug>` desde `develop` actualizado, PR hacia `develop`, sin fusionar sin revisión del propietario.
 
