@@ -63,6 +63,10 @@ check('rapid cancellation compensates late desktop entry without reentry or fore
 	let c = request(a.state, 'integrated');
 	c = step(c.state, { type: 'settled', id: 1, outcome: 'rejected', owner: 'foreign' });
 	assert.equal(c.state.mode, 'integrated'); assert.deepEqual(c.effects, []);
+	let d = request(a.state, 'integrated');
+	d = step(d.state, { type: 'settled', id: 1, outcome: 'success', owner: 'none' });
+	d = observe(d.state, 'none'); assert.deepEqual(d.effects, []);
+	d = observe(d.state, 'desktop'); assert.deepEqual(d.effects, [{ type: 'exit-fullscreen' }]);
 });
 check('stale settlements do not alter newer pending requests', () => {
 	let a = request(createPresentationState(), 'fullscreen', { available: true });
@@ -94,5 +98,20 @@ check('rejected compensating exit does not loop on repeated observations', () =>
 	a = observe(a.state, 'desktop'); assert.deepEqual(a.effects, [{ type: 'exit-fullscreen' }]);
 	a = step(a.state, { type: 'exit-settled', outcome: 'rejected', owner: 'desktop' });
 	assert.deepEqual(observe(a.state, 'desktop').effects, []);
+});
+check('settled success without ownership permits a new explicit request', () => {
+	let a = request(createPresentationState(), 'fullscreen', { available: true });
+	a = step(a.state, { type: 'settled', id: 1, outcome: 'success', owner: 'none' });
+	a = observe(a.state, 'none');
+	a = request(a.state, 'fullscreen', { available: true });
+	assert.deepEqual(a.effects, [{ type: 'request-fullscreen', id: 2 }]);
+});
+check('cancelled settled success without ownership permits a new explicit request', () => {
+	let a = request(createPresentationState(), 'fullscreen', { available: true });
+	a = request(a.state, 'integrated');
+	a = step(a.state, { type: 'settled', id: 1, outcome: 'success', owner: 'none' });
+	a = observe(a.state, 'none');
+	a = request(a.state, 'fullscreen', { available: true });
+	assert.deepEqual(a.effects, [{ type: 'request-fullscreen', id: 2 }]);
 });
 console.log(`${count} checks passed`);

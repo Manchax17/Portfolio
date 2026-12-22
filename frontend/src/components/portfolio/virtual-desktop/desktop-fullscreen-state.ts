@@ -10,7 +10,7 @@ export interface PresentationState {
 	mode: PresentationMode;
 	target: NonFullscreenMode;
 	owner: Owner;
-	pending: { id: number; cancelled: boolean } | null;
+	pending: { id: number; cancelled: boolean; settled: boolean } | null;
 	exiting: boolean;
 	nextId: number;
 	notice: 'unavailable' | 'rejected' | null;
@@ -44,12 +44,12 @@ export function transitionPresentation(state: PresentationState, event: Event): 
 
 	if (event.type === 'request') {
 		if (event.mode === 'fullscreen') {
-			if (next.owner !== 'desktop' && !next.pending) {
+			if (next.owner !== 'desktop' && (!next.pending || next.pending.settled)) {
 				if (!event.available || next.owner === 'foreign') {
 					next.target = 'expanded'; next.mode = 'expanded'; next.notice = 'unavailable';
 				} else {
 					const id = next.nextId++;
-					next.pending = { id, cancelled: false }; next.notice = null;
+					next.pending = { id, cancelled: false, settled: false }; next.notice = null;
 					effects.push({ type: 'request-fullscreen', id });
 				}
 			}
@@ -71,6 +71,7 @@ export function transitionPresentation(state: PresentationState, event: Event): 
 			}
 			sync(event.owner);
 			if (event.outcome === 'rejected' || event.owner !== 'none') next.pending = null;
+			else next.pending = { ...next.pending, settled: true };
 		}
 	} else {
 		next.exiting = false;
