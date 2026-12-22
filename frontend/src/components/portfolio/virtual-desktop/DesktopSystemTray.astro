@@ -1,0 +1,399 @@
+---
+import { getExperimentCopy, type ExperimentLang } from '../../../experiments/visual-foundation/copy';
+
+/* DTE03 system tray: real clock + monthly calendar + volume, inside the
+   unified taskbar. Pure date logic lives in system-tray.ts; this component
+   owns ONE 15s clock interval (suspended while hidden) and the panels.
+   Volume writes go through audio.ts preferences (same source as the
+   global settings panel — no second store, no new AudioContext). */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+---
+
+<span class="tray" data-system-tray data-lang={lang}>
+	<button
+		type="button"
+		class="tray-volume-btn"
+		data-tray-volume-btn
+		aria-haspopup="dialog"
+		aria-expanded="false"
+		aria-label={t.soundVolume}
+		title={t.soundVolume}
+	>
+		<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" />
+			<path data-tray-volume-waves d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+			<path data-tray-volume-x d="M16 9l6 6M22 9l-6 6" style="display:none" />
+		</svg>
+	</button>
+
+	<button
+		type="button"
+		class="tray-clock"
+		data-tray-clock-btn
+		aria-haspopup="dialog"
+		aria-expanded="false"
+		aria-label={t.trayCalendar}
+		title={t.trayCalendar}
+	>
+		<span class="tray-time" data-tray-time>--:--</span>
+		<span class="tray-date" data-tray-date>—</span>
+	</button>
+
+	<div class="tray-volume-panel" data-tray-volume-panel role="dialog" aria-label={t.soundVolume} hidden>
+		<div class="tray-volume-row">
+			<label for="tray-volume-range">{t.soundVolume}</label>
+			<input id="tray-volume-range" type="range" min="0" max="100" step="1" value="25" data-tray-volume-range />
+			<output data-tray-volume-output>25%</output>
+		</div>
+		<button type="button" class="tray-mute-btn" data-tray-mute aria-pressed="true">{t.trayMute}</button>
+	</div>
+
+	<div class="tray-calendar-panel" data-tray-calendar-panel role="dialog" aria-label={t.trayCalendar} hidden>
+		<div class="tray-cal-head">
+			<button type="button" class="tray-cal-nav" data-tray-cal-prev aria-label={t.trayPrevMonth}>‹</button>
+			<span class="tray-cal-title" data-tray-cal-title></span>
+			<button type="button" class="tray-cal-nav" data-tray-cal-next aria-label={t.trayNextMonth}>›</button>
+		</div>
+		<div class="tray-cal-weekdays" data-tray-cal-weekdays aria-hidden="true"></div>
+		<div class="tray-cal-grid" data-tray-cal-grid></div>
+		<button type="button" class="tray-cal-today" data-tray-cal-today>{t.trayToday}</button>
+	</div>
+</span>
+
+<style>
+	.tray {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-left: auto;
+		flex: none;
+	}
+	.tray-clock {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0;
+		min-height: 44px;
+		padding: 0.25rem 0.5rem;
+		border: 1px solid transparent;
+		border-radius: 0.55rem;
+		background: transparent;
+		color: var(--vf-text);
+		font: inherit;
+		cursor: pointer;
+		line-height: 1.15;
+	}
+	.tray-clock:hover {
+		background: color-mix(in srgb, var(--vf-accent) 14%, transparent);
+	}
+	.tray-time {
+		font-weight: 700;
+		font-size: 0.92rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.tray-date {
+		font-size: 0.68rem;
+		color: var(--vf-text-muted);
+	}
+	.tray-volume-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid transparent;
+		border-radius: 0.55rem;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		cursor: pointer;
+	}
+	.tray-volume-btn:hover {
+		background: color-mix(in srgb, var(--vf-accent) 14%, transparent);
+		color: var(--vf-text);
+	}
+	.tray-clock:focus-visible,
+	.tray-volume-btn:focus-visible,
+	.tray-cal-nav:focus-visible,
+	.tray-cal-today:focus-visible,
+	.tray-mute-btn:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.tray-volume-panel,
+	.tray-calendar-panel {
+		position: absolute;
+		z-index: 1000;
+		right: 0;
+		bottom: calc(100% + 0.5rem);
+		border: 1px solid var(--vf-border-strong);
+		border-radius: 0.8rem;
+		background: var(--vf-surface);
+		box-shadow: var(--vf-shadow);
+		padding: 0.8rem;
+	}
+	.tray-volume-panel[hidden],
+	.tray-calendar-panel[hidden] {
+		display: none;
+	}
+	.tray-volume-panel {
+		width: 15rem;
+	}
+	.tray-volume-row {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.82rem;
+	}
+	.tray-volume-row input {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		accent-color: var(--vf-accent);
+	}
+	.tray-mute-btn,
+	.tray-cal-today {
+		min-height: 44px;
+		margin-top: 0.5rem;
+		padding: 0.4rem 0.8rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-text);
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.tray-calendar-panel {
+		width: 17.5rem;
+		max-width: calc(100vw - 2rem);
+	}
+	.tray-cal-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4rem;
+	}
+	.tray-cal-title {
+		font-weight: 700;
+		color: var(--vf-accent-ink);
+		text-transform: capitalize;
+	}
+	.tray-cal-nav {
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.55rem;
+		background: transparent;
+		color: var(--vf-text);
+		font: inherit;
+		font-size: 1.1rem;
+		cursor: pointer;
+	}
+	.tray-cal-weekdays,
+	.tray-cal-grid {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 0.1rem;
+		text-align: center;
+	}
+	.tray-cal-weekdays {
+		margin-top: 0.4rem;
+		font-size: 0.68rem;
+		color: var(--vf-text-muted);
+		text-transform: uppercase;
+	}
+	.tray-cal-cell {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 2rem;
+		font-size: 0.82rem;
+		color: var(--vf-text-secondary);
+		font-variant-numeric: tabular-nums;
+	}
+	.tray-cal-cell.is-today {
+		background: var(--vf-accent);
+		color: var(--vf-on-accent);
+		border-radius: 999px;
+		font-weight: 700;
+	}
+	.tray-cal-today {
+		width: 100%;
+	}
+	@media (max-width: 30rem) {
+		.tray-date {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	import { applySoundPreferences, getSoundPreferences } from '../audio.ts';
+	import {
+		buildCalendarMonth,
+		formatClockDate,
+		formatClockTime,
+		shiftMonth,
+		weekdayHeaders,
+		type CalendarMonth,
+	} from './system-tray.ts';
+
+	const root = document.querySelector<HTMLElement>('[data-system-tray]');
+	if (root) {
+		const lang = root.dataset.lang === 'en' ? 'en' : 'es';
+		const timeEl = root.querySelector<HTMLElement>('[data-tray-time]')!;
+		const dateEl = root.querySelector<HTMLElement>('[data-tray-date]')!;
+		const clockBtn = root.querySelector<HTMLButtonElement>('[data-tray-clock-btn]')!;
+		const volumeBtn = root.querySelector<HTMLButtonElement>('[data-tray-volume-btn]')!;
+		const calendarPanel = root.querySelector<HTMLElement>('[data-tray-calendar-panel]')!;
+		const volumePanel = root.querySelector<HTMLElement>('[data-tray-volume-panel]')!;
+		const calTitle = root.querySelector<HTMLElement>('[data-tray-cal-title]')!;
+		const calWeekdays = root.querySelector<HTMLElement>('[data-tray-cal-weekdays]')!;
+		const calGrid = root.querySelector<HTMLElement>('[data-tray-cal-grid]')!;
+		const volumeRange = root.querySelector<HTMLInputElement>('[data-tray-volume-range]')!;
+		const volumeOutput = root.querySelector<HTMLOutputElement>('[data-tray-volume-output]')!;
+		const muteBtn = root.querySelector<HTMLButtonElement>('[data-tray-mute]')!;
+		const wavesEl = root.querySelector<SVGPathElement>('[data-tray-volume-waves]');
+		const xEl = root.querySelector<SVGPathElement>('[data-tray-volume-x]');
+
+		let timer = 0;
+		let visible = true;
+		let viewMonth: CalendarMonth = buildCalendarMonth(new Date().getFullYear(), new Date().getMonth(), new Date(), lang);
+
+		const renderClock = () => {
+			const now = new Date();
+			timeEl.textContent = formatClockTime(now, lang);
+			dateEl.textContent = formatClockDate(now, lang);
+		};
+		const renderCalendar = () => {
+			calTitle.textContent = viewMonth.title;
+			calWeekdays.replaceChildren(
+				...weekdayHeaders(lang).map(name => {
+					const span = document.createElement('span');
+					span.textContent = name;
+					return span;
+				}),
+			);
+			calGrid.replaceChildren();
+			for (const week of viewMonth.weeks) {
+				for (const cell of week) {
+					const span = document.createElement('span');
+					span.className = cell.isToday ? 'tray-cal-cell is-today' : 'tray-cal-cell';
+					if (cell.isToday) span.setAttribute('aria-current', 'date');
+					span.textContent = cell.day === null ? '' : String(cell.day);
+					calGrid.appendChild(span);
+				}
+			}
+		};
+		const renderVolume = () => {
+			const prefs = getSoundPreferences();
+			const muted = !prefs.enabled || prefs.volume === 0;
+			volumeRange.value = String(prefs.volume);
+			volumeOutput.textContent = `${prefs.volume}%`;
+			muteBtn.setAttribute('aria-pressed', String(!prefs.enabled));
+			volumeBtn.setAttribute('aria-pressed', String(prefs.enabled));
+			if (wavesEl) wavesEl.style.display = muted ? 'none' : '';
+			if (xEl) xEl.style.display = muted ? '' : 'none';
+		};
+
+		const closePanels = (restoreFocusTo: 'clock' | 'volume' | null = null) => {
+			calendarPanel.hidden = true;
+			volumePanel.hidden = true;
+			clockBtn.setAttribute('aria-expanded', 'false');
+			volumeBtn.setAttribute('aria-expanded', 'false');
+			if (restoreFocusTo === 'clock') clockBtn.focus({ preventScroll: true });
+			if (restoreFocusTo === 'volume') volumeBtn.focus({ preventScroll: true });
+		};
+		const openPanel = (which: 'calendar' | 'volume') => {
+			const other = which === 'calendar' ? volumePanel : calendarPanel;
+			const mine = which === 'calendar' ? calendarPanel : volumePanel;
+			const opening = mine.hidden;
+			other.hidden = true;
+			if (which === 'calendar') volumeBtn.setAttribute('aria-expanded', 'false');
+			else clockBtn.setAttribute('aria-expanded', 'false');
+			mine.hidden = !opening;
+			(which === 'calendar' ? clockBtn : volumeBtn).setAttribute('aria-expanded', String(opening));
+			if (opening) {
+				window.dispatchEvent(new CustomEvent('vdesktoppanelopen', { detail: { panel: which } }));
+				if (which === 'calendar') renderCalendar();
+			}
+		};
+
+		clockBtn.addEventListener('click', () => openPanel('calendar'));
+		volumeBtn.addEventListener('click', () => openPanel('volume'));
+		root.querySelector<HTMLButtonElement>('[data-tray-cal-prev]')?.addEventListener('click', () => {
+			const next = shiftMonth(viewMonth.year, viewMonth.month, -1);
+			viewMonth = buildCalendarMonth(next.year, next.month, new Date(), lang);
+			renderCalendar();
+		});
+		root.querySelector<HTMLButtonElement>('[data-tray-cal-next]')?.addEventListener('click', () => {
+			const next = shiftMonth(viewMonth.year, viewMonth.month, 1);
+			viewMonth = buildCalendarMonth(next.year, next.month, new Date(), lang);
+			renderCalendar();
+		});
+		root.querySelector<HTMLButtonElement>('[data-tray-cal-today]')?.addEventListener('click', () => {
+			const now = new Date();
+			viewMonth = buildCalendarMonth(now.getFullYear(), now.getMonth(), now, lang);
+			renderCalendar();
+		});
+		volumeRange.addEventListener('input', () => {
+			applySoundPreferences({ volume: Number(volumeRange.value) }, true);
+		});
+		muteBtn.addEventListener('click', () => {
+			const prefs = getSoundPreferences();
+			applySoundPreferences({ enabled: !prefs.enabled }, true);
+		});
+		window.addEventListener('soundchange', renderVolume);
+
+		document.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && (!calendarPanel.hidden || !volumePanel.hidden)) {
+				event.preventDefault();
+				closePanels(calendarPanel.hidden ? 'volume' : 'clock');
+			}
+		});
+		document.addEventListener('pointerdown', event => {
+			if (!root.contains(event.target as Node)) closePanels();
+		});
+		root.addEventListener('focusout', event => {
+			const next = (event as FocusEvent).relatedTarget as Node | null;
+			if (calendarPanel.hidden && volumePanel.hidden) return;
+			if (next && !root.contains(next)) closePanels();
+		});
+		window.addEventListener('vdesktoppanelopen', (event: Event) => {
+			const panel = (event as CustomEvent<{ panel?: string }>).detail?.panel;
+			if (panel === 'menu') closePanels();
+		});
+
+		const startClock = () => {
+			if (timer) return;
+			renderClock();
+			timer = window.setInterval(renderClock, 15000);
+		};
+		const stopClock = () => {
+			window.clearInterval(timer);
+			timer = 0;
+		};
+		const syncClock = () => {
+			if (visible && document.visibilityState === 'visible') startClock();
+			else stopClock();
+		};
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(entries => {
+				visible = entries.some(e => e.isIntersecting);
+				syncClock();
+			}).observe(root);
+		}
+		document.addEventListener('visibilitychange', syncClock);
+
+		renderClock();
+		renderCalendar();
+		renderVolume();
+		syncClock();
+	}
+</script>
