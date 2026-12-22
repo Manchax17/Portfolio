@@ -55,8 +55,8 @@ try {
  const navigate = async path => { await send('Page.navigate',{url:base+path}); await sleep(1600); };
  const test = async (name,fn) => { try { const result=await fn(); check(name,result === true, result === true ? '' : JSON.stringify(result)); } catch(e) { check(name,false,e.message); } };
 
- const PRO = `[data-virtual-desktop="professional"]`;
- const ACC = `[data-virtual-desktop="accessories"]`;
+ const PRO = `[data-virtual-desktop="unified"]`;
+ const ACC = PRO; // DTE01: single unified instance
  const shortcut = id => `${PRO} [data-vdesktop-shortcut="${id}"] button`;
  const viewerName = () => ev(`document.querySelector('[data-md-name]').textContent`);
  const explorerCrumbs = () => ev(`document.querySelector('[data-explorer-crumbs]').textContent`);
@@ -70,9 +70,9 @@ try {
 
  const shot = async name => { const r = await send('Page.captureScreenshot',{format:'png'}); const fsx = await import('node:fs/promises'); const dir = process.argv[3]; if (dir) await fsx.writeFile(dir+'/'+name, Buffer.from(r.data,'base64')); };
 
- await test('first visit: both instances virtual by default', async () => (await ev(`document.querySelector(${q(PRO)}).dataset.perspective==='virtual' && document.querySelector(${q(ACC)}).dataset.perspective==='virtual'`)));
+ await test('first visit: unified instance virtual by default', async () => (await ev(`document.querySelectorAll('[data-virtual-desktop]').length===1 && document.querySelector(${q(PRO)}).dataset.perspective==='virtual'`)));
  await test('professional initial layout: editor+terminal open, explorer+viewer closed', async () => (await ev(`!document.querySelector('[data-vdesktop-window-for="editor"]').hidden && !document.querySelector('[data-vdesktop-window-for="terminal"]').hidden && document.querySelector('[data-vdesktop-window-for="explorer"]').hidden && document.querySelector('[data-vdesktop-window-for="viewer"]').hidden`)));
- await test('accessories initial: pet+disc open', async () => (await ev(`!document.querySelector('[data-vdesktop-window-for="pet"]').hidden && !document.querySelector('[data-vdesktop-window-for="disc"]').hidden`)));
+ await test('accessories initial in unified: pet open, disc closed (defaultOpen)', async () => (await ev(`!document.querySelector('[data-vdesktop-window-for="pet"]').hidden && document.querySelector('[data-vdesktop-window-for="disc"]').hidden`)));
  await shot('01-default-virtual-desktop.png');
 
  // open explorer via shortcut Projects, viewer via About
@@ -82,7 +82,7 @@ try {
  await test('About shortcut opens viewer about.md', async () => (await ev(`document.querySelector('[data-md-name]').textContent==='about.md'`)));
 
  // close ALL professional windows -> empty desktop, icons/dock remain
- for (const id of ['editor','terminal','explorer','viewer']) {
+ for (const id of ['editor','terminal','explorer','viewer','pet']) {
   await click(`${PRO} [data-vdesktop-window-for="${id}"] [data-vdesktop-close="${id}"]`);
  }
  await test('all windows closed: empty desktop, shortcuts still visible', async () => (await ev(`[...document.querySelector(${q(PRO)}).querySelectorAll('[data-vdesktop-window-for]')].every(f=>f.hidden) && document.querySelectorAll('[data-vdesktop-shortcut]').length===4`)));
@@ -91,7 +91,7 @@ try {
  await test('reopen terminal from icon after closing all', async () => (await ev(`!document.querySelector('[data-vdesktop-window-for="terminal"]').hidden && document.querySelectorAll('[data-terminal-app]').length===1 && document.querySelector('[data-terminal-app]')===window.__termNode`)));
 
  // explorer compactness in a small window (persist small geometry, reload)
- await ev(`(() => { const raw = JSON.parse(localStorage.getItem('vf-wm-professional')||'{}'); raw.explorer = { bounds:{x:8,y:8,width:300,height:240}, status:'open', maximized:false }; localStorage.setItem('vf-wm-professional', JSON.stringify(raw)); })()`);
+ await ev(`(() => { const raw = JSON.parse(localStorage.getItem('vf-wm-unified')||'{}'); raw.explorer = { bounds:{x:8,y:8,width:300,height:240}, status:'open', maximized:false }; localStorage.setItem('vf-wm-unified', JSON.stringify(raw)); })()`);
  await send('Page.reload'); await sleep(1500);
  await test('small explorer window: rows aligned, no row overflow', async () => {
   const geo = await ev(`(() => { const row=document.querySelector('[data-vdesktop-window-for="explorer"] [data-explorer-row]'); if(!row) return null; const open=row.querySelector('[data-explorer-open]').getBoundingClientRect(); const rr=row.getBoundingClientRect(); const name=row.querySelector('.explorer-name').getBoundingClientRect(); return {rowL:rr.left, rowR:rr.right, nameRight:name.right, openLeft:open.left, openRight:open.right}; })()`);

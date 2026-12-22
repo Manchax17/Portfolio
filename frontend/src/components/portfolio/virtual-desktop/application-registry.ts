@@ -48,3 +48,18 @@ export const createAccessoryApps = (discLabel: string): DesktopAppDefinition[] =
 	{ id: 'pet', label: 'Bit', icon: 'pet', viewSelector: '[data-pet]' },
 	{ id: 'disc', label: discLabel, icon: 'disc', viewSelector: '[data-disc-player]' },
 ];
+
+/** DTE01 unified registry: professional + accessories + settings launcher
+ *  in a single declarative list for the one VirtualDesktop instance. */
+export const createUnifiedApps = (labels: {
+	editor: string;
+	terminal: string;
+	explorer: string;
+	viewer: string;
+	disc: string;
+	settings: string;
+}): DesktopAppDefinition[] => [
+	...createProfessionalApps(labels),
+	...createAccessoryApps(labels.disc),
+	{ id: 'settings', label: labels.settings, icon: 'window', viewSelector: '[data-settings-launcher]' },
+];

@@ -295,17 +295,74 @@ export function parseWindowManager(
 	}
 }
 
+/* ---- DTE01: legacy two-instance -> unified migration (idempotent) ---- */
+
+export const LEGACY_PROFESSIONAL_APPS = ['editor', 'terminal', 'explorer', 'viewer'] as const;
+export const LEGACY_ACCESSORY_APPS = ['pet', 'disc'] as const;
+
+/** Merge two parsed legacy managers into the unified app set: windows keep
+ *  status/geometry (re-clamped), open windows keep relative z-order
+ *  (professional first, accessories after), active = topmost open. */
+export function mergeLegacyGeometries(
+	professional: WindowManagerState,
+	accessories: WindowManagerState,
+	unifiedAppIds: string[],
+	workspace: WorkspaceSize,
+): WindowManagerState {
+	const base = createWindowManagerState(unifiedAppIds, workspace);
+	const windows: Record<string, ManagedWindow> = {};
+	const orderedOpen: ManagedWindow[] = [];
+	for (const appId of unifiedAppIds) {
+		const source = LEGACY_PROFESSIONAL_APPS.includes(appId as never)
+			? professional.windows[appId]
+			: accessories.windows[appId];
+		const win = source ? { ...source, bounds: clampBounds(source.bounds, workspace) } : base.windows[appId];
+		windows[appId] = win;
+		if (win.status === 'open') orderedOpen.push(win);
+	}
+	orderedOpen.sort((a, b) => {
+		const aLegacy = LEGACY_PROFESSIONAL_APPS.includes(a.appId as never) ? 0 : 1;
+		const bLegacy = LEGACY_PROFESSIONAL_APPS.includes(b.appId as never) ? 0 : 1;
+		return aLegacy - bLegacy || a.z - b.z;
+	});
+	orderedOpen.forEach((win, i) => {
+		windows[win.appId] = { ...windows[win.appId], z: i + 1 };
+	});
+	const top = orderedOpen.at(-1) ?? null;
+	return { windows, activeAppId: top?.appId ?? null, nextZ: orderedOpen.length + 1 };
+}
+
+const readKey = (key: string): string | null => {
+	try {
+		return window.localStorage.getItem(key);
+	} catch {
+		return null;
+	}
+};
+
 export function loadWindowManager(
 	instanceId: string,
 	appIds: string[],
 	workspace: WorkspaceSize,
 ): WindowManagerState {
 	try {
-		return parseWindowManager(
-			window.localStorage.getItem(storageKeyForInstance(instanceId)),
-			appIds,
-			workspace,
-		);
+		const rawUnified = readKey(storageKeyForInstance(instanceId));
+		if (instanceId === 'unified' && rawUnified === null) {
+			const rawPro = readKey(storageKeyForInstance('professional'));
+			const rawAcc = readKey(storageKeyForInstance('accessories'));
+			if (rawPro !== null || rawAcc !== null) {
+				const merged = mergeLegacyGeometries(
+					parseWindowManager(rawPro, [...LEGACY_PROFESSIONAL_APPS], workspace),
+					parseWindowManager(rawAcc, [...LEGACY_ACCESSORY_APPS], workspace),
+					appIds,
+					workspace,
+				);
+				// Persist the migration once; legacy keys are preserved untouched.
+				saveWindowManager(instanceId, merged);
+				return merged;
+			}
+		}
+		return parseWindowManager(rawUnified, appIds, workspace);
 	} catch {
 		return createWindowManagerState(appIds, workspace);
 	}

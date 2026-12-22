@@ -1,38 +1,29 @@
 ---
 import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
-import VirtualDesktop from './virtual-desktop/VirtualDesktop.astro';
-import { createAccessoryApps } from './virtual-desktop/application-registry';
-
-/* A01 container, now the conventional perspective of the W01 accessories
-   VirtualDesktop instance: panels are the conventional hosts of Bit (A02)
+/* A01 panels, now plain conventional hosts inside the DTE01 unified
+   VirtualDesktop (rendered by PortfolioDesktop): panels host Bit (A02)
    and DiscPlayer (A04); the virtual perspective moves their existing
-   nodes into DesktopWindows (ADR-0016). Rendered in #sobre-mi after the
-   professional desktop. */
+   nodes into DesktopWindows (ADR-0016). */
 interface Props {
 	lang: ExperimentLang;
 }
 const { lang } = Astro.props;
 const t = getExperimentCopy(lang);
-const apps = createAccessoryApps(t.discPlayerLabel);
 ---
 
 <div class="accessories-desktop" data-reveal="body">
-	<VirtualDesktop instanceId="accessories" lang={lang} label={t.accessoriesLabel} homeLabel="~/accessories" apps={apps}>
-		<section class="accessories" data-accessories aria-label={t.accessoriesLabel}>
-			<div class="accessory-panel" data-accessory="pet" data-vdesktop-host-for="pet" role="region" aria-label={t.accessoriesPetLabel}>
-				<slot name="pet" />
-			</div>
-			<div class="accessory-panel" data-accessory="disc" data-vdesktop-host-for="disc" role="region" aria-label={t.accessoriesDiscLabel}>
-				<slot name="disc" />
-			</div>
-		</section>
-	</VirtualDesktop>
+	<section class="accessories" data-accessories aria-label={t.accessoriesLabel}>
+		<div class="accessory-panel" data-accessory="pet" data-vdesktop-host-for="pet" role="region" aria-label={t.accessoriesPetLabel}>
+			<slot name="pet" />
+		</div>
+		<div class="accessory-panel" data-accessory="disc" data-vdesktop-host-for="disc" role="region" aria-label={t.accessoriesDiscLabel}>
+			<slot name="disc" />
+		</div>
+	</section>
 </div>
 
 <style>
 	.accessories-desktop {
-		/* Span the full band width (rail + content columns) under the desktop. */
-		grid-column: 1 / -1;
 		margin-top: 1.5rem;
 		min-width: 0;
 	}

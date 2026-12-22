@@ -64,16 +64,17 @@ try {
  await send('Emulation.setDeviceMetricsOverride', { width:1440, height:1000, deviceScaleFactor:1, mobile:false });
  await navigate('/');
 
- await test('singletons present', async () => (await ev(`document.querySelectorAll('[data-pet]').length===1 && document.querySelectorAll('[data-disc-player]').length===1 && document.querySelectorAll('[data-virtual-desktop="accessories"] [data-vdesktop-open]').length>=2`)));
+ await test('singletons present', async () => (await ev(`document.querySelectorAll('[data-pet]').length===1 && document.querySelectorAll('[data-disc-player]').length===1 && document.querySelectorAll('[data-virtual-desktop="unified"] [data-vdesktop-open]').length>=2`)));
  await ev(`window.__petNode=document.querySelector('[data-pet]');window.__discNode=document.querySelector('[data-disc-player]')`);
 
- const ACC = `[data-virtual-desktop="accessories"]`;
+ const ACC = `[data-virtual-desktop="unified"]`;
  const seekVal = () => ev(`Number(document.querySelector('[data-disc-seek]').value)`);
  const playing = () => ev(`document.querySelector('[data-disc-action="toggle"]').getAttribute('aria-pressed')`);
  const hunger = () => ev(`document.querySelector('[data-pet-val="hunger"]').textContent`);
 
- await click(`${ACC} [data-vdesktop-toggle]`);
+ if ((await ev(`document.querySelector(${q(ACC)}).dataset.perspective`)) !== 'virtual') await click(`${ACC} [data-vdesktop-toggle]`);
  await test('virtual accessories active', async () => (await ev(`document.querySelector(${q(ACC)}).dataset.perspective==='virtual'`)));
+ await click(`${ACC} [data-vdesktop-open="disc"]`);
  await test('pet+disc inside windows', async () => (await ev(`document.querySelector('[data-vdesktop-window-for="pet"] [data-pet]')!==null && document.querySelector('[data-vdesktop-window-for="disc"] [data-disc-player]')!==null`)));
 
  // prime: play disc (real click on toggle inside window), feed Bit
@@ -113,7 +114,7 @@ try {
  await test('disc restored from maximize', async () => !(await ev(`document.querySelector('[data-vdesktop-window-for="disc"]').classList.contains('is-maximized')`)));
 
  // independence: professional geometry/status untouched by accessories ops
- await test('independent persistence keys', async () => (await ev(`localStorage.getItem('vf-wm-accessories')!==null`)));
+ await test('independent persistence keys', async () => (await ev(`localStorage.getItem('vf-wm-unified')!==null`)));
 
  // perspective round trip: identities + state (disc keeps position/playing, Bit stats)
  const posBefore = await seekVal();
@@ -130,11 +131,11 @@ try {
 
  // EN + mobile
  await navigate('/en/');
- await click(`${ACC} [data-vdesktop-toggle]`);
+ if ((await ev(`document.querySelector(${q(ACC)}).dataset.perspective`)) !== 'virtual') await click(`${ACC} [data-vdesktop-toggle]`);
  await test('EN accessories windows open', async () => (await ev(`document.querySelector('[data-vdesktop-window-for="pet"] [data-pet]')!==null`)));
  await send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
  await navigate('/');
- await click(`${ACC} [data-vdesktop-toggle]`);
+ if ((await ev(`document.querySelector(${q(ACC)}).dataset.perspective`)) !== 'virtual') await click(`${ACC} [data-vdesktop-toggle]`);
  await test('mobile no h-overflow + windows usable', async () => (await ev(`document.documentElement.scrollWidth`)) <= 390 && (await ev(`document.querySelector('[data-vdesktop-window-for="disc"]').hidden===false`)));
 
  check('no browser console errors', errors.length === 0, errors.slice(0,2).join(' | '));

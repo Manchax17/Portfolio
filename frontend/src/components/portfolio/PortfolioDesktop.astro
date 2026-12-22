@@ -9,7 +9,7 @@ import VirtualDesktop from './virtual-desktop/VirtualDesktop.astro';
 import Terminal from './virtual-desktop/Terminal.astro';
 import FileExplorer from './virtual-desktop/FileExplorer.astro';
 import MarkdownViewer from './virtual-desktop/MarkdownViewer.astro';
-import { createProfessionalApps } from './virtual-desktop/application-registry';
+import { createUnifiedApps } from './virtual-desktop/application-registry';
 import { createProfessionalShortcuts } from './virtual-desktop/DesktopShortcut.ts';
 import './desktop.css';
 
@@ -32,15 +32,18 @@ const proShortcuts = createProfessionalShortcuts({
 	trayectoria: 'Trayectoria',
 	technologies: t.nav.technologies,
 });
-const proApps = createProfessionalApps({
+const unifiedApps = createUnifiedApps({
 	editor: im.editorTitle,
 	terminal: 'Terminal',
 	explorer: t.fileExplorer,
 	viewer: t.markdownViewer,
+	disc: t.discPlayerLabel,
+	settings: t.settingsLabel,
 });
 ---
 
 <PortfolioBand id="sobre-mi" number="02" label={t.rail[1]}>
+	<VirtualDesktop instanceId="unified" lang={Astro.props.lang} label={im.desktopLabel} homeLabel="~/portfolio" apps={unifiedApps} shortcuts={proShortcuts} defaultOpenApps={['editor', 'terminal', 'pet']}>
 	<div class="pn-desktop" id="trayectoria">
 		<div class="pn-intro" data-reveal="head">
 			<p class="pn-kicker"><span aria-hidden="true">&gt;_</span> {t.about}</p>
@@ -57,7 +60,6 @@ const proApps = createProfessionalApps({
 				))}
 			</div>
 		</div>
-		<VirtualDesktop instanceId="professional" lang={Astro.props.lang} label={im.desktopLabel} homeLabel="~/portfolio" apps={proApps} shortcuts={proShortcuts} defaultOpenApps={['editor', 'terminal']}>
 		<div class="pn-monitor" role="group" aria-label={im.desktopLabel} data-reveal="body">
 			<MountainArt id="pn-wallpaper" class="pn-wallpaper" />
 			<div class="pn-taskbar" hidden>
@@ -96,20 +98,31 @@ const proApps = createProfessionalApps({
 				</div>
 			</div>
 		</div>
-		</VirtualDesktop>
 	</div>
 	<DesktopAccessories lang={Astro.props.lang}>
 		<VirtualPet slot="pet" lang={Astro.props.lang} />
 		<DiscPlayer slot="disc" lang={Astro.props.lang} />
 	</DesktopAccessories>
+	<div data-vdesktop-host-for="settings" style="display:contents">
+		<div class="settings-launcher-reg">
+			<button type="button" class="settings-launcher-btn" data-settings-launcher>{t.settingsLabel}</button>
+		</div>
+	</div>
+	</VirtualDesktop>
 </PortfolioBand>
 
 <script>
+	/* DTE01: settings launcher (moved node) reopens the global settings panel. */
+	document.querySelector<HTMLButtonElement>('[data-settings-launcher]')?.addEventListener('click', () => {
+		document.querySelector<HTMLButtonElement>('[data-settings-button]')?.click();
+	});
 	const desktop = document.querySelector('.pn-desktop');
 	if (desktop) {
 		const explorer = desktop.querySelector<HTMLElement>('.pn-files')!;
-		const terminal = desktop.querySelector<HTMLElement>('.pn-terminal')!;
-		const editor = desktop.querySelector<HTMLElement>('.pn-editor')!;
+		/* DTE01: editor/terminal nodes may live in the unified desktop windows
+		   (outside .pn-desktop) after perspective moves; they are singletons. */
+		const terminal = document.querySelector<HTMLElement>('.pn-terminal')!;
+		const editor = document.querySelector<HTMLElement>('.pn-editor')!;
 		const title = desktop.querySelector<HTMLElement>('#im-active-title')!;
 		/* W01: scope selection buttons to the existing file/command controls
 		   so desktop icon/toggle/close buttons are never treated as files. */
