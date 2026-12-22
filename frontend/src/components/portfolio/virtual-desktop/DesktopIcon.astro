@@ -53,6 +53,8 @@ const { appId, label, openLabel, icon } = Astro.props;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.35rem;
+		box-sizing: border-box;
+		width: 100%;
 		min-width: 4.5rem;
 		min-height: 44px;
 		padding: 0.55rem 0.4rem;
@@ -84,15 +86,17 @@ const { appId, label, openLabel, icon } = Astro.props;
 		width: 2.6rem;
 		height: 2.6rem;
 		border-radius: 0.65rem;
-		border: 1px solid var(--vf-border-strong);
+		border: 1px solid color-mix(in srgb, var(--vf-accent) 40%, transparent);
 		background: var(--vf-surface);
 		color: var(--vf-accent-ink);
 		box-shadow: var(--vf-shadow-sm);
 	}
 	.vd-icon-label {
-		max-width: 6rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		max-width: 7rem;
+		padding: 0.1rem 0.25rem;
+		border-radius: 0.25rem;
+		background: var(--vf-surface);
+		color: var(--vf-text);
+		overflow-wrap: break-word;
 	}
 </style>
