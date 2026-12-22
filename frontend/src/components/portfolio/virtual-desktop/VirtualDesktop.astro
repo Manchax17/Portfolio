@@ -4,6 +4,7 @@ import type { DesktopAppDefinition, DesktopInstanceId } from './application-regi
 import DesktopIcon from './DesktopIcon.astro';
 import DesktopWindow from './DesktopWindow.astro';
 import DesktopShortcut from './DesktopShortcut.astro';
+import DesktopSystemTray from './DesktopSystemTray.astro';
 import type { DesktopShortcutDefinition } from './DesktopShortcut.ts';
 
 /* W01 VirtualDesktop: reusable desktop shell for one instance.
@@ -104,6 +105,7 @@ const t = getExperimentCopy(lang);
 					</button>
 				))}
 			</span>
+			<DesktopSystemTray lang={lang} />
 			<button
 				type="button"
 				class="vdesktop-task-settings vdesktop-task"
@@ -319,7 +321,6 @@ const t = getExperimentCopy(lang);
 		min-width: 0;
 		overflow-x: auto;
 		gap: 0.4rem;
-		margin-left: auto;
 	}
 	@container (max-width: 36rem) {
 		/* Single-row taskbar: start + settings stay pinned, app buttons scroll

@@ -137,6 +137,8 @@ export function initSettings(): void {
 	if (!root || !gear || !panel) return;
 
 	initAudioEngine();
+	// DTE03: tray volume changes (soundchange) reflect here immediately.
+	window.addEventListener('soundchange', syncControls);
 	applyNavPreferences(getNavPreferences());
 	syncControls();
 

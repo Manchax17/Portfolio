@@ -265,6 +265,8 @@ export function initVirtualDesktops(): void {
 		menuButton?.addEventListener('click', () => {
 			if (!menu) return;
 			if (!menu.hidden) return closeMenu();
+			// DTE03: opening the app menu closes tray panels (mutual exclusion).
+			window.dispatchEvent(new CustomEvent('vdesktoppanelopen', { detail: { panel: 'menu' } }));
 			menu.hidden = false;
 			menuButton.setAttribute('aria-expanded', 'true');
 			menuItems[0]?.focus();
@@ -282,6 +284,10 @@ export function initVirtualDesktops(): void {
 		});
 		document.addEventListener('click', event => {
 			if (menu && !menu.hidden && !menu.contains(event.target as Node) && !menuButton?.contains(event.target as Node)) closeMenu();
+		});
+		window.addEventListener('vdesktoppanelopen', (event: Event) => {
+			const panel = (event as CustomEvent<{ panel?: string }>).detail?.panel;
+			if (panel && panel !== 'menu') closeMenu(false);
 		});
 		// Escape anywhere (incl. from the menu button) closes and restores focus.
 		document.addEventListener('keydown', event => {
