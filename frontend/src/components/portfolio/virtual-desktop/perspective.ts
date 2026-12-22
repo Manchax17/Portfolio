@@ -270,9 +270,9 @@ export function initVirtualDesktops(): void {
 			menuItems[0]?.focus();
 		});
 		menu?.addEventListener('keydown', event => {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				closeMenu(true);
+			if (event.key === 'Tab') {
+				// Let focus leave naturally; just close (no trap, no focus theft).
+				closeMenu(false);
 			} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 				event.preventDefault();
 				const index = menuItems.indexOf(document.activeElement as HTMLButtonElement);
@@ -282,6 +282,18 @@ export function initVirtualDesktops(): void {
 		});
 		document.addEventListener('click', event => {
 			if (menu && !menu.hidden && !menu.contains(event.target as Node) && !menuButton?.contains(event.target as Node)) closeMenu();
+		});
+		// Escape anywhere (incl. from the menu button) closes and restores focus.
+		document.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && menu && !menu.hidden) {
+				event.preventDefault();
+				closeMenu(true);
+			}
+		});
+		// Moving focus out of the menu closes it without stealing focus back.
+		menu?.addEventListener('focusout', event => {
+			const next = (event as FocusEvent).relatedTarget as Node | null;
+			if (next && !menu.contains(next) && next !== menuButton) closeMenu(false);
 		});
 		for (const item of menuItems) item.addEventListener('click', () => {
 			const app = apps.find(a => a.appId === item.dataset.vdesktopMenuItem);
@@ -403,6 +415,15 @@ export function initVirtualDesktops(): void {
 				window.dispatchEvent(new CustomEvent('openmarkdown', { detail: { path } }));
 			} else if (appId === 'explorer') {
 				window.dispatchEvent(new CustomEvent('openexplorerpath', { detail: { path } }));
+			}
+		});
+
+		/* Keyboard focus on taskbar buttons: keep the focused button fully
+		   visible inside the horizontally scrolling mobile taskbar. */
+		root.addEventListener('focusin', event => {
+			const target = event.target as HTMLElement;
+			if (target.hasAttribute?.('data-vdesktop-task')) {
+				target.scrollIntoView({ block: 'nearest', inline: 'center' });
 			}
 		});
 
