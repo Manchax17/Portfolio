@@ -15,9 +15,10 @@
 12. **W07** Integración del escritorio de accesorios (instancia 02: Bit y Disc Player como ventanas, reutilizando `VirtualPet.astro`/`DiscPlayer.astro` y su estado; no reimplementar).
 13. **C00–C05** Codec Communication (ver extensión abajo). *(C00–C02 integrados; C03 en PR #41; C04 planificado; candidato C05 con verificaciones automáticas en la misma PR, pendiente de revisión del propietario. Ver [C05](C05_CODEC_HERO_INTEGRATION.md).)*
 14. **W09** Correcciones de experiencia (default virtual, distribución inicial, explorador/visor compactos) — **antes de C02**, por decisión del propietario. *(Implementado en esta rama; ver [W09](W09_DESKTOP_EXPERIENCE_CORRECTIONS.md).)*
-15. **W10** Workspace escribible y **A07** reproductor funcional: planificados ahora, a implementar **después de C05**. Ver [W10](W10_WRITABLE_WORKSPACE.md) y [A07](A07_FUNCTIONAL_DISC_PLAYER.md).
-16. **A05 / W08** Consolidación de preferencias, controles locales/rápidos y cambio de perspectivas.
-17. **A06 / M06** Validación integral y cierre de pruebas pendientes.
+15. **DTE00–DTE06** Pink Noir Desktop OS (escritorio unificado; ver [DTE00](DTE00_PINK_NOIR_DESKTOP_OS.md) y [ADR-0017](../../adr/0017-unified-pink-noir-desktop.md)): DTE00 arquitectura → DTE01 instancia única → DTE02 shell/wallpapers/taskbar → DTE03 tray/reloj → DTE04 expandido/fullscreen → DTE05 documentos con pestañas → DTE06 interacciones avanzadas. *(DTE00 documentado en esta rama.)*
+16. **W10** Workspace escribible y **A07** reproductor funcional: planificados, a implementar **después de C05** (y tras DTE si el propietario lo confirma). Ver [W10](W10_WRITABLE_WORKSPACE.md) y [A07](A07_FUNCTIONAL_DISC_PLAYER.md).
+17. **A05 / W08** Consolidación de preferencias, controles locales/rápidos y cambio de perspectivas.
+18. **A06 / M06** Validación integral y cierre de pruebas pendientes.
 
 ## Estrategia Git (por módulo)
 - Una rama por módulo (`feature/a01-desktop-accessories`, `feature/a02-virtual-pet`, `feature/a03-shared-audio-engine`, `feature/a04-disc-player`, `feature/w00-virtual-desktop-architecture`, …) desde `develop` actualizado; si la PR anterior sigue abierta, apilar/PR encadenada en lugar de rebasar sin permiso.
@@ -35,6 +36,7 @@
 - **C00:** «Planificación en [C00_CODEC_ARCHITECTURE.md](C00_CODEC_ARCHITECTURE.md) y módulos C01–C05. Pendiente revisión y entrega de retratos aprobados (rutas exactas); no generar retratos provisionales como definitivos.»
 - **C01:** «Interfaz implementada; C05 sustituye el encaje dentro del monitor por dos perspectivas hermanas e independientes.»
 - **C02–C05:** documentación modular en `C0N_*.md`; prompts específicos al asignar cada subfase (C02 exige las rutas exactas de los recursos aprobados por el propietario).
+- **DTE01:** «Ejecuta solo DTE01 según DTE01_UNIFIED_DESKTOP.md y DTE00_PINK_NOIR_DESKTOP_OS.md: una única instancia VirtualDesktop con registro y WindowManager únicos, migrando geometrías vf-wm-professional/accessories a vf-wm-unified sin perder estado ni duplicar listeners/timers (ADR-0016/0017). Sin shell nueva todavía (DTE02).»
 - **A05/W08:** «Ejecuta A05/W08 según A05_PREFERENCES.md y ACCESSORIES_ROADMAP.md §Datos predeterminados y controles rápidos. Consolida visibilidad de accesorios, controles locales (Hero y junto a escritorios) y cambio de perspectiva sobre la misma infraestructura de preferencias.»
 - **A06/M06:** «Ejecuta A06/M06 según A06_INTEGRATED_VALIDATION.md. Matriz completa ES/EN, temas, navegadores, móvil, teclado, reduced-motion, sin JS, perspectivas y no-regresión M01–M05/W/C.»
 

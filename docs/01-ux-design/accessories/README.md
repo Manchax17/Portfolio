@@ -31,7 +31,7 @@
 A00 → A01 ─→ A02 → A03 ─┐
           └→ A04 ───────┴→ A05 → A06
 ```
-Orden vigente: **A01 → … → W00–W07 (Virtual Desktop) → C00/C01 (Codec) → W09 (correcciones, antes de C02) → C02–C05 (Codec) → A05/W08 (preferencias y perspectivas) → W10 + A07 (planificados) → A06/M06 (validación integral)**. Detalle, dos perspectivas, defaults y despliegue futuro en [ACCESSORIES_ROADMAP.md](ACCESSORIES_ROADMAP.md).
+Orden vigente: **A01 → … → W00–W07 (Virtual Desktop) → C00/C01 (Codec) → W09 (correcciones, antes de C02) → C02/C03 (Codec; C04/C05 pendientes) → DTE00–DTE06 (Pink Noir Desktop OS unificado) → W10 + A07 (planificados) → A05/W08 (preferencias) → A06/M06 (validación integral)**. Detalle, perspectivas, defaults y despliegue futuro en [ACCESSORIES_ROADMAP.md](ACCESSORIES_ROADMAP.md). La evolución DTE se planifica en [DTE00_PINK_NOIR_DESKTOP_OS.md](DTE00_PINK_NOIR_DESKTOP_OS.md) + [ADR-0017](../../adr/0017-unified-pink-noir-desktop.md).
 
 ## Arquitectura propuesta
 - `DesktopAccessories.astro` (contenedor, layout responsive, `data-reveal="body"` de M05) dentro de `#sobre-mi`.
