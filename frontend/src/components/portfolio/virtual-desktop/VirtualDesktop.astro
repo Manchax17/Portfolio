@@ -55,6 +55,7 @@ const t = getExperimentCopy(lang);
 	</div>
 
 	<div class="vdesktop-surface" data-vdesktop-surface hidden>
+		<span class="vdesktop-status" role="status" data-vdesktop-status data-expanded={t.desktopExpandedStatus} data-integrated={t.desktopIntegratedStatus} data-fullscreen={t.desktopFullscreenStatus} data-unavailable={t.desktopFullscreenUnavailable}></span>
 		<div class="vdesktop-icons" role="group" aria-label={label}>
 			{apps.map(app => (
 				<DesktopIcon appId={app.id} label={app.label} openLabel={t.desktopOpenApp} icon={app.icon} />
@@ -104,7 +105,16 @@ const t = getExperimentCopy(lang);
 						<span class="vdesktop-task-label">{app.label}</span>
 					</button>
 				))}
+				<button type="button" class="vdesktop-mode" data-vdesktop-fullscreen aria-label={t.desktopFullscreen} title={t.desktopFullscreen}>
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M8 10V8h2M14 8h2v2M16 14v2h-2M10 16H8v-2" /></svg>
+				</button>
 			</span>
+			<button type="button" class="vdesktop-mode" data-vdesktop-expand aria-label={t.desktopExpand} title={t.desktopExpand}>
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+			</button>
+			<button type="button" class="vdesktop-mode" data-vdesktop-exit-expanded data-exit-expanded={t.desktopExitExpanded} data-exit-fullscreen={t.desktopExitFullscreen} aria-label={t.desktopExitExpanded} title={t.desktopExitExpanded} hidden>
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4" /></svg>
+			</button>
 			<DesktopSystemTray lang={lang} />
 			<button
 				type="button"
@@ -185,6 +195,44 @@ const t = getExperimentCopy(lang);
 			linear-gradient(204deg, transparent 53%, #4b315b 53.2% 70%, transparent 70.2%),
 			linear-gradient(180deg, #281a38 0%, #693557 60%, #37213e 100%);
 	}
+	.vdesktop-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.vdesktop-mode {
+		flex: none;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.6rem;
+		background: var(--vf-surface);
+		color: var(--vf-text);
+		cursor: pointer;
+	}
+	.vdesktop-mode[hidden] { display: none; }
+	.vdesktop-mode:focus-visible { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
+	.vdesktop[data-presentation='expanded'] {
+		position: fixed;
+		inset: 0;
+		z-index: 10000;
+	}
+	.vdesktop:fullscreen { width: 100%; height: 100%; max-width: none; max-height: none; }
+	.vdesktop:is([data-presentation='expanded'], [data-presentation='fullscreen']) .vdesktop-surface {
+		position: fixed;
+		inset: 0;
+		z-index: 10000;
+		width: 100vw;
+		height: 100dvh;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		border: 0;
+		border-radius: 0;
+	}
+	.vdesktop:is([data-presentation='expanded'], [data-presentation='fullscreen']) .vdesktop-windows { flex: 1; min-height: 0; height: auto; }
+	.vdesktop:is([data-presentation='expanded'], [data-presentation='fullscreen']) .vdesktop-icons { height: calc(100% - 3.6rem); min-height: 0; }
+	.vdesktop:is([data-presentation='expanded'], [data-presentation='fullscreen']) .vdesktop-taskbar { flex: none; }
+	:global(body.vdesktop-expanded .vf-header) { z-index: 10001; visibility: hidden; pointer-events: none; }
+	:global(body.vdesktop-expanded [data-settings]) { position: fixed; top: 0.5rem; right: 0.5rem; z-index: 10001; visibility: visible; pointer-events: none; }
+	:global(body.vdesktop-expanded [data-settings-button]) { visibility: hidden; }
+	:global(body.vdesktop-expanded [data-settings-backdrop]) { z-index: 10000; visibility: visible; pointer-events: auto; }
 	.vdesktop-surface[hidden],
 	.vdesktop-conventional[hidden] {
 		display: none;
@@ -326,7 +374,7 @@ const t = getExperimentCopy(lang);
 		/* Single-row taskbar: start + settings stay pinned, app buttons scroll
 		   horizontally instead of wrapping into multiple rows. */
 		.vdesktop-taskbar-home { display: none; }
-		.vdesktop-taskbar { flex-wrap: nowrap; gap: 0.35rem; padding-inline: 0.45rem; }
+		.vdesktop-taskbar { flex-wrap: nowrap; gap: 0.2rem; padding-inline: 0.45rem; }
 		.vdesktop-start, .vdesktop-task-settings { flex: none; }
 		.vdesktop-taskbar-apps { flex: 1; min-width: 0; overflow-x: auto; display: flex; margin-left: 0; scrollbar-width: none; }
 		.vdesktop-taskbar-apps::-webkit-scrollbar { display: none; }

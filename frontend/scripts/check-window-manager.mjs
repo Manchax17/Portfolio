@@ -129,6 +129,16 @@ const restored = parseWindowManager(saved, APPS, WS);
 check('round-trip statuses', restored.windows.pet.status === 'open' && restored.windows.disc.status === 'minimized');
 check('round-trip geometry', restored.windows.pet.bounds.x === 120 && restored.windows.pet.bounds.y === 90);
 check('round-trip active is top open', restored.activeAppId === 'pet');
+// DTE04: relative z-order survives persistence even against registry order.
+{
+	let q = openWindow(createWindowManagerState(APPS, WS), 'pet');
+	q = openWindow(q, 'disc');
+	q = focusWindow(q, 'pet');
+	const back = parseWindowManager(JSON.stringify(serializeWindowManager(q)), APPS, WS);
+	check('round-trip preserves z-order and active', back.windows.pet.z > back.windows.disc.z && back.activeAppId === 'pet');
+	const legacy = parseWindowManager(JSON.stringify({ pet: { bounds: { x: 1, y: 1, width: 300, height: 300 }, status: 'open', maximized: false }, disc: { bounds: { x: 2, y: 2, width: 300, height: 300 }, status: 'open', maximized: false } }), APPS, WS);
+	check('legacy save without z falls back to registry order', legacy.windows.pet.z < legacy.windows.disc.z);
+}
 check('conventional windows not serialized', !('pet' in serializeWindowManager(createWindowManagerState(APPS, WS))));
 for (const raw of [null, '', 'not-json', '{}', '[]', '"x"']) {
 	const q = parseWindowManager(raw, APPS, WS);

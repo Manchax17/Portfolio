@@ -243,6 +243,8 @@ export interface PersistedWindowGeometry {
 	bounds: WindowBounds;
 	status: 'open' | 'minimized' | 'closed';
 	maximized: boolean;
+	/** Relative stacking order (DTE04); absent in legacy saves. */
+	z?: number;
 }
 
 export const serializeWindowManager = (
@@ -251,7 +253,7 @@ export const serializeWindowManager = (
 	const out: Record<string, PersistedWindowGeometry> = {};
 	for (const win of Object.values(state.windows)) {
 		if (win.status === 'conventional') continue;
-		out[win.appId] = { bounds: win.bounds, status: win.status, maximized: win.maximized };
+		out[win.appId] = { bounds: win.bounds, status: win.status, maximized: win.maximized, z: win.z };
 	}
 	return out;
 };
@@ -268,9 +270,11 @@ export function parseWindowManager(
 	try {
 		const data = JSON.parse(raw) as Record<string, Partial<PersistedWindowGeometry>>;
 		if (!data || typeof data !== 'object') return base;
-		let nextZ = 1;
 		const windows: Record<string, ManagedWindow> = { ...base.windows };
-		for (const appId of appIds) {
+		// Restore relative z-order when the save carries it (DTE04); legacy
+		// saves without z keep registry order. Invalid/missing z sorts last.
+		const openOrder: { appId: string; z: number; index: number }[] = [];
+		for (const [index, appId] of appIds.entries()) {
 			const saved = data[appId];
 			if (!saved || typeof saved !== 'object') continue;
 			const status = saved.status === 'minimized' || saved.status === 'closed' ? saved.status : 'open';
@@ -284,9 +288,18 @@ export function parseWindowManager(
 				bounds,
 				maximized,
 				prevBounds: maximized ? defaultBounds(workspace, appIds.indexOf(appId)) : null,
-				z: status === 'open' ? nextZ++ : 0,
+				z: 0,
 			};
+			if (status === 'open') {
+				const z = typeof saved.z === 'number' && Number.isFinite(saved.z) && saved.z > 0 ? saved.z : Number.POSITIVE_INFINITY;
+				openOrder.push({ appId, z, index });
+			}
 		}
+		openOrder.sort((a, b) => (a.z === b.z ? a.index - b.index : a.z - b.z));
+		openOrder.forEach((entry, i) => {
+			windows[entry.appId] = { ...windows[entry.appId], z: i + 1 };
+		});
+		const nextZ = openOrder.length + 1;
 		const state: WindowManagerState = { ...base, windows, nextZ };
 		const top = topVisible(state);
 		return { ...state, activeAppId: top?.appId ?? null };

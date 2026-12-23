@@ -7,8 +7,10 @@
    persistence. Sounds (desktop.*) fire only from user-initiated actions
    below, during the trusted gesture; perspective switches and restored
    layouts are silent. */
+import { initDesktopPresentation } from './desktop-fullscreen';
 import {
 	clampAllWindows,
+	clampBounds,
 	closeWindow,
 	focusWindow,
 	loadWindowManager,
@@ -19,6 +21,7 @@ import {
 	restoreWindow,
 	saveWindowManager,
 	toggleMaximizeWindow,
+	type WindowBounds,
 	type WindowManagerState,
 	type WorkspaceSize,
 } from './window-manager';
@@ -139,8 +142,39 @@ export function initVirtualDesktops(): void {
 			}
 			return next;
 		};
+		// Keep integrated geometry apart from automatic transient viewport clamping;
+		// explicit geometry edits update this snapshot without copying that clamping.
+		let integratedGeometry: WindowManagerState | null = null;
+		let integratedSize: WorkspaceSize | null = null;
+		let restoredSize: WorkspaceSize | null = null;
+		const recordGeometryEdit = (id: string, before: WindowBounds, after: WindowBounds) => {
+			if (!integratedGeometry || !integratedSize) return;
+			const original = integratedGeometry.windows[id];
+			if (!original) return;
+			const normal = original.maximized ? original.prevBounds ?? original.bounds : original.bounds;
+			const bounds = clampBounds({
+				x: normal.x + after.x - before.x, y: normal.y + after.y - before.y,
+				width: normal.width + after.width - before.width, height: normal.height + after.height - before.height,
+			}, integratedSize);
+			integratedGeometry = { ...integratedGeometry, windows: { ...integratedGeometry.windows,
+				[id]: original.maximized ? { ...original, prevBounds: bounds } : { ...original, bounds },
+			} };
+		};
+		const integratedProjection = (state: WindowManagerState): WindowManagerState => {
+			if (!integratedGeometry) return state;
+			const windows = { ...state.windows };
+			for (const [id, win] of Object.entries(windows)) {
+				const original = integratedGeometry.windows[id];
+				if (!original) continue;
+				const normal = original.maximized ? original.prevBounds ?? original.bounds : original.bounds;
+				windows[id] = { ...win, bounds: win.maximized && integratedSize
+					? { x: 0, y: 0, ...integratedSize } : normal,
+					prevBounds: win.maximized ? normal : null };
+			}
+			return { ...state, windows };
+		};
 		const persist = () => {
-			if (manager) saveWindowManager(instanceId, manager);
+			if (manager) saveWindowManager(instanceId, integratedProjection(manager));
 		};
 
 		const render = () => {
@@ -217,8 +251,21 @@ export function initVirtualDesktops(): void {
 			persist();
 		};
 
+		const presentation = initDesktopPresentation(root, {
+			enter: () => { integratedGeometry = manager; integratedSize = workspace(); },
+			exit: () => {
+				if (manager) {
+					const restored = integratedProjection(manager);
+					integratedGeometry = null;
+					integratedSize = null;
+					restoredSize = workspace();
+					applyManager(clampAllWindows(restored, restoredSize));
+				}
+			},
+		});
 		const setPerspective = (virtual: boolean, focusToggle = true) => {
 			if (root.dataset.perspective === (virtual ? 'virtual' : 'conventional')) return;
+			presentation.perspective(virtual);
 			root.dataset.perspective = virtual ? 'virtual' : 'conventional';
 			if (virtual) {
 				ensureManager();
@@ -334,7 +381,10 @@ export function initVirtualDesktops(): void {
 				surface.classList.add('is-dragging');
 				const onMove = (moveEvent: PointerEvent) => {
 					if (!manager) return;
-					applyManager(moveWindow(manager, app.appId, origin.x + moveEvent.clientX - startX, origin.y + moveEvent.clientY - startY, workspace()));
+					const before = manager.windows[app.appId].bounds;
+					const next = moveWindow(manager, app.appId, origin.x + moveEvent.clientX - startX, origin.y + moveEvent.clientY - startY, workspace());
+					recordGeometryEdit(app.appId, before, next.windows[app.appId].bounds);
+					applyManager(next);
 				};
 				const onEnd = () => {
 					window.removeEventListener('pointermove', onMove);
@@ -367,7 +417,10 @@ export function initVirtualDesktops(): void {
 				surface.classList.add('is-dragging');
 				const onMove = (moveEvent: PointerEvent) => {
 					if (!manager) return;
-					applyManager(resizeWindow(manager, app.appId, origin.width + moveEvent.clientX - startX, origin.height + moveEvent.clientY - startY, workspace()));
+					const before = manager.windows[app.appId].bounds;
+					const next = resizeWindow(manager, app.appId, origin.width + moveEvent.clientX - startX, origin.height + moveEvent.clientY - startY, workspace());
+					recordGeometryEdit(app.appId, before, next.windows[app.appId].bounds);
+					applyManager(next);
 				};
 				const onEnd = () => {
 					window.removeEventListener('pointermove', onMove);
@@ -398,11 +451,11 @@ export function initVirtualDesktops(): void {
 				const delta = arrows[event.key];
 				if (!delta) return;
 				event.preventDefault();
-				if (event.shiftKey && event.altKey) {
-					applyManager(resizeWindow(manager, app.appId, win.bounds.width + delta[0], win.bounds.height + delta[1], workspace()));
-				} else {
-					applyManager(moveWindow(manager, app.appId, win.bounds.x + delta[0], win.bounds.y + delta[1], workspace()));
-				}
+				const next = event.shiftKey && event.altKey
+					? resizeWindow(manager, app.appId, win.bounds.width + delta[0], win.bounds.height + delta[1], workspace())
+					: moveWindow(manager, app.appId, win.bounds.x + delta[0], win.bounds.y + delta[1], workspace());
+				recordGeometryEdit(app.appId, win.bounds, next.windows[app.appId].bounds);
+				applyManager(next);
 				persist();
 			});
 		}
@@ -428,7 +481,7 @@ export function initVirtualDesktops(): void {
 		   visible inside the horizontally scrolling mobile taskbar. */
 		root.addEventListener('focusin', event => {
 			const target = event.target as HTMLElement;
-			if (target.hasAttribute?.('data-vdesktop-task')) {
+			if (target.hasAttribute?.('data-vdesktop-task') || target.hasAttribute?.('data-vdesktop-expand')) {
 				target.scrollIntoView({ block: 'nearest', inline: 'center' });
 			}
 		});
@@ -454,7 +507,10 @@ export function initVirtualDesktops(): void {
 				lastWidth = rect.width;
 				lastHeight = rect.height;
 				applyManager(clampAllWindows(manager, { width: rect.width, height: rect.height }));
-				persist();
+				if (integratedGeometry) return;
+				const restored = restoredSize && Math.abs(rect.width - restoredSize.width) < 1 && Math.abs(rect.height - restoredSize.height) < 1;
+				restoredSize = null;
+				if (!restored) persist();
 			}).observe(windowsRoot);
 		}
 
