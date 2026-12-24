@@ -45,7 +45,7 @@ try {
   await ev(`window.__lifecycleNodes=['[data-virtual-desktop]','[data-terminal-app]','[data-file-explorer]','[data-markdown-viewer]','[data-pet]','[data-disc-player]','[data-settings]'].map(s=>document.querySelector(s))`);
   const s=await snapshot();return s.prompt.includes('projects')&&s.input==='pending draft'&&!!s.fastfetch&&s.path.endsWith('/projects/groundsafe-analytics.md')&&s.crumbs.includes('projects')&&s.viewerMode==='source'&&s.seek==='35'&&s.playing==='true'&&s.volume==='37'&&s.theme==='dark'&&!!s.calendar&&!!s.clock&&await ev(`__lifecycleNodes.every(Boolean)`) ? true : s;
  });
- const before=await snapshot();const counts=await ev(`__dteApiCounts()`);
+ await ev(`document.querySelector('[data-virtual-desktop]').scrollIntoView({block:'center',behavior:'instant'})`);await sleep(1200);const before=await snapshot();const counts=await ev(`__dteApiCounts()`); // let IO-driven intervals (tray/codec) settle before counting
  await test('three real fullscreen and CSS-expanded round trips preserve public app state',async()=>{
   for(let i=0;i<3;i++){
    await pointer('[data-vdesktop-fullscreen]');const native=await ev(`document.fullscreenElement===document.querySelector('[data-virtual-desktop]') && document.querySelector('[data-virtual-desktop]').dataset.presentation==='fullscreen'`);if(!native)throw Error('real native desktop fullscreen not entered on cycle '+i);
@@ -105,7 +105,7 @@ try {
    const app=await ev(`(() => {const e=document.querySelector('[data-vdesktop-task="pet"]');e.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect(), p=e.parentElement.getBoundingClientRect();return {left:r.left,right:r.right,clipLeft:p.left,clipRight:p.right}})()`);
    if(app.left<app.clipLeft-1||app.right>app.clipRight+1)throw Error('task clipped after scroll '+JSON.stringify(app));
    await pointer('[data-vdesktop-task="pet"]');
-   await pointer('[data-vdesktop-task-settings]');await pointer('[data-settings-launcher]');
+   await click('[data-vdesktop-open="settings"]');await pointer('[data-vdesktop-task-settings]');await pointer('[data-settings-launcher]');
    if(!await ev(`document.querySelector('[data-settings-panel]').classList.contains('is-open')`))throw Error('settings panel did not open');
    await key('Escape','Escape',27);if(await ev(`document.querySelector('[data-settings-panel]').classList.contains('is-open')`))throw Error('settings panel did not close');
    if(!await ev(`document.activeElement===document.querySelector('[data-settings-launcher]') || document.activeElement===document.querySelector('[data-vdesktop-task-settings]')`))throw Error('settings focus not returned to desktop launcher');
