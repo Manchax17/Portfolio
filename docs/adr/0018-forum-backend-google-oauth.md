@@ -1,6 +1,6 @@
 # ADR-0018 — Foro con backend propio y login con Google (OAuth2)
 
-- **Estado:** Propuesto (pendiente de credenciales OAuth del propietario)
+- **Estado:** Aceptado por el propietario el 2026-12-24 (Google como único proveedor; credenciales OAuth pendientes de crear por el propietario)
 - **Fecha:** 2026-12-24
 - **Relacionados:** ADR-0003, ADR-0006, ADR-0007, ADR-0008
 
@@ -12,7 +12,7 @@ publicar, responder y reaccionar, con backend Spring Boot propio y escalable
 (FR-COMMUNITY-001..004), y le gustaría iniciar sesión con Google. No quiere
 gestionar contraseñas propias.
 
-## Decisión propuesta
+## Decisión
 
 - **Proveedor de identidad: Google** (OAuth2, scopes `profile` y `email`;
   sin `openid` para usar el flujo OAuth2 clásico con `userinfo` y revocar
