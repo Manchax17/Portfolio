@@ -24,6 +24,14 @@ export interface ForumCopy {
 	infoNote: string;
 	repliesLabel: string;
 	likesLabel: string;
+	signIn: string;
+	signOut: string;
+	composeLabel: string;
+	composePlaceholder: string;
+	publish: string;
+	reply: string;
+	sendReply: string;
+	emptyComments: string;
 	comments: ForumComment[];
 }
 
@@ -42,9 +50,17 @@ const es: ForumCopy = {
 		'Formato común de foro: autor, hora, respuestas e hilos anidados.',
 		'Moderación amable: respeto, nada de spam y enlaces con contexto.',
 	],
-	infoNote: 'La versión interactiva (publicar y responder) se conectará con el backend en una fase posterior. De momento, esta es la vista previa del diseño.',
+	infoNote: 'El backend del foro ya está implementado en el proyecto; la versión interactiva (publicar, responder y dar me gusta) se activará al desplegarlo y configurar el acceso con Google. Mientras tanto, esto es la vista previa del diseño.',
 	repliesLabel: 'respuestas',
 	likesLabel: 'me gusta',
+	signIn: 'Iniciar sesión con Google',
+	signOut: 'Cerrar sesión',
+	composeLabel: 'Tu comentario',
+	composePlaceholder: 'Escribe un comentario sobre el portafolio…',
+	publish: 'Publicar comentario',
+	reply: 'Responder',
+	sendReply: 'Enviar respuesta',
+	emptyComments: 'Todavía no hay comentarios. ¡Sé la primera persona en escribir!',
 	comments: [
 		{
 			author: 'Visitante curioso',
@@ -127,9 +143,17 @@ const en: ForumCopy = {
 		'A common forum format: author, time, replies and nested threads.',
 		'Friendly moderation: respect, no spam, and links with context.',
 	],
-	infoNote: 'The interactive version (posting and replying) will connect to the backend in a later phase. For now, this is the design preview.',
+	infoNote: 'The forum backend is already implemented in this project; the interactive version (posting, replying and liking) will activate when it is deployed and Google sign-in is configured. Until then, this is the design preview.',
 	repliesLabel: 'replies',
 	likesLabel: 'likes',
+	signIn: 'Sign in with Google',
+	signOut: 'Sign out',
+	composeLabel: 'Your comment',
+	composePlaceholder: 'Write a comment about this portfolio…',
+	publish: 'Post comment',
+	reply: 'Reply',
+	sendReply: 'Send reply',
+	emptyComments: 'No comments yet. Be the first to write one!',
 	comments: [
 		{
 			author: 'Curious visitor',
