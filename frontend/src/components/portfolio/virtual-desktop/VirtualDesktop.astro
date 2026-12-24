@@ -202,6 +202,7 @@ const t = getExperimentCopy(lang);
 				title={t.settingsLabel}
 			>
 				<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V21a2 2 0 0 0 1.51 1H21a2 2 0 0 0 0-4z" transform="scale(.92) translate(1 1)" /></svg>
+				<span class="vdesktop-task-settings-label">{t.settingsLabel}</span>
 			</button>
 		</div>
 	</div>
@@ -445,6 +446,39 @@ const t = getExperimentCopy(lang);
 		color: var(--vf-text);
 		cursor: pointer;
 	}
+	/* Breathing room below the integrated desktop (not in expanded/fullscreen,
+	   where the surface is fixed to the viewport). */
+	.vdesktop:not([data-presentation='expanded']):not([data-presentation='fullscreen']) {
+		margin-bottom: 2.75rem;
+	}
+	/* Settings entry inside the desktop: labelled and accent-tinted so it is
+	   findable at a glance (owner request); label hides on small containers. */
+	.vdesktop-task-settings {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding-inline: 0.7rem;
+		border-color: var(--vf-accent);
+		background: var(--vf-accent-soft);
+		color: var(--vf-accent-ink);
+		font: inherit;
+		font-size: 0.82rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.vdesktop-task-settings:hover {
+		background: color-mix(in srgb, var(--vf-accent) 22%, var(--vf-surface));
+	}
+	.vdesktop-task-settings:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.vdesktop-task-settings-label { white-space: nowrap; }
+	@media (max-width: 36rem) {
+		.vdesktop:not([data-presentation='expanded']):not([data-presentation='fullscreen']) {
+			margin-bottom: 1.75rem;
+		}
+	}
 	.vdesktop-task.is-open:not([aria-pressed='true']) { border-bottom: 3px solid var(--vf-accent); }
 	.vdesktop-taskbar-home {
 		font: 700 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
@@ -468,6 +502,7 @@ const t = getExperimentCopy(lang);
 		.vdesktop-taskbar :global(.tray-volume-btn) { display: none; }
 		.vdesktop-taskbar { flex-wrap: nowrap; gap: 0.2rem; padding-inline: 0.45rem; }
 		.vdesktop-start, .vdesktop-task-settings { flex: none; }
+		.vdesktop-task-settings-label { display: none; }
 		.vdesktop-taskbar-apps { flex: 1; min-width: 0; overflow-x: auto; display: flex; margin-left: 0; scrollbar-width: none; }
 		.vdesktop-taskbar-apps::-webkit-scrollbar { display: none; }
 		.vdesktop-task { max-width: 4.5rem; padding-inline: 0.45rem; font-size: 0.72rem; }
