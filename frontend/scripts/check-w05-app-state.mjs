@@ -4,7 +4,7 @@ import {
 	createExplorerSession, listCurrent, navigateToPath, goHome, goUp, goBack,
 	goForward, canGoBack, canGoForward, selectPath, resolveOpenTarget, breadcrumbsFor,
 } from '../src/components/portfolio/virtual-desktop/explorer-session.ts';
-import { createMarkdownViewerState, openMarkdownFile, setViewMode } from '../src/components/portfolio/virtual-desktop/markdown-viewer.ts';
+import { createMarkdownViewerState, openMarkdownFile, setViewMode, activateTab } from '../src/components/portfolio/virtual-desktop/markdown-viewer.ts';
 import { renderMarkdownSafe } from '../src/components/portfolio/virtual-desktop/markdown.ts';
 import { createVirtualFileSystem, readFile } from '../src/components/portfolio/virtual-desktop/virtual-fs.ts';
 import { buildPortfolioVirtualFileSystem } from '../src/components/portfolio/virtual-desktop/portfolio-content.ts';
@@ -89,7 +89,7 @@ check('terminal and explorer cwd are independent in both directions', () => {
 const viewer = createMarkdownViewerState();
 const doc = `${projects}/groundsafe-analytics.md`;
 check('viewer initial state and validated path', () => {
-	assert.deepEqual(viewer, { path: null, name: null, content: null, mode: 'preview', error: null });
+	assert.deepEqual(viewer, { tabs: [], activePath: null, path: null, name: null, content: null, mode: 'preview', error: null });
 	const result = openMarkdownFile(viewer, fs, `${home}/projects/../projects/groundsafe-analytics.md`);
 	assert.equal(result.ok, true); assert.equal(viewer.path, doc); assert.equal(viewer.name, 'groundsafe-analytics.md');
 	assert.equal(viewer.content, readFile(fs, '/', doc).value);
@@ -99,7 +99,8 @@ check('source and preview mode; reopen updates same state', () => {
 	setViewMode(viewer, 'source'); assert.equal(viewer.mode, 'source');
 	const result = openMarkdownFile(viewer, fs, `${home}/technologies.md`);
 	assert.equal(result.ok, true); assert.equal(viewer.path, `${home}/technologies.md`);
-	assert.equal(viewer.content, readFile(fs, '/', viewer.path).value); assert.equal(viewer.mode, 'source');
+	assert.equal(viewer.content, readFile(fs, '/', viewer.path).value); assert.equal(viewer.mode, 'preview'); // DTE05: each new tab starts in preview
+	assert.equal(activateTab(viewer, doc), true); assert.equal(viewer.mode, 'source'); // per-tab mode remembered
 	setViewMode(viewer, 'preview'); assert.equal(viewer.mode, 'preview');
 });
 check('rejected documents preserve previous document and mode', () => {

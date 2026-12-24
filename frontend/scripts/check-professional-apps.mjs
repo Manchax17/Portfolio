@@ -22,7 +22,7 @@ const {
 	breadcrumbsFor,
 } = await import('../src/components/portfolio/virtual-desktop/explorer-session.ts');
 const { renderMarkdownSafe, parseInline, isSafeHref } = await import('../src/components/portfolio/virtual-desktop/markdown.ts');
-const { createMarkdownViewerState, openMarkdownFile, setViewMode } = await import('../src/components/portfolio/virtual-desktop/markdown-viewer.ts');
+const { createMarkdownViewerState, openMarkdownFile, setViewMode, activateTab, closeTab, MAX_VIEWER_TABS } = await import('../src/components/portfolio/virtual-desktop/markdown-viewer.ts');
 const { buildPortfolioVirtualFileSystem } = await import('../src/components/portfolio/virtual-desktop/portfolio-content.ts');
 const { readFile, createVirtualFileSystem } = await import('../src/components/portfolio/virtual-desktop/virtual-fs.ts');
 const { createCommandRegistry, createTerminalSession, executeCommand } = await import('../src/components/portfolio/virtual-desktop/terminal-session.ts');
@@ -128,5 +128,22 @@ const fs = buildPortfolioVirtualFileSystem('es');
 	check('cat has no rich output', cat.rich === undefined && cat.lines.length > 0);
 }
 
+// --- DTE05 viewer tabs ---
+{
+	const v = createMarkdownViewerState();
+	openMarkdownFile(v, fs, `${H}/about.md`);
+	openMarkdownFile(v, fs, `${H}/projects/transpamplona.md`);
+	check('tabs: two open, second active', v.tabs.length === 2 && v.activePath === `${H}/projects/transpamplona.md` && v.name === 'transpamplona.md');
+	setViewMode(v, 'source');
+	check('mode set on active tab', v.mode === 'source' && v.tabs[1].mode === 'source' && v.tabs[0].mode === 'preview');
+	check('activateTab switches + keeps per-tab mode', activateTab(v, `${H}/about.md`) && v.mode === 'preview' && v.name === 'about.md');
+	check('reopen same doc activates, no duplicate tab', (openMarkdownFile(v, fs, `${H}/about.md`).ok && v.tabs.length === 2 && v.activePath === `${H}/about.md`));
+	check('close active activates neighbour', closeTab(v, `${H}/about.md`) === `${H}/about.md` && v.activePath === `${H}/projects/transpamplona.md` && v.tabs.length === 1);
+	check('close last tab -> empty state', closeTab(v, `${H}/projects/transpamplona.md`) !== null && v.tabs.length === 0 && v.activePath === null && v.content === null);
+	check('close unknown tab returns null', closeTab(v, `${H}/about.md`) === null);
+	check('open missing adds no tab', !openMarkdownFile(v, fs, `${H}/nope.md`).ok && v.tabs.length === 0);
+	for (let i = 0; i < MAX_VIEWER_TABS + 3; i++) openMarkdownFile(v, fs, `${H}/projects/${['groundsafe-analytics','pamplona-conecta','transpamplona','policy-iteration'][i % 4]}.md`);
+	check('tab cap enforced', v.tabs.length <= MAX_VIEWER_TABS);
+}
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

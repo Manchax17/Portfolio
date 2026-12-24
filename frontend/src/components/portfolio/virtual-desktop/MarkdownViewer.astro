@@ -17,7 +17,7 @@ const initial = readFile(fs0, '/', '/home/manchax17/about.md');
 const initialContent = initial.ok ? initial.value : '';
 ---
 
-<section class="md-viewer" data-markdown-viewer data-lang={lang} aria-label={t.markdownViewer}>
+<section class="md-viewer" data-markdown-viewer data-lang={lang} data-close-tab-label={t.viewerCloseTab} aria-label={t.markdownViewer}>
 	<div class="md-toolbar">
 		<div class="md-head">
 			<span class="md-name" data-md-name>about.md</span>
@@ -29,6 +29,7 @@ const initialContent = initial.ok ? initial.value : '';
 			<button type="button" class="md-mode" data-md-mode="source" aria-pressed="false">{t.viewerSource}</button>
 		</div>
 	</div>
+	<div class="md-tabs" data-md-tabs role="tablist" aria-label={t.viewerTabs}></div>
 	<div class="md-body" data-md-body>
 		<pre class="md-source" data-md-source>{initialContent}</pre>
 		<div class="md-preview" data-md-preview hidden></div>
@@ -89,6 +90,62 @@ const initialContent = initial.ok ? initial.value : '';
 	.md-modes {
 		display: inline-flex;
 		gap: 0.3rem;
+	}
+	.md-tabs {
+		display: flex;
+		gap: 0.3rem;
+		overflow-x: auto;
+		padding: 0.35rem 0.5rem 0;
+	}
+	.md-tab-wrap {
+		display: inline-flex;
+		align-items: center;
+		flex: none;
+		border: 1px solid var(--vf-border);
+		border-bottom: 0;
+		border-radius: 0.5rem 0.5rem 0 0;
+		background: var(--vf-surface-inset);
+	}
+	.md-tab-wrap.is-active {
+		background: var(--vf-surface);
+		border-color: var(--vf-accent);
+	}
+	.md-tab {
+		min-height: 36px;
+		padding: 0.3rem 0.4rem 0.3rem 0.7rem;
+		border: 0;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 600;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+	.md-tab-wrap.is-active .md-tab {
+		color: var(--vf-accent-ink);
+	}
+	.md-tab-close {
+		min-width: 32px;
+		min-height: 32px;
+		margin-right: 0.2rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vf-text-muted);
+		font: inherit;
+		font-size: 1rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.md-tab-close:hover {
+		color: var(--vf-text);
+		background: color-mix(in srgb, var(--vf-accent) 18%, transparent);
+	}
+	.md-tab:focus-visible,
+	.md-tab-close:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
 	}
 	.md-mode {
 		min-height: 44px;
@@ -171,12 +228,14 @@ const initialContent = initial.ok ? initial.value : '';
 <script>
 	import { buildPortfolioVirtualFileSystem } from './portfolio-content.ts';
 	import {
+		activateTab,
+		closeTab,
 		createMarkdownViewerState,
 		openMarkdownFile,
 		setViewMode,
 		type MarkdownViewMode,
 	} from './markdown-viewer.ts';
-	import type { InlineSegment, MarkdownBlock } from './markdown.ts';
+	import { renderMarkdownSafe, type InlineSegment, type MarkdownBlock } from './markdown.ts';
 
 	const root = document.querySelector<HTMLElement>('[data-markdown-viewer]');
 	if (root) {
@@ -190,6 +249,8 @@ const initialContent = initial.ok ? initial.value : '';
 		const previewEl = root.querySelector<HTMLElement>('[data-md-preview]')!;
 		const statusEl = root.querySelector<HTMLElement>('[data-md-status]')!;
 		const modeButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-md-mode]')];
+		const tabsEl = root.querySelector<HTMLElement>('[data-md-tabs]')!;
+		const closeLabel = root.dataset.closeTabLabel ?? '';
 
 		const renderSegments = (parent: HTMLElement, segments: InlineSegment[]) => {
 			for (const seg of segments) {
@@ -221,7 +282,38 @@ const initialContent = initial.ok ? initial.value : '';
 			}
 		};
 
+		const renderTabs = () => {
+			tabsEl.replaceChildren();
+			for (const tab of state.tabs) {
+				const wrap = document.createElement('span');
+				wrap.className = 'md-tab-wrap' + (tab.path === state.activePath ? ' is-active' : '');
+				const tabBtn = document.createElement('button');
+				tabBtn.type = 'button';
+				tabBtn.className = 'md-tab';
+				tabBtn.setAttribute('role', 'tab');
+				tabBtn.setAttribute('aria-selected', String(tab.path === state.activePath));
+				tabBtn.dataset.mdTab = tab.path;
+				tabBtn.textContent = tab.name;
+				tabBtn.addEventListener('click', () => {
+					if (activateTab(state, tab.path)) render(state.content ? renderMarkdownSafe(state.content) : null);
+				});
+				const closeBtn = document.createElement('button');
+				closeBtn.type = 'button';
+				closeBtn.className = 'md-tab-close';
+				closeBtn.dataset.mdTabClose = tab.path;
+				closeBtn.setAttribute('aria-label', `${closeLabel}: ${tab.name}`);
+				closeBtn.textContent = '×';
+				closeBtn.addEventListener('click', () => {
+					closeTab(state, tab.path);
+					render(state.content ? renderMarkdownSafe(state.content) : null);
+				});
+				wrap.append(tabBtn, closeBtn);
+				tabsEl.appendChild(wrap);
+			}
+		};
+
 		const render = (blocks: MarkdownBlock[] | null) => {
+			renderTabs();
 			nameEl.textContent = state.name ?? '—';
 			pathEl.textContent = state.path ?? '—';
 			statusEl.textContent = state.error ?? '';
