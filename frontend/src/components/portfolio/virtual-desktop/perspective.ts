@@ -19,6 +19,7 @@ import {
 	openWindow,
 	resizeWindow,
 	restoreWindow,
+	snapWindow,
 	saveWindowManager,
 	toggleMaximizeWindow,
 	type WindowBounds,
@@ -382,6 +383,139 @@ export function initVirtualDesktops(): void {
 			closeMenu();
 			if (app) userOpen(app);
 		});
+
+		/* DTE06 show desktop: minimize all open windows, then restore the
+		   exact set that was open (geometry/state preserved by the manager). */
+		const showDesktopBtn = root.querySelector<HTMLButtonElement>('[data-vdesktop-showdesktop]');
+		let showDesktopIds: string[] | null = null;
+		showDesktopBtn?.addEventListener('click', () => {
+			if (!manager) return;
+			if (showDesktopIds === null) {
+				showDesktopIds = apps.filter(a => manager!.windows[a.appId]?.status === 'open').map(a => a.appId);
+				for (const appId of showDesktopIds) applyManager(minimizeWindow(manager, appId));
+				if (showDesktopIds.length) emitDesktopSound('minimize');
+				showDesktopBtn.setAttribute('aria-pressed', 'true');
+			} else {
+				for (const appId of showDesktopIds) {
+					if (manager.windows[appId]?.status === 'minimized') applyManager(restoreWindow(manager, appId));
+				}
+				showDesktopIds = null;
+				showDesktopBtn.setAttribute('aria-pressed', 'false');
+			}
+			persist();
+		});
+
+		/* DTE06 context menu: one reusable menu in the surface. */
+		const contextMenu = root.querySelector<HTMLElement>('[data-vdesktop-context]');
+		let contextInvoker: HTMLElement | null = null;
+		const itemLabels = {
+			minimize: root.dataset.labelMinimize ?? '',
+			maximize: root.dataset.labelMaximize ?? '',
+			restore: root.dataset.labelRestore ?? '',
+			close: root.dataset.labelClose ?? '',
+			open: root.dataset.labelOpen ?? '',
+			showDesktop: root.dataset.labelShowDesktop ?? '',
+		};
+		const closeContext = (restoreFocus = false) => {
+			if (!contextMenu || contextMenu.hidden) return;
+			contextMenu.hidden = true;
+			if (restoreFocus && contextInvoker) contextInvoker.focus({ preventScroll: true });
+			contextInvoker = null;
+		};
+		const showContext = (clientX: number, clientY: number, items: { label: string; run: () => void; appId?: string }[], invoker: HTMLElement) => {
+			if (!contextMenu) return;
+			contextMenu.replaceChildren();
+			for (const item of items) {
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'vdesktop-context-item';
+				btn.setAttribute('role', 'menuitem');
+				btn.textContent = item.label;
+				if (item.appId) btn.dataset.ctxApp = item.appId;
+				btn.addEventListener('click', () => {
+					closeContext(false);
+					item.run();
+				});
+				contextMenu.appendChild(btn);
+			}
+			const surfaceRect = surface.getBoundingClientRect();
+			const menuW = 208;
+			const menuH = items.length * 48 + 16;
+			contextMenu.style.left = `${Math.max(4, Math.min(clientX - surfaceRect.left, surfaceRect.width - menuW - 4))}px`;
+			contextMenu.style.top = `${Math.max(4, Math.min(clientY - surfaceRect.top, surfaceRect.height - menuH - 4))}px`;
+			contextMenu.hidden = false;
+			contextInvoker = invoker;
+			contextMenu.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+		};
+		const windowItems = (app: AppBinding) => {
+			if (!manager) return [];
+			const win = manager.windows[app.appId];
+			if (!win) return [];
+			const maxLabel = win.maximized ? itemLabels.restore : itemLabels.maximize;
+			const items: { label: string; run: () => void }[] = [];
+			if (win.status === 'minimized') {
+				items.push({ label: itemLabels.restore, run: () => userOpen(app) });
+			} else if (win.status === 'open') {
+				items.push({ label: itemLabels.minimize, run: () => userMinimize(app) });
+				items.push({ label: maxLabel, run: () => userToggleMax(app) });
+			}
+			items.push({ label: itemLabels.close, run: () => userClose(app) });
+			return items;
+		};
+		surface.addEventListener('contextmenu', event => {
+			const target = event.target as HTMLElement;
+			const taskBtn = target.closest<HTMLElement>('[data-vdesktop-task]');
+			const openBtnSpacer = target.closest<HTMLElement>('[data-vdesktop-open], [data-vdesktop-shortcut]');
+			const windowHeader = target.closest<HTMLElement>('.vd-window-bar');
+			let items: { label: string; run: () => void }[] = [];
+			let invoker: HTMLElement = target;
+			if (taskBtn?.dataset.vdesktopTask && taskBtn.dataset.vdesktopTask !== 'settings') {
+				const app = apps.find(a => a.appId === taskBtn.dataset.vdesktopTask);
+				if (!app) return;
+				items = windowItems(app);
+				invoker = taskBtn;
+			} else if (windowHeader) {
+				const frame = windowHeader.closest<HTMLElement>('[data-vdesktop-window-for]');
+				const app = apps.find(a => a.appId === frame?.dataset.vdesktopWindowFor);
+				if (!app) return;
+				items = windowItems(app);
+				invoker = frame ?? target;
+			} else if (openBtnSpacer) {
+				const btn = openBtnSpacer.querySelector<HTMLElement>('button') ?? openBtnSpacer;
+				items = [{ label: itemLabels.open, run: () => btn.click() }];
+				invoker = btn;
+			} else if (target.closest('.vdesktop-task-settings')) {
+				items = [{ label: itemLabels.open, run: () => document.querySelector<HTMLButtonElement>('[data-settings-button]')?.click() }];
+				invoker = target.closest<HTMLElement>('[data-vdesktop-task-settings]') ?? target;
+			} else {
+				for (const appId of ['terminal', 'explorer', 'viewer', 'pet', 'disc', 'settings']) {
+					const app = apps.find(a => a.appId === appId);
+					if (app) items.push({ label: app.appId === 'settings' ? itemLabels.open + ': ' + (app.label) : app.label, appId: app.appId, run: () => userOpen(app) });
+				}
+				items.push({ label: itemLabels.showDesktop, run: () => showDesktopBtn?.click() });
+			}
+			if (!items.length) return;
+			event.preventDefault();
+			showContext(event.clientX, event.clientY, items, invoker);
+		});
+		contextMenu?.addEventListener('keydown', event => {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				closeContext(true);
+			} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				event.preventDefault();
+				const btns = Array.from(contextMenu.querySelectorAll<HTMLButtonElement>('button'));
+				const index = btns.indexOf(document.activeElement as HTMLButtonElement);
+				const step = event.key === 'ArrowDown' ? 1 : -1;
+				btns[(index + step + btns.length) % btns.length]?.focus();
+			} else if (event.key === 'Tab') {
+				closeContext(false);
+			}
+		});
+		document.addEventListener('pointerdown', event => {
+			if (contextMenu && !contextMenu.hidden && !contextMenu.contains(event.target as Node)) closeContext(false);
+		});
+
 		for (const app of apps) {
 			app.iconButton?.addEventListener('click', () => userOpen(app));
 			app.taskButton?.addEventListener('click', () => userOpen(app));
@@ -408,8 +542,12 @@ export function initVirtualDesktops(): void {
 				const origin = { ...win.bounds };
 				applyManager(focusWindow(manager, app.appId));
 				surface.classList.add('is-dragging');
+				let lastX = startX;
+				let lastY = startY;
 				const onMove = (moveEvent: PointerEvent) => {
 					if (!manager) return;
+					lastX = moveEvent.clientX;
+					lastY = moveEvent.clientY;
 					const before = manager.windows[app.appId].bounds;
 					const next = moveWindow(manager, app.appId, origin.x + moveEvent.clientX - startX, origin.y + moveEvent.clientY - startY, workspace());
 					recordGeometryEdit(app.appId, before, next.windows[app.appId].bounds);
@@ -420,6 +558,23 @@ export function initVirtualDesktops(): void {
 					window.removeEventListener('pointerup', onEnd);
 					window.removeEventListener('pointercancel', onEnd);
 					surface.classList.remove('is-dragging');
+					// DTE06 snap: release at a workspace edge pins the window.
+					if (manager && manager.windows[app.appId]?.status === 'open' && !manager.windows[app.appId].maximized) {
+						const rect = windowsRoot.getBoundingClientRect();
+						const beforeSnap = manager.windows[app.appId].bounds;
+						let snapped = manager;
+						if (lastY <= rect.top + 6) {
+							snapped = toggleMaximizeWindow(manager, app.appId, workspace());
+						} else if (lastX <= rect.left + 10) {
+							snapped = snapWindow(manager, app.appId, 'left', workspace());
+						} else if (lastX >= rect.right - 10) {
+							snapped = snapWindow(manager, app.appId, 'right', workspace());
+						}
+						if (snapped !== manager) {
+							recordGeometryEdit(app.appId, beforeSnap, snapped.windows[app.appId].bounds);
+							applyManager(snapped);
+						}
+					}
 					persist();
 				};
 				window.addEventListener('pointermove', onMove);
@@ -464,13 +619,32 @@ export function initVirtualDesktops(): void {
 				event.preventDefault();
 			});
 
-			/* Keyboard alternative to dragging/resizing, from the focused title:
-			   Alt+Arrows move, Alt+Shift+Arrows resize (16px, 64px with Shift). */
+			/* Keyboard window control from the focused title:
+			   Alt+Arrows move; Alt+Shift+Left/Right snap to a half,
+			   Alt+Shift+Up maximize/restore, Alt+Shift+Down minimize. */
 			app.windowTitle?.addEventListener('keydown', event => {
 				if (!manager || !event.altKey) return;
 				const win = manager.windows[app.appId];
-				if (!win || win.status !== 'open' || win.maximized) return;
-				const step = event.shiftKey ? 64 : 16;
+				if (!win || win.status !== 'open') return;
+				if (event.shiftKey) {
+					if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+						if (win.maximized) return;
+						event.preventDefault();
+						const next = snapWindow(manager, app.appId, event.key === 'ArrowLeft' ? 'left' : 'right', workspace());
+						recordGeometryEdit(app.appId, win.bounds, next.windows[app.appId].bounds);
+						applyManager(next);
+						persist();
+					} else if (event.key === 'ArrowUp') {
+						event.preventDefault();
+						userToggleMax(app);
+					} else if (event.key === 'ArrowDown' && !win.maximized) {
+						event.preventDefault();
+						userMinimize(app);
+					}
+					return;
+				}
+				if (win.maximized) return;
+				const step = 16;
 				const arrows: Record<string, [number, number]> = {
 					ArrowLeft: [-step, 0],
 					ArrowRight: [step, 0],
@@ -480,9 +654,7 @@ export function initVirtualDesktops(): void {
 				const delta = arrows[event.key];
 				if (!delta) return;
 				event.preventDefault();
-				const next = event.shiftKey && event.altKey
-					? resizeWindow(manager, app.appId, win.bounds.width + delta[0], win.bounds.height + delta[1], workspace())
-					: moveWindow(manager, app.appId, win.bounds.x + delta[0], win.bounds.y + delta[1], workspace());
+				const next = moveWindow(manager, app.appId, win.bounds.x + delta[0], win.bounds.y + delta[1], workspace());
 				recordGeometryEdit(app.appId, win.bounds, next.windows[app.appId].bounds);
 				applyManager(next);
 				persist();

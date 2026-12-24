@@ -21,6 +21,8 @@ const {
 	parseWindowManager,
 	storageKeyForInstance,
 	mergeLegacyGeometries,
+	snapWindow,
+	unsnapWindow,
 } = await import('../src/components/portfolio/virtual-desktop/window-manager.ts');
 
 let failures = 0;
@@ -168,6 +170,19 @@ check('clampBounds direct', (() => { const b = clampBounds({ x: 5000, y: -20, wi
 	check('migration idempotent statuses', again.windows.terminal.status === 'open' && again.windows.pet.status === 'open' && again.windows.disc.status === 'closed');
 	const corrupt = mergeLegacyGeometries(parseWindowManager('garbage', ['editor','terminal'], WS), parseWindowManager(null, ['pet'], WS), ['editor','pet'], WS);
 	check('migration corrupto -> defaults conventional', corrupt.windows.editor.status === 'conventional' && corrupt.windows.pet.status === 'conventional');
+}
+// DTE06 snap (pure)
+{
+	let sn = openWindow(createWindowManagerState(APPS, WS), 'pet');
+	sn = moveWindow(sn, 'pet', 300, 200, WS);
+	const left = snapWindow(sn, 'pet', 'left', WS);
+	check('snap left half', left.windows.pet.bounds.x === 0 && left.windows.pet.bounds.width === Math.floor(WS.width/2) && left.windows.pet.bounds.height === WS.height);
+	check('snap keeps prevBounds', left.windows.pet.prevBounds?.width === sn.windows.pet.bounds.width);
+	const right = snapWindow(sn, 'pet', 'right', WS);
+	check('snap right half', right.windows.pet.bounds.x === WS.width - Math.floor(WS.width/2) && right.windows.pet.bounds.width === Math.floor(WS.width/2));
+	const restored = unsnapWindow(left, 'pet', WS);
+	check('unsnap restores previous geometry', restored.windows.pet.bounds.width === sn.windows.pet.bounds.width && restored.windows.pet.prevBounds === null);
+	check('snap minimized is no-op', snapWindow(minimizeWindow(sn, 'pet'), 'pet', 'left', WS).windows.pet.status === 'minimized');
 }
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

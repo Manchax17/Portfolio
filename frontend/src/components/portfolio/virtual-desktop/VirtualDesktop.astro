@@ -34,6 +34,12 @@ const t = getExperimentCopy(lang);
 	class="vdesktop"
 	data-virtual-desktop={instanceId}
 	data-default-open={defaultOpenApps?.join(',')}
+	data-label-minimize={t.desktopMinimizeWindow}
+	data-label-maximize={t.desktopMaximizeWindow}
+	data-label-restore={t.desktopRestoreWindow}
+	data-label-close={t.desktopCloseWindow}
+	data-label-open={t.desktopOpenApp}
+	data-label-show-desktop={t.desktopShowDesktop}
 	data-perspective="conventional"
 	aria-label={label}
 >
@@ -129,6 +135,7 @@ const t = getExperimentCopy(lang);
 			))}
 		</div>
 		<div class="vdesktop-parking" data-vdesktop-parking hidden aria-hidden="true"></div>
+		<div class="vdesktop-context" data-vdesktop-context role="menu" hidden></div>
 		<div class="vdesktop-taskbar" role="group" aria-label={label}>
 			<button
 				type="button"
@@ -173,6 +180,16 @@ const t = getExperimentCopy(lang);
 			</button>
 			<button type="button" class="vdesktop-mode" data-vdesktop-exit-expanded data-exit-expanded={t.desktopExitExpanded} data-exit-fullscreen={t.desktopExitFullscreen} aria-label={t.desktopExitExpanded} title={t.desktopExitExpanded} hidden>
 				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4" /></svg>
+			</button>
+			<button
+				type="button"
+				class="vdesktop-showdesktop"
+				data-vdesktop-showdesktop
+				aria-pressed="false"
+				aria-label={t.desktopShowDesktop}
+				title={t.desktopShowDesktop}
+			>
+				<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 15h18" /></svg>
 			</button>
 			<DesktopSystemTray lang={lang} />
 			<button
@@ -448,6 +465,7 @@ const t = getExperimentCopy(lang);
 		/* Single-row taskbar: start + settings stay pinned, app buttons scroll
 		   horizontally instead of wrapping into multiple rows. */
 		.vdesktop-taskbar-home { display: none; }
+		.vdesktop-taskbar :global(.tray-volume-btn) { display: none; }
 		.vdesktop-taskbar { flex-wrap: nowrap; gap: 0.2rem; padding-inline: 0.45rem; }
 		.vdesktop-start, .vdesktop-task-settings { flex: none; }
 		.vdesktop-taskbar-apps { flex: 1; min-width: 0; overflow-x: auto; display: flex; margin-left: 0; scrollbar-width: none; }
@@ -482,6 +500,58 @@ const t = getExperimentCopy(lang);
 	.vdesktop-task:focus-visible {
 		outline: 2px solid var(--vf-accent);
 		outline-offset: 2px;
+	}
+	.vdesktop-showdesktop {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.6rem;
+		background: var(--vf-surface);
+		color: var(--vf-text-secondary);
+		cursor: pointer;
+	}
+	.vdesktop-showdesktop[aria-pressed='true'] {
+		background: var(--vf-accent);
+		border-color: transparent;
+		color: var(--vf-on-accent);
+	}
+	.vdesktop-showdesktop:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	.vdesktop-context {
+		position: absolute;
+		z-index: 1000;
+		display: grid;
+		min-width: 12rem;
+		padding: 0.35rem;
+		border: 1px solid var(--vf-border-strong);
+		border-radius: 0.7rem;
+		background: var(--vf-surface);
+		box-shadow: var(--vf-shadow);
+	}
+	.vdesktop-context[hidden] { display: none; }
+	.vdesktop-context-item {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 44px;
+		padding: 0.45rem 0.7rem;
+		border: 0;
+		border-radius: 0.45rem;
+		background: transparent;
+		color: var(--vf-text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.vdesktop-context-item:hover, .vdesktop-context-item:focus-visible {
+		background: var(--vf-accent-soft);
+		outline: 2px solid var(--vf-accent);
 	}
 	.vdesktop-parking {
 		display: none;
