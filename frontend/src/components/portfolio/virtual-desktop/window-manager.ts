@@ -218,6 +218,42 @@ export function resizeWindow(
 	});
 }
 
+export type SnapEdge = 'left' | 'right';
+
+/** DTE06 snap: occupy exactly the left/right half of the workspace
+ *  (full height), keeping the previous bounds as prevBounds for restore. */
+export function snapWindow(
+	state: WindowManagerState,
+	appId: string,
+	edge: SnapEdge,
+	workspace: WorkspaceSize,
+): WindowManagerState {
+	const win = state.windows[appId];
+	if (!win || win.status !== 'open' || win.maximized) return state;
+	const half = Math.floor(workspace.width / 2);
+	const bounds: WindowBounds = {
+		x: edge === 'left' ? 0 : workspace.width - half,
+		y: 0,
+		width: half,
+		height: workspace.height,
+	};
+	return withWindow(state, appId, { bounds, prevBounds: win.bounds });
+}
+
+/** Restore bounds saved by snapWindow (no-op without a saved geometry). */
+export function unsnapWindow(
+	state: WindowManagerState,
+	appId: string,
+	workspace: WorkspaceSize,
+): WindowManagerState {
+	const win = state.windows[appId];
+	if (!win || !win.prevBounds || win.maximized) return state;
+	return withWindow(state, appId, {
+		bounds: clampBounds(win.prevBounds, workspace),
+		prevBounds: null,
+	});
+}
+
 /** Re-clamp every window after the container changed size. */
 export function clampAllWindows(
 	state: WindowManagerState,

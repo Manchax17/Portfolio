@@ -16,6 +16,7 @@ const {
 	completeInput,
 	promptFor,
 	TERMINAL_LIMITS,
+	applyOverlayMutation,
 } = await import('../src/components/portfolio/virtual-desktop/terminal-session.ts');
 const { buildPortfolioVirtualFileSystem } = await import('../src/components/portfolio/virtual-desktop/portfolio-content.ts');
 
@@ -140,5 +141,32 @@ const run = (session, registry, raw) => executeCommand(session, registry, raw);
 	check('EN ls works', run(b.session, b.registry, 'ls').lines.length === 4);
 }
 
+// --- W10 writable commands ---
+{
+	const { emptyOverlay: _e } = await import('../src/components/portfolio/virtual-desktop/writable-fs.ts');
+	const changes = [];
+	const session = createTerminalSession(buildPortfolioVirtualFileSystem('es'), {
+		lang: 'es',
+		info,
+		writable: { overlay: _e(), onChange: ov => changes.push(ov) },
+	});
+	const registry = createCommandRegistry();
+	check('help lists writable commands', run(session, registry, 'help').lines.join(' ').includes('mkdir') && run(session, registry, 'help').lines.join(' ').includes('reset-ws'));
+	check('mkdir+touch+ls', run(session, registry, 'mkdir notas').error === undefined && run(session, registry, 'touch notas/idea.md').error === undefined && run(session, registry, 'ls notas').lines[0] === 'idea.md');
+	check('persist callback fired per mutation', changes.length >= 2);
+	check('cat visitor file', run(session, registry, 'cat notas/idea.md').lines.length === 1);
+	check('mv visitor file', run(session, registry, 'mv notas/idea.md notas/idea2.md').error === undefined && run(session, registry, 'ls notas').lines[0] === 'idea2.md');
+	check('cp official creates copy', run(session, registry, 'cp about.md copia.md').error === undefined && run(session, registry, 'cat copia.md').lines.join(' ').includes('Diego'));
+	check('rm official -> protected error', /protegido/.test(run(session, registry, 'rm about.md').error ?? ''));
+	check('mv official -> protected error', /protegido/.test(run(session, registry, 'mv technologies.md x.md').error ?? ''));
+	check('cp dir without -r -> error', !!run(session, registry, 'cp projects copia-proyectos').error);
+	check('cp -r dir works', run(session, registry, 'cp -r projects copia-proyectos').error === undefined && run(session, registry, 'ls copia-proyectos').lines.length === 4);
+	check('rm dir without -r -> error', !!run(session, registry, 'rm copia-proyectos').error);
+	check('reset-ws without --yes refuses', !!run(session, registry, 'reset-ws').error && run(session, registry, 'ls').lines.some(l => l.startsWith('notas')));
+	check('reset-ws --yes restores originals', run(session, registry, 'reset-ws --yes').error === undefined && !run(session, registry, 'ls').lines.some(l => l.startsWith('notas')));
+	check('mkdir -p nested', run(session, registry, 'mkdir -p a/b/c').error === undefined && run(session, registry, 'ls a/b').lines[0] === 'c/');
+	const ro = createTerminalSession(buildPortfolioVirtualFileSystem('es'), { lang: 'es', info });
+	check('read-only session rejects mkdir', !!run(ro, createCommandRegistry(), 'mkdir x').error);
+}
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

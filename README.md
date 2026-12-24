@@ -1,131 +1,86 @@
-# Portfolio — Monorepo fullstack
+# Hola, soy Diego Alejandro Contreras 👋
 
-Portafolio profesional fullstack de **Diego Alejandro Contreras (Manchax17)**.
-El producto previsto combina una página única pública e inmersiva —Hero,
-Sobre mí mediante una Desktop Experience acotada, Project Book, Technology
-Book, comunidad destacada y contacto en footer— con un foro técnico propio
-construido sobre Spring Boot y recursos SVG automatizados para GitHub.
+### Portafolio interactivo de **Manchax17** — desarrollo web fullstack
 
-> **Estado actual: F00-R1 y F01 documentales completadas para revisión.**
-> El repositorio contiene los proyectos inicializados, la documentación de
-> descubrimiento revisada, la especificación UX/UI y los mockups originales del
-> propietario. No hay funcionalidades de negocio, componentes visuales
-> definitivos, autenticación, foro, migraciones ni infraestructura de producción
-> implementados. La documentación describe el estado real y las decisiones
-> pendientes; no debe interpretarse como funcionalidad existente. El Engineering
-> Laboratory fue retirado del producto (ADR-0013).
+<!-- TODO (al desplegar): sustituir el placeholder siguiente por la URL pública
+     y este comentario por una captura del Hero, p. ej.:
+     ![Portafolio Pink Noir](docs/.../hero.png) -->
 
-## Stack
+> 🌐 **Sitio en vivo:** próximamente. Esta página aún no está desplegada;
+> la URL pública aparecerá aquí en cuanto se publique:
+> `https://<tu-dominio>` _(placeholder)_
 
-| Capa | Tecnología | Versión declarada |
-| --- | --- | --- |
-| Backend | Java | 25 |
-| Backend | Spring Boot | 4.2.0 |
-| Backend | Maven Wrapper | 3.10.2 |
-| Backend | PostgreSQL | Driver gestionado por Spring Boot; versión de servidor pendiente |
-| Backend | Flyway | Gestionado por Spring Boot (12.11.0 en el BOM verificado) |
-| Frontend | Astro | ^7.5.1 (instalado 7.5.1) |
-| Frontend | TypeScript | Configuración `strict`; dependencia directa pendiente |
-| Frontend | Node.js | >=22.23.4 |
-| Frontend | npm | >=9.6.5 |
+---
+
+Esta no es una página de portafolio al uso: es una **experiencia inmersiva en
+una sola página** con estética *Pink Noir* (rosa pastel sobre oscuro, tipografía
+monoespaciada y sonido de interfaz opcional) pensada para recorrerse como quien
+enciende un ordenador personal… con sakuras.
+
+## Qué vas a encontrar
+
+- **Hero con «Codec»** — una pantalla de llamada pixel-art con dos retratos y un
+  diálogo por radio-frecuencia: pulsa «Llamar» y observa la conversación.
+- **Escritorio virtual** — la sección «Sobre mí» es un sistema operativo en
+  miniatura: ventanas movibles, maximizables, minimizables y acoplables a
+  media pantalla (*snap*), menú contextual, bandeja del sistema con reloj,
+  calendario y volumen, y modos expandido y pantalla completa.
+- **Apps jugables** — una terminal de verdad (bueno, simulada: `ls`, `cat`,
+  `tree`, `mkdir`, `touch`, `mv`, `cp`, `rm`…), un explorador de archivos, un
+  visor/editor Markdown con pestañas, una mascota virtual (Bit) para alimentar
+  y un reproductor de discos simulado.
+- **Workspace editable** — crea y edita archivos en un sistema de archivos
+  virtual 100 % local: los documentos oficiales están protegidos y tus cambios
+  se guardan solo en tu navegador.
+- **Proyectos y tecnologías** — el recorrido continúa con el libro de proyectos
+  y el de tecnologías, la comunidad destacada y el contacto en el pie de página.
+
+Todo bilingüe (ES/EN), con tema claro/oscuro, navegación por teclado,
+respeto a `prefers-reduced-motion` y diseño adaptable a móvil.
+
+## Tecnología
+
+| Capa | Tecnología |
+| --- | --- |
+| Frontend | Astro + TypeScript + CSS (sin frameworks de UI ni librerías de animación) |
+| Backend (en planificación) | Java 25 · Spring Boot 4.2.0 · PostgreSQL (foro/comunidad, fase posterior) |
+| Build | npm + Maven Wrapper |
+
+La parte visible hoy es el frontend estático; el backend con foro es una fase
+posterior y todavía no está implementado.
+
+## Ejecutar en local
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:4321
+npm run build      # genera el sitio estático en frontend/dist/
+npm run preview    # previsualiza el build
+```
 
 ## Estructura del repositorio
 
 ```text
 portfolio/
-├── backend/                  # API Spring Boot (portfolio-api)
-│   ├── .mvn/wrapper/         # Maven Wrapper (solo script)
-│   ├── src/main/java/        # Código Java
-│   ├── src/main/resources/   # Configuración
-│   ├── src/test/java/        # Pruebas y Testcontainers
-│   ├── mvnw / mvnw.cmd
-│   └── pom.xml
-├── frontend/                 # Sitio Astro
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── layouts/
-│   │   └── pages/
-│   ├── astro.config.mjs
-│   ├── package.json
-│   ├── package-lock.json
-│   └── tsconfig.json
-├── docs/
-│   ├── 00-discovery/         # Documentación de Fase 00 (revisión F00-R1)
-│   ├── 01-ux-design/         # Especificación visual y UX/UI de F01
-│   └── adr/                  # Architecture Decision Records
-├── mockups/                  # Originales del propietario; no modificarlos
-├── .gitignore
-├── AGENTS.md
-└── README.md
+├── frontend/    # El sitio: Astro + TypeScript (Hero, Codec, Escritorio Virtual…)
+├── backend/     # API Spring Boot (reservada para la fase de comunidad/foro)
+├── docs/        # Producto, arquitectura y decisiones (ADR)
+└── mockups/     # Mockups originales del propietario (no modificar)
 ```
 
-## Requisitos de entorno
+## Estado
 
-Verificados en la máquina de desarrollo:
+- ✅ Frontend implementado (pendiente de revisión y publicación).
+- 🌐 Despliegue público: **pendiente** — placeholder arriba hasta publicar.
+- 🔜 Foro/comunidad con backend: planificado, no implementado.
 
-- JDK 27 instalado; el proyecto declara Java 25. Se recomienda instalar y fijar
-  JDK 25 LTS antes de compilar o ejecutar el backend.
-- Maven no está instalado globalmente; se usa `backend/mvnw`.
-- Node.js 22.23.5 y npm 12.2.3.
-- Docker 29.10.1 y Docker Compose 5.8.1 disponibles para Testcontainers.
-- Cliente PostgreSQL 18.7; no hay servidor PostgreSQL local respondiendo.
+## Contacto
 
-## Comandos conocidos
-
-### Frontend
-
-```bash
-cd frontend
-npm ci          # instalación reproducible desde package-lock.json
-npm run dev     # servidor de desarrollo en http://localhost:4321
-npm run build   # build estático en frontend/dist/
-npm run preview # previsualización del build
-```
-
-El build estático fue verificado correctamente durante la Fase 00.
-
-### Backend
-
-```bash
-cd backend
-./mvnw -v                    # verifica Maven Wrapper y JDK
-./mvnw test                  # requiere descargar dependencias y una imagen de PostgreSQL
-./mvnw spring-boot:run       # requiere configuración de datasource
-```
-
-La compilación del backend **no fue verificada** en Fase 00: las dependencias de
-Spring Boot 4.2.0 no están en la caché local de Maven y su descarga requiere
-autorización. Consulta `docs/00-discovery/CURRENT_STATE.md`.
-
-## Documentación
-
-- [Índice de Fase 00](docs/00-discovery/README.md)
-- [Especificación F01 — UX/UI](docs/01-ux-design/README.md)
-- [Estado actual](docs/00-discovery/CURRENT_STATE.md)
-- [Visión del producto](docs/00-discovery/PROJECT_VISION.md)
-- [Requisitos](docs/00-discovery/REQUIREMENTS.md)
-- [Alcance del MVP](docs/00-discovery/MVP_SCOPE.md)
-- [Arquitectura](docs/00-discovery/ARCHITECTURE.md)
-- [Roadmap](docs/00-discovery/ROADMAP.md)
-- [Registro de riesgos](docs/00-discovery/RISK_REGISTER.md)
-- [Preguntas abiertas](docs/00-discovery/OPEN_QUESTIONS.md)
-- [Decisiones de arquitectura](docs/adr/README.md)
-- [Inventario de mockups](docs/01-ux-design/MOCKUP_INVENTORY.md)
-
-## Convenciones
-
-- Documentación explicativa en español.
-- Nombres técnicos, identificadores, código y contratos en inglés.
-- Commits siguiendo el estilo observado: `type(scope): description`.
-- No se instalan dependencias adicionales sin justificación y autorización.
-- No se inventan datos profesionales, métricas, usuarios ni resultados; los
-  datos visibles en mockups son ilustrativos hasta aprobación.
-- Los mockups originales no se modifican.
-- El email destino del contacto nunca se expone en cliente ni en código
-  publicado; no se usa `mailto:` (ADR-0015).
+- GitHub: [@Manchax17](https://github.com/Manchax17)
+- El formulario de contacto vive en el pie de página del sitio; la dirección de
+  destino nunca se expone públicamente (ADR-0015).
 
 ## Licencia
 
-Pendiente de decisión. No se ha añadido un archivo `LICENSE`.
+Pendiente de decisión; aún no hay archivo `LICENSE`.

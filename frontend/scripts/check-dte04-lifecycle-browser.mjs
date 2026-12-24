@@ -101,7 +101,8 @@ try {
    if(!await ev(`document.querySelector('[data-vdesktop-window-for="terminal"]').hidden`))throw Error('trusted close did not close terminal');
    await pointer('[data-vdesktop-menu-btn]');if(!await ev(`!document.querySelector('[data-vdesktop-menu]').hidden`))throw Error('menu did not open');await pointer('[data-vdesktop-menu-btn]');
    await pointer('[data-tray-clock-btn]');if(!await ev(`!document.querySelector('[data-tray-calendar-panel]').hidden`))throw Error('calendar did not open');await pointer('[data-tray-clock-btn]');
-   await pointer('[data-tray-volume-btn]');if(!await ev(`!document.querySelector('[data-tray-volume-panel]').hidden`))throw Error('volume did not open');await pointer('[data-tray-volume-btn]');
+   // DTE06: tray volume button is hidden at <=36rem (still in Settings); only pointer-test it when visible.
+   if(await ev(`getComputedStyle(document.querySelector('[data-tray-volume-btn]')).display!=='none'`)){await pointer('[data-tray-volume-btn]');if(!await ev(`!document.querySelector('[data-tray-volume-panel]').hidden`))throw Error('volume did not open');await pointer('[data-tray-volume-btn]');}
    const app=await ev(`(() => {const e=document.querySelector('[data-vdesktop-task="pet"]');e.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect(), p=e.parentElement.getBoundingClientRect();return {left:r.left,right:r.right,clipLeft:p.left,clipRight:p.right}})()`);
    if(app.left<app.clipLeft-1||app.right>app.clipRight+1)throw Error('task clipped after scroll '+JSON.stringify(app));
    await pointer('[data-vdesktop-task="pet"]');
