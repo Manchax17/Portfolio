@@ -35,6 +35,7 @@ las sustituya.
 | [0015](0015-contact-footer-protected-email.md) | Contacto en footer con email destino no expuesto | Accepted (requisito); proveedor pendiente | 2026-12-15 |
 | [0016](0016-virtual-desktop-single-node-perspectives.md) | Virtual Desktop: perspectivas por traslado de nodo único | Accepted | 2026-12-20 |
 | [0017](0017-unified-pink-noir-desktop.md) | Escritorio virtual unificado (una sola instancia) | Accepted | 2026-12-21 |
+| [0018](0018-forum-backend-google-oauth.md) | Foro con backend propio y login con Google (OAuth2) | Proposed | 2026-12-24 |
 
 ## Plantilla
 
