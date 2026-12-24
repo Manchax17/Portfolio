@@ -32,8 +32,19 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg>
 		</button>
 		<nav class="explorer-crumbs" data-explorer-crumbs aria-label="Path"></nav>
+		<button type="button" class="explorer-btn" data-explorer-new-file aria-label={t.explorerNewFile} title={t.explorerNewFile}>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 2v6h6M12 11v6M9 14h6" /></svg>
+		</button>
+		<button type="button" class="explorer-btn" data-explorer-new-folder aria-label={t.explorerNewFolder} title={t.explorerNewFolder}>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 9v6M9 12h6" /></svg>
+		</button>
 		<span class="explorer-badge">{t.explorerReadOnly}</span>
 	</div>
+	<form class="explorer-newrow" data-explorer-form hidden>
+		<input data-explorer-form-input type="text" maxlength="120" autocomplete="off" aria-label={t.explorerNewFile} />
+		<button type="submit" class="explorer-form-create" data-explorer-form-create>{t.explorerCreate}</button>
+		<button type="button" class="explorer-form-cancel" data-explorer-form-cancel>{t.explorerCancel}</button>
+	</form>
 	<ul class="explorer-list" data-explorer-list>
 		{initialEntries.map(node => (
 			<li class="explorer-row" data-explorer-row data-path={`/${node.name}`} data-kind={node.type === 'directory' ? 'directory' : 'file'}>
@@ -138,6 +149,75 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 		padding: 0.1rem 0.45rem;
 		opacity: 0.85;
 	}
+	.explorer-newrow {
+		display: flex;
+		gap: 0.4rem;
+		align-items: center;
+		padding: 0.45rem 0.6rem;
+		border-bottom: 1px solid var(--vf-border);
+		background: color-mix(in srgb, var(--vf-accent) 8%, transparent);
+	}
+	.explorer-newrow[hidden] { display: none; }
+	.explorer-newrow input {
+		flex: 1;
+		min-width: 0;
+		min-height: 40px;
+		padding: 0.35rem 0.6rem;
+		border: 1px solid var(--vf-border-strong);
+		border-radius: 0.5rem;
+		background: var(--vf-surface);
+		color: var(--vf-text);
+		font: inherit;
+		font-size: 0.85rem;
+	}
+	.explorer-form-create, .explorer-form-cancel {
+		min-height: 40px;
+		padding: 0.35rem 0.7rem;
+		border: 1px solid var(--vf-border);
+		border-radius: 0.5rem;
+		background: var(--vf-surface);
+		color: var(--vf-text);
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.explorer-form-create:focus-visible, .explorer-form-cancel:focus-visible, .explorer-newrow input:focus-visible {
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 2px;
+	}
+	:global(.explorer-action) {
+		display: none;
+		align-items: center;
+		justify-content: center;
+		min-width: 36px;
+		min-height: 36px;
+		border: 0;
+		border-radius: 0.45rem;
+		background: transparent;
+		color: var(--vf-text-secondary);
+		font-size: 1rem;
+		cursor: pointer;
+	}
+	:global(.explorer-row.is-selected .explorer-action) {
+		display: inline-flex;
+	}
+	:global(.explorer-action:hover), :global(.explorer-action:focus-visible) {
+		background: color-mix(in srgb, var(--vf-accent) 18%, transparent);
+		color: var(--vf-text);
+		outline: 2px solid var(--vf-accent);
+		outline-offset: 1px;
+	}
+	:global(.explorer-local-badge) {
+		flex: none;
+		font-size: 0.62rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		color: var(--vf-accent-ink);
+		border: 1px solid color-mix(in srgb, var(--vf-accent) 50%, transparent);
+		border-radius: 999px;
+		padding: 0.05rem 0.4rem;
+	}
 	.explorer-list {
 		list-style: none;
 		margin: 0;
@@ -148,7 +228,7 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 	}
 	:global(.explorer-row) {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 2.75rem;
+		grid-template-columns: minmax(0, 1fr) auto auto 2.75rem;
 		align-items: center;
 		border-radius: 0.55rem;
 		min-width: 0;
@@ -220,16 +300,38 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 		goForward,
 		goHome,
 		goUp,
-		listCurrent,
 		navigateToPath,
 		resolveOpenTarget,
 		selectPath,
 	} from './explorer-session.ts';
+	import {
+		buildEffectiveFileSystem,
+		createOverlayDir,
+		createOverlayFile,
+		listEffective,
+		loadOverlay,
+		moveOverlayPath,
+		removeOverlayPath,
+		saveOverlay,
+		type VfsOverlay,
+	} from './writable-fs.ts';
 
 	const root = document.querySelector<HTMLElement>('[data-file-explorer]');
 	if (root) {
 		const lang = root.dataset.lang === 'en' ? 'en' : 'es';
-		const session = createExplorerSession(buildPortfolioVirtualFileSystem(lang));
+		const baseFs = buildPortfolioVirtualFileSystem(lang);
+		let overlay: VfsOverlay = loadOverlay();
+		const session = createExplorerSession(buildEffectiveFileSystem(baseFs, overlay));
+		const commitOverlay = (next: VfsOverlay, source: string) => {
+			overlay = next;
+			session.fs = buildEffectiveFileSystem(baseFs, overlay);
+			saveOverlay(overlay);
+			window.dispatchEvent(new CustomEvent('vfsoverlaychange', { detail: { source } }));
+		};
+		const errorText = (code: string, message: string) =>
+			code === 'EPERM'
+				? (lang === 'es' ? `Operación no permitida (documento oficial protegido): ${message}` : `Operation not permitted (protected official document): ${message}`)
+				: message;
 		const listEl = root.querySelector<HTMLElement>('[data-explorer-list]')!;
 		const crumbsEl = root.querySelector<HTMLElement>('[data-explorer-crumbs]')!;
 		const statusEl = root.querySelector<HTMLElement>('[data-explorer-status]')!;
@@ -240,7 +342,7 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 		const iconFor = (kind: string) => (kind === 'directory' ? '📁' : '📄');
 
 		const render = () => {
-			const listed = listCurrent(session);
+			const listed = listEffective(baseFs, overlay, '/', session.cwd);
 			listEl.replaceChildren();
 			if (!listed.ok) {
 				statusEl.textContent = listed.error.message;
@@ -248,7 +350,8 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 				return;
 			}
 			statusEl.textContent = '';
-			for (const node of listed.value) {
+			for (const entry of listed.value) {
+				const node = entry.node;
 				const path = session.cwd === '/' ? `/${node.name}` : `${session.cwd}/${node.name}`;
 				const li = document.createElement('li');
 				li.className = 'explorer-row' + (session.selectedPath === path ? ' is-selected' : '');
@@ -265,6 +368,12 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 				const label = document.createElement('span');
 				label.textContent = node.type === 'directory' ? `${node.name}/` : node.name;
 				nameBtn.append(glyph, label);
+				if (entry.overlayOwned) {
+					const badge = document.createElement('span');
+					badge.className = 'explorer-local-badge';
+					badge.textContent = entry.shadowedOfficial ? (lang === 'es' ? 'Editado' : 'Edited') : (lang === 'es' ? 'Local' : 'Local');
+					nameBtn.appendChild(badge);
+				}
 				nameBtn.addEventListener('click', () => {
 					selectPath(session, path);
 					for (const row of listEl.querySelectorAll<HTMLElement>('[data-explorer-row]')) {
@@ -285,7 +394,35 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 				openBtn.setAttribute('aria-label', `${lang === 'es' ? 'Abrir' : 'Open'}: ${node.name}`);
 				openBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>';
 				openBtn.addEventListener('click', () => openEntry(path));
-				li.append(nameBtn, openBtn);
+				const renameBtn = document.createElement('button');
+				renameBtn.type = 'button';
+				renameBtn.className = 'explorer-action';
+				renameBtn.dataset.explorerRename = '';
+				renameBtn.setAttribute('aria-label', `${lang === 'es' ? 'Renombrar' : 'Rename'}: ${node.name}`);
+				renameBtn.textContent = '✎';
+				renameBtn.addEventListener('click', () => startRename(path, node.name));
+				const deleteBtn = document.createElement('button');
+				deleteBtn.type = 'button';
+				deleteBtn.className = 'explorer-action';
+				deleteBtn.dataset.explorerDelete = '';
+				deleteBtn.setAttribute('aria-label', `${lang === 'es' ? 'Borrar' : 'Delete'}: ${node.name}`);
+				deleteBtn.textContent = '🗑';
+				deleteBtn.addEventListener('click', () => {
+					if (!deleteBtn.dataset.armed) {
+						deleteBtn.dataset.armed = '1';
+						deleteBtn.textContent = '⚠';
+						deleteBtn.setAttribute('aria-label', `${lang === 'es' ? 'Confirmar borrado' : 'Confirm delete'}: ${node.name}`);
+						return;
+					}
+					const result = removeOverlayPath(baseFs, overlay, '/', path, { recursive: true });
+					if (!result.ok) {
+						statusEl.textContent = errorText(result.error.code, result.error.message);
+						return;
+					}
+					commitOverlay(result.value, 'explorer');
+					render();
+				});
+				li.append(nameBtn, renameBtn, deleteBtn, openBtn);
 				listEl.appendChild(li);
 			}
 			crumbsEl.replaceChildren();
@@ -343,6 +480,58 @@ const initialEntries = initialListing.ok ? initialListing.value : [];
 		forwardBtn.addEventListener('click', () => { goForward(session); render(); });
 		root.querySelector<HTMLButtonElement>('[data-explorer-up]')?.addEventListener('click', () => { goUp(session); render(); });
 		root.querySelector<HTMLButtonElement>('[data-explorer-home]')?.addEventListener('click', () => { goHome(session); render(); });
+
+		/* W10 creation/rename form (inline, no prompt()). */
+		const form = root.querySelector<HTMLFormElement>('[data-explorer-form]')!;
+		const formInput = root.querySelector<HTMLInputElement>('[data-explorer-form-input]')!;
+		let formMode: 'file' | 'folder' | 'rename' = 'file';
+		let renameFrom: string | null = null;
+		const openForm = (mode: typeof formMode, initial = '') => {
+			formMode = mode;
+			renameFrom = mode === 'rename' ? session.selectedPath : null;
+			form.hidden = false;
+			formInput.value = initial;
+			formInput.focus();
+			formInput.select();
+		};
+		const closeForm = () => {
+			form.hidden = true;
+			formInput.value = '';
+			renameFrom = null;
+		};
+		const startRename = (path: string, name: string) => {
+			selectPath(session, path);
+			render();
+			openForm('rename', name);
+		};
+		root.querySelector<HTMLButtonElement>('[data-explorer-new-file]')?.addEventListener('click', () => openForm('file'));
+		root.querySelector<HTMLButtonElement>('[data-explorer-new-folder]')?.addEventListener('click', () => openForm('folder'));
+		root.querySelector<HTMLButtonElement>('[data-explorer-form-cancel]')?.addEventListener('click', closeForm);
+		form.addEventListener('submit', (event: SubmitEvent) => {
+			event.preventDefault();
+			const name = formInput.value.trim();
+			if (!name) return;
+			const result =
+				formMode === 'rename' && renameFrom
+					? moveOverlayPath(baseFs, overlay, '/', renameFrom, `${session.cwd}/${name}`.replace('//', '/'))
+					: formMode === 'folder'
+						? createOverlayDir(baseFs, overlay, session.cwd, name)
+						: createOverlayFile(baseFs, overlay, session.cwd, name.endsWith('.md') ? name : `${name}.md`);
+			if (!result.ok) {
+				statusEl.textContent = errorText(result.error.code, result.error.message);
+				return;
+			}
+			commitOverlay(result.value, 'explorer');
+			closeForm();
+			render();
+		});
+
+		window.addEventListener('vfsoverlaychange', (event: Event) => {
+			if ((event as CustomEvent<{ source?: string }>).detail?.source === 'explorer') return;
+			overlay = loadOverlay();
+			session.fs = buildEffectiveFileSystem(baseFs, overlay);
+			render();
+		});
 
 		render();
 	}

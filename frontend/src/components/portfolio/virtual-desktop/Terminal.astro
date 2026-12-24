@@ -158,6 +158,7 @@ const t = getExperimentCopy(lang);
 
 <script>
 	import { buildPortfolioVirtualFileSystem, getFastfetchBaseInfo } from './portfolio-content.ts';
+	import { buildEffectiveFileSystem, loadOverlay, saveOverlay } from './writable-fs.ts';
 	import {
 		TERMINAL_LIMITS,
 		completeInput,
@@ -181,9 +182,25 @@ const t = getExperimentCopy(lang);
 			return select?.value ?? document.documentElement.dataset.theme ?? 'system';
 		};
 		const registry = createCommandRegistry();
-		const session = createTerminalSession(buildPortfolioVirtualFileSystem(lang), {
+		const baseFs = buildPortfolioVirtualFileSystem(lang);
+		const session = createTerminalSession(baseFs, {
 			lang,
 			info: () => ({ ...getFastfetchBaseInfo(lang), theme: themeLabel() }),
+			// W10: this session edits the local overlay; every mutation persists
+			// and notifies explorer/viewer through `vfsoverlaychange`.
+			writable: {
+				overlay: loadOverlay(),
+				onChange: next => {
+					saveOverlay(next);
+					window.dispatchEvent(new CustomEvent('vfsoverlaychange', { detail: { source: 'terminal' } }));
+				},
+			},
+		});
+		window.addEventListener('vfsoverlaychange', (event: Event) => {
+			if ((event as CustomEvent<{ source?: string }>).detail?.source === 'terminal') return;
+			if (!session.writable) return;
+			session.writable = { ...session.writable, overlay: loadOverlay() };
+			session.fs = buildEffectiveFileSystem(baseFs, session.writable.overlay);
 		});
 
 		let historyIndex = -1;

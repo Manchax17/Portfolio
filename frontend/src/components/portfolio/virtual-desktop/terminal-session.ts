@@ -13,6 +13,16 @@ import {
 	type VirtualFileSystem,
 	type VfsError,
 } from './virtual-fs.ts';
+import {
+	buildEffectiveFileSystem,
+	copyOverlayPath,
+	createOverlayDir,
+	createOverlayFile,
+	emptyOverlay,
+	moveOverlayPath,
+	removeOverlayPath,
+	type VfsOverlay,
+} from './writable-fs.ts';
 
 export const TERMINAL_LIMITS = {
 	maxInputLength: 500,
@@ -39,13 +49,23 @@ const FALLBACK_INFO: FastfetchInfo = {
 	theme: 'system',
 };
 
+export interface TerminalWritable {
+	baseFs: VirtualFileSystem;
+	overlay: VfsOverlay;
+	/** Persist + notify other apps after a successful mutation. */
+	onChange: (overlay: VfsOverlay) => void;
+}
+
 export interface TerminalSession {
-	readonly fs: VirtualFileSystem;
+	/** Effective filesystem (base + overlay when writable); rebuilt on mutation. */
+	fs: VirtualFileSystem;
 	lang: TerminalLang;
 	cwd: string;
 	history: string[];
 	output: string[];
 	info: () => FastfetchInfo;
+	/** W10: present when this session may edit the local overlay. */
+	writable?: TerminalWritable;
 }
 
 export interface CommandContext {
@@ -87,7 +107,13 @@ const errorText = (lang: TerminalLang, e: VfsError): string => {
 				? t(lang, 'No es un directorio', 'Not a directory')
 				: e.code === 'EISDIR'
 					? t(lang, 'Es un directorio', 'Is a directory')
-					: t(lang, 'Argumento no válido', 'Invalid argument');
+					: e.code === 'EPERM'
+						? t(lang, 'Operación no permitida (documento oficial protegido)', 'Operation not permitted (protected official document)')
+						: e.code === 'EEXIST'
+							? t(lang, 'Ya existe', 'Already exists')
+							: e.code === 'ENOSPC'
+								? t(lang, 'Sin espacio en el workspace local', 'No space in local workspace')
+								: t(lang, 'Argumento no válido', 'Invalid argument');
 	return `${what}: ${e.path}`;
 };
 
@@ -175,6 +201,99 @@ export function createCommandRegistry(): CommandRegistry {
 		lines: [args.join(' ')],
 	}));
 
+	/* W10 writable-workspace commands: they only ever mutate the local
+	   overlay (see writable-fs.ts); official documents stay protected. */
+	const mutate = (
+		cmd: string,
+		session: TerminalSession,
+		result: ReturnType<typeof createOverlayFile>,
+	): CommandResult => {
+		if (!session.writable) {
+			return { lines: [], error: `${cmd}: ${t(session.lang, 'workspace de solo lectura en esta sesión', 'read-only workspace in this session')}` };
+		}
+		if (!result.ok) return { lines: [], error: `${cmd}: ${errorText(session.lang, result.error)}` };
+		applyOverlayMutation(session, result.value);
+		return { lines: [] };
+	};
+	const parseFlags = (args: string[]): { flags: string[]; rest: string[] } => {
+		const flags: string[] = [];
+		const rest: string[] = [];
+		for (const arg of args) {
+			if (arg.startsWith('-') && arg.length > 1 && /^-[a-z]+$/i.test(arg)) flags.push(arg.slice(1));
+			else rest.push(arg);
+		}
+		return { flags, rest };
+	};
+
+	def('mkdir', 'Crear un directorio local (-p crea padres)', 'Create a local directory (-p creates parents)', ({ session, args }) => {
+		const { flags, rest } = parseFlags(args);
+		if (rest.length !== 1) return { lines: [], error: `mkdir: ${t(session.lang, 'uso: mkdir [-p] <dir>', 'usage: mkdir [-p] <dir>')}` };
+		if (!session.writable) return mutate('mkdir', session, createOverlayDir(session.fs, emptyOverlay(), session.cwd, rest[0]));
+		if (flags.join('').includes('p')) {
+			let overlay = session.writable.overlay;
+			const resolved = resolvePath(session.fs, session.cwd, rest[0]);
+			if (!resolved.ok) return { lines: [], error: `mkdir: ${errorText(session.lang, resolved.error)}` };
+			const segments = resolved.value.split('/').filter(Boolean);
+			let current = '';
+			for (const segment of segments) {
+				current += `/${segment}`;
+				const stat = statPath(session.fs, '/', current);
+				if (stat.ok) {
+					if (stat.value.type !== 'directory') return { lines: [], error: `mkdir: ${errorText(session.lang, { code: 'ENOTDIR', path: current, message: '' })}` };
+					continue;
+				}
+				const created = createOverlayDir(session.writable.baseFs, overlay, '/', current);
+				if (!created.ok) return { lines: [], error: `mkdir: ${errorText(session.lang, created.error)}` };
+				overlay = created.value;
+			}
+			return mutate('mkdir', session, { ok: true, value: overlay });
+		}
+		return mutate('mkdir', session, createOverlayDir(session.writable.baseFs, session.writable.overlay, session.cwd, rest[0]));
+	});
+
+	def('touch', 'Crear un archivo local vacío', 'Create an empty local file', ({ session, args }) => {
+		if (args.length !== 1) return { lines: [], error: `touch: ${t(session.lang, 'uso: touch <archivo>', 'usage: touch <file>')}` };
+		if (!session.writable) return mutate('touch', session, createOverlayFile(session.fs, emptyOverlay(), session.cwd, args[0]));
+		const resolved = resolvePath(session.fs, session.cwd, args[0]);
+		if (!resolved.ok) return { lines: [], error: `touch: ${errorText(session.lang, resolved.error)}` };
+		const stat = statPath(session.fs, '/', resolved.value);
+		if (stat.ok) {
+			return stat.value.type === 'directory'
+				? { lines: [], error: `touch: ${errorText(session.lang, { code: 'EISDIR', path: resolved.value, message: '' })}` }
+				: { lines: [] };
+		}
+		return mutate('touch', session, createOverlayFile(session.writable.baseFs, session.writable.overlay, session.cwd, args[0]));
+	});
+
+	def('mv', 'Mover o renombrar un archivo local', 'Move or rename a local file', ({ session, args }) => {
+		if (args.length !== 2) return { lines: [], error: `mv: ${t(session.lang, 'uso: mv <origen> <destino>', 'usage: mv <source> <dest>')}` };
+		if (!session.writable) return mutate('mv', session, moveOverlayPath(session.fs, emptyOverlay(), session.cwd, args[0], args[1]));
+		return mutate('mv', session, moveOverlayPath(session.writable.baseFs, session.writable.overlay, session.cwd, args[0], args[1]));
+	});
+
+	def('cp', 'Copiar archivos locales (-r para carpetas)', 'Copy local files (-r for directories)', ({ session, args }) => {
+		const { flags, rest } = parseFlags(args);
+		if (rest.length !== 2) return { lines: [], error: `cp: ${t(session.lang, 'uso: cp [-r] <origen> <destino>', 'usage: cp [-r] <source> <dest>')}` };
+		if (!session.writable) return mutate('cp', session, copyOverlayPath(session.fs, emptyOverlay(), session.cwd, rest[0], rest[1], { recursive: true }));
+		return mutate('cp', session, copyOverlayPath(session.writable.baseFs, session.writable.overlay, session.cwd, rest[0], rest[1], { recursive: flags.join('').includes('r') }));
+	});
+
+	def('rm', 'Borrar archivos locales (-r para carpetas)', 'Remove local files (-r for directories)', ({ session, args }) => {
+		const { flags, rest } = parseFlags(args);
+		if (rest.length !== 1) return { lines: [], error: `rm: ${t(session.lang, 'uso: rm [-r] <ruta>', 'usage: rm [-r] <path>')}` };
+		if (!session.writable) return mutate('rm', session, removeOverlayPath(session.fs, emptyOverlay(), session.cwd, rest[0], { recursive: true }));
+		return mutate('rm', session, removeOverlayPath(session.writable.baseFs, session.writable.overlay, session.cwd, rest[0], { recursive: flags.join('').includes('r') }));
+	});
+
+	def('reset-ws', 'Restablecer el workspace local (reset-ws --yes)', 'Reset the local workspace (reset-ws --yes)', ({ session, args }) => {
+		if (!args.includes('--yes')) {
+			return { lines: [], error: `reset-ws: ${t(session.lang, 'escribe reset-ws --yes para confirmar (borra tus cambios locales)', 'run reset-ws --yes to confirm (deletes your local changes)')}` };
+		}
+		if (!session.writable) return { lines: [], error: `reset-ws: ${t(session.lang, 'workspace de solo lectura en esta sesión', 'read-only workspace in this session')}` };
+		applyOverlayMutation(session, emptyOverlay());
+		return { lines: [t(session.lang, 'Workspace restablecido a los documentos originales.', 'Workspace reset to the original documents.')] };
+	});
+
 	def('fastfetch', 'Información profesional y del entorno virtual', 'Professional and virtual-environment info', ({ session }) => {
 		const info = session.info();
 		const l = session.lang;
@@ -208,16 +327,39 @@ export function registerCommand(registry: CommandRegistry, definition: CommandDe
 
 export function createTerminalSession(
 	fs: VirtualFileSystem,
-	options: { lang?: TerminalLang; info?: () => FastfetchInfo; registry?: CommandRegistry } = {},
+	options: {
+		lang?: TerminalLang;
+		info?: () => FastfetchInfo;
+		registry?: CommandRegistry;
+		/** W10: when present, mutation commands edit the local overlay. */
+		writable?: { overlay: VfsOverlay; onChange: (overlay: VfsOverlay) => void };
+	} = {},
 ): TerminalSession {
+	const baseFs = options.writable ? fs : fs;
+	const overlay = options.writable?.overlay ?? emptyOverlay();
 	return {
-		fs,
+		fs: options.writable ? buildEffectiveFileSystem(baseFs, overlay) : fs,
 		lang: options.lang ?? 'es',
 		cwd: fs.home,
 		history: [],
 		output: [],
 		info: options.info ?? (() => FALLBACK_INFO),
+		writable: options.writable
+			? { baseFs, overlay, onChange: options.writable.onChange }
+			: undefined,
 	};
+}
+
+/** Apply a successful overlay mutation: swap overlay, rebuild the effective
+ *  filesystem and notify the host (persist + cross-app sync). */
+export function applyOverlayMutation(
+	session: TerminalSession,
+	next: VfsOverlay,
+): void {
+	if (!session.writable) return;
+	session.writable = { ...session.writable, overlay: next };
+	session.fs = buildEffectiveFileSystem(session.writable.baseFs, next);
+	session.writable.onChange(next);
 }
 
 const pushOutput = (session: TerminalSession, lines: string[]) => {

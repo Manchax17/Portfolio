@@ -71,6 +71,7 @@ export function openMarkdownFile(
 	state.error = null;
 	const existing = state.tabs.find(tab => tab.path === absolute);
 	if (existing) {
+		existing.content = read.value;
 		state.activePath = absolute;
 	} else {
 		state.tabs.push({ path: absolute, name: stat.value.name, content: read.value, mode: 'preview' });

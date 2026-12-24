@@ -34,7 +34,7 @@ export interface VirtualFileSystem {
 	readonly root: VDirectory;
 }
 
-export type VfsErrorCode = 'ENOENT' | 'ENOTDIR' | 'EISDIR' | 'EINVAL';
+export type VfsErrorCode = 'ENOENT' | 'ENOTDIR' | 'EISDIR' | 'EINVAL' | 'EPERM' | 'EEXIST' | 'ENOSPC';
 
 export interface VfsError {
 	code: VfsErrorCode;

@@ -12,7 +12,7 @@ import {
 } from './virtual-fs.ts';
 
 export interface ExplorerSession {
-	readonly fs: VirtualFileSystem;
+	fs: VirtualFileSystem;
 	cwd: string;
 	history: string[];
 	forward: string[];
