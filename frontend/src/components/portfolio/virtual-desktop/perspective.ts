@@ -201,6 +201,18 @@ export function initVirtualDesktops(): void {
 				app.taskButton?.setAttribute('aria-pressed', String(open && manager.activeAppId === app.appId));
 				app.taskButton?.classList.toggle('is-open', open);
 				app.taskButton?.classList.toggle('is-minimized', win.status === 'minimized');
+				// DTE02-R2: taskbar shows only running windows (open/minimized);
+				// closed apps stay in the menu/icons, never as task buttons.
+				// The settings gear shares the task binding but is a permanent
+				// taskbar control, never a running-window indicator.
+				if (app.taskButton && app.appId !== 'settings') {
+					const wasFocused = document.activeElement === app.taskButton;
+					app.taskButton.hidden = win.status === 'closed';
+					if (wasFocused && app.taskButton.hidden) {
+						root.querySelector<HTMLButtonElement>('[data-vdesktop-menu-btn]')
+							?.focus({ preventScroll: true });
+					}
+				}
 			}
 		};
 
@@ -481,7 +493,7 @@ export function initVirtualDesktops(): void {
 		   visible inside the horizontally scrolling mobile taskbar. */
 		root.addEventListener('focusin', event => {
 			const target = event.target as HTMLElement;
-			if (target.hasAttribute?.('data-vdesktop-task') || target.hasAttribute?.('data-vdesktop-expand')) {
+			if (target.closest?.('.vdesktop-taskbar')) {
 				target.scrollIntoView({ block: 'nearest', inline: 'center' });
 			}
 		});

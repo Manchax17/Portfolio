@@ -35,7 +35,7 @@ try {
  for(const app of ['editor','terminal','pet']){await click(`[data-vdesktop-task="${app}"]`);await click(`[data-vdesktop-close="${app}"]`);}
  await theme('light');await shot('01-empty-light',s=>s.theme==='light'&&s.perspective==='virtual'&&!s.open.length);
  await theme('dark');await shot('02-empty-dark',s=>s.theme==='dark'&&s.perspective==='virtual'&&!s.open.length);
- await click('[data-vdesktop-task="terminal"]');await click('[data-vdesktop-task="viewer"]');await shot('03-apps-open',s=>s.open.includes('terminal')&&s.open.includes('viewer'));
+ await click('[data-vdesktop-open="viewer"]');await click('[data-vdesktop-open="terminal"]');await shot('03-apps-open',s=>s.open.includes('terminal')&&s.open.includes('viewer'));
  await click('[data-vdesktop-menu-btn]');await shot('04-app-menu',s=>s.menu);
  await click('[data-vdesktop-menu-btn]');await click('[data-vdesktop-toggle]');await shot('05-conventional',s=>s.perspective==='conventional');
  await click('[data-vdesktop-toggle]');await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await sleep(500);await shot('06-mobile',s=>s.perspective==='virtual'&&s.width===390);
