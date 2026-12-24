@@ -62,11 +62,20 @@ const t = getExperimentCopy(lang);
 					<option value="dark">{t.themeDark}</option>
 				</select>
 			</fieldset>
+			<fieldset class="settings-group vf-lang">
+				<legend>{t.langLabel}</legend>
+				<div class="settings-segments" role="group" aria-label={t.langLabel}>
+					<a href="/" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
+					<a href="/en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
+				</div>
+			</fieldset>
+		</section>
 
-		<fieldset class="settings-group">
-			<legend>{t.soundLabel}</legend>
+		<section class="settings-category">
+			<h3 class="settings-category-title">{t.soundGlobalLabel}</h3>
+			<div class="settings-group">
 			<div class="settings-row">
-				<span id="settings-sound-label">{t.soundGlobalLabel}</span>
+				<span id="settings-sound-label">{t.soundEnabledLabel}</span>
 				<button type="button" class="settings-switch" data-sound-toggle aria-pressed="true" aria-labelledby="settings-sound-label">
 					<span class="settings-switch-track" aria-hidden="true"></span>
 				</button>
@@ -100,16 +109,9 @@ const t = getExperimentCopy(lang);
 					<span class="settings-switch-track" aria-hidden="true"></span>
 				</button>
 			</div>
-		</fieldset>
-
-			<fieldset class="settings-group vf-lang">
-				<legend>{t.langLabel}</legend>
-				<div class="settings-segments" role="group" aria-label={t.langLabel}>
-					<a href="/" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
-					<a href="/en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
-				</div>
-			</fieldset>
+			</div>
 		</section>
+
 
 		<section class="settings-category">
 			<h3 class="settings-category-title">{t.effectsLabel}</h3>

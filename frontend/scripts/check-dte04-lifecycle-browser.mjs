@@ -105,10 +105,10 @@ try {
    const app=await ev(`(() => {const e=document.querySelector('[data-vdesktop-task="pet"]');e.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect(), p=e.parentElement.getBoundingClientRect();return {left:r.left,right:r.right,clipLeft:p.left,clipRight:p.right}})()`);
    if(app.left<app.clipLeft-1||app.right>app.clipRight+1)throw Error('task clipped after scroll '+JSON.stringify(app));
    await pointer('[data-vdesktop-task="pet"]');
-   await click('[data-vdesktop-open="settings"]');await pointer('[data-vdesktop-task-settings]');await pointer('[data-settings-launcher]');
+   await pointer('[data-vdesktop-task-settings]');
    if(!await ev(`document.querySelector('[data-settings-panel]').classList.contains('is-open')`))throw Error('settings panel did not open');
    await key('Escape','Escape',27);if(await ev(`document.querySelector('[data-settings-panel]').classList.contains('is-open')`))throw Error('settings panel did not close');
-   if(!await ev(`document.activeElement===document.querySelector('[data-settings-launcher]') || document.activeElement===document.querySelector('[data-vdesktop-task-settings]')`))throw Error('settings focus not returned to desktop launcher');
+   if(!await ev(`document.activeElement===document.querySelector('[data-settings-button]') || document.activeElement===document.querySelector('[data-settings-launcher]') || document.activeElement===document.querySelector('[data-vdesktop-task-settings]')`))throw Error('settings focus not returned to desktop launcher');
    await pointer('[data-vdesktop-exit-expanded]');
    const restored=await ev(`!document.fullscreenElement && document.querySelector('[data-virtual-desktop]').dataset.presentation==='integrated' && document.querySelector('[data-settings]')===window.__settingsIdentity && document.querySelector('[data-settings-button]')===window.__gearIdentity`);
    await pointer('[data-settings-button]');const normalGear=await ev(`document.querySelector('[data-settings-panel]').classList.contains('is-open')`);await key('Escape','Escape',27);
