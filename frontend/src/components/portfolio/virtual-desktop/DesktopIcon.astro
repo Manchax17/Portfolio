@@ -94,9 +94,12 @@ const { appId, label, openLabel, icon } = Astro.props;
 	.vd-icon-label {
 		max-width: 7rem;
 		padding: 0.1rem 0.25rem;
-		border-radius: 0.25rem;
-		background: var(--vf-surface);
+		/* DTE02-R2b: labels sit directly on the wallpaper (no pill background),
+		   readable in both themes via a soft halo shadow. */
+		background: transparent;
 		color: var(--vf-text);
+		text-shadow: 0 1px 2px var(--vf-bg), 0 0 4px var(--vf-bg);
 		overflow-wrap: break-word;
+		font-weight: 600;
 	}
 </style>

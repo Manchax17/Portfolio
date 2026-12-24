@@ -55,6 +55,65 @@ const t = getExperimentCopy(lang);
 	</div>
 
 	<div class="vdesktop-surface" data-vdesktop-surface hidden>
+		{/* DTE02-R2b wallpaper: original inline SVG scene (light/dark via
+		    light-dark() tokens). The cat sits at the right edge; the left sky
+		    stays open behind the desktop icons. Definitive raster wallpapers
+		    from the owner can replace this later without touching layout. */}
+		<svg class="vdesktop-wallpaper" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+			<defs>
+				<linearGradient id="wp-sky" x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" class="wp-sky1" />
+					<stop offset="0.55" class="wp-sky2" />
+					<stop offset="1" class="wp-sky3" />
+				</linearGradient>
+				<linearGradient id="wp-lake" x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" class="wp-lake1" />
+					<stop offset="1" class="wp-lake2" />
+				</linearGradient>
+			</defs>
+			<rect width="1200" height="675" fill="url(#wp-sky)" />
+			<circle cx="880" cy="180" r="86" class="wp-sun" />
+			<path class="wp-mtn-far" d="M0 470 L180 330 L330 430 L520 300 L700 420 L900 320 L1080 410 L1200 350 V675 H0Z" />
+			<path class="wp-mtn-near" d="M0 540 L220 430 L420 520 L640 420 L860 520 L1040 450 L1200 520 V675 H0Z" />
+			<rect y="560" width="1200" height="115" fill="url(#wp-lake)" />
+			<ellipse cx="880" cy="590" rx="150" ry="10" class="wp-reflection" />
+			{/* Sakura branch across the top-right corner */}
+			<path class="wp-branch" d="M1200 30 C1080 90 980 120 880 140 C820 152 780 150 740 128" fill="none" stroke-width="16" stroke-linecap="round" />
+			<path class="wp-branch" d="M1040 78 C1000 130 960 150 920 158" fill="none" stroke-width="9" stroke-linecap="round" />
+			<g class="wp-blossom">
+				<circle cx="760" cy="132" r="26" /><circle cx="792" cy="112" r="20" /><circle cx="792" cy="150" r="18" />
+				<circle cx="890" cy="138" r="24" /><circle cx="922" cy="116" r="17" />
+				<circle cx="1010" cy="96" r="25" /><circle cx="1046" cy="74" r="19" /><circle cx="1130" cy="52" r="27" /><circle cx="1168" cy="84" r="20" />
+				<circle cx="960" cy="168" r="16" /><circle cx="1060" cy="140" r="15" />
+			</g>
+			<g class="wp-petal">
+				<ellipse cx="560" cy="180" rx="16" ry="9" transform="rotate(-24 560 180)" />
+				<ellipse cx="430" cy="260" rx="13" ry="7" transform="rotate(18 430 260)" />
+				<ellipse cx="640" cy="320" rx="12" ry="7" transform="rotate(-12 640 320)" />
+				<ellipse cx="300" cy="150" rx="14" ry="8" transform="rotate(30 300 150)" />
+			</g>
+			{/* Fluffy cat face peeking from the right edge (original SVG art) */}
+			<g class="wp-cat">
+				<path class="wp-cat-ear" d="M800 210 L760 90 L880 150 Z" />
+				<path class="wp-cat-ear" d="M1060 190 L1120 80 L1170 180 Z" />
+				<circle cx="820" cy="250" r="62" /><circle cx="790" cy="330" r="70" /><circle cx="830" cy="420" r="66" />
+				<circle cx="910" cy="470" r="72" /><circle cx="1010" cy="480" r="74" /><circle cx="1090" cy="430" r="68" />
+				<circle cx="1120" cy="330" r="70" /><circle cx="1090" cy="240" r="64" /><circle cx="1000" cy="190" r="70" />
+				<circle cx="900" cy="200" r="66" /><circle cx="950" cy="340" r="150" />
+				<ellipse cx="945" cy="560" rx="210" ry="110" />
+			</g>
+			<g class="wp-cat-face">
+				<path d="M862 318 q22 20 44 0" fill="none" stroke-width="8" stroke-linecap="round" />
+				<path d="M1000 318 q22 20 44 0" fill="none" stroke-width="8" stroke-linecap="round" />
+				<path class="wp-cat-nose" d="M938 362 q14 -10 28 0 q-3 16 -14 22 q-11 -6 -14 -22z" />
+				<path d="M952 384 q-4 14 -20 16 M952 384 q4 14 20 16" fill="none" stroke-width="6" stroke-linecap="round" />
+				<ellipse cx="848" cy="372" rx="30" ry="15" class="wp-cat-blush" />
+				<ellipse cx="1052" cy="372" rx="30" ry="15" class="wp-cat-blush" />
+			</g>
+			<g class="wp-blossom-front">
+				<circle cx="782" cy="200" r="20" /><circle cx="1118" cy="150" r="22" /><circle cx="830" cy="470" r="18" />
+			</g>
+		</svg>
 		<span class="vdesktop-status" role="status" data-vdesktop-status data-expanded={t.desktopExpandedStatus} data-integrated={t.desktopIntegratedStatus} data-fullscreen={t.desktopFullscreenStatus} data-unavailable={t.desktopFullscreenUnavailable}></span>
 		<div class="vdesktop-icons" role="group" aria-label={label}>
 			{apps.map(app => (
@@ -146,6 +205,7 @@ const t = getExperimentCopy(lang);
 		justify-content: space-between;
 		gap: 0.75rem;
 		margin-bottom: 0.6rem;
+		margin-top:0.9rem;
 	}
 	.vdesktop-home {
 		font: 600 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
@@ -181,20 +241,34 @@ const t = getExperimentCopy(lang);
 		border-radius: 1rem;
 		box-shadow: var(--vf-shadow);
 		overflow: hidden;
-		/* Provisional CSS landscape: no UI-bearing mockup is used as a wallpaper. */
-		background:
-			radial-gradient(ellipse at 78% 23%, #fff2d9 0 8%, transparent 8.5%),
-			linear-gradient(156deg, transparent 52%, #ba88a8 52.2% 68%, transparent 68.2%),
-			linear-gradient(204deg, transparent 53%, #98769f 53.2% 70%, transparent 70.2%),
-			linear-gradient(180deg, #f8d7e5 0%, #ebafc9 60%, #a47e9f 100%);
+		/* DTE02-R2b: inline SVG wallpaper (above) paints the scene; this is
+		   only a fallback color while it loads / if SVG is unavailable. */
+		background: var(--vf-surface-inset);
 	}
-	:global([data-theme='dark']) .vdesktop-surface {
-		background:
-			radial-gradient(ellipse at 78% 23%, #f6b3cf 0 8%, transparent 8.5%),
-			linear-gradient(156deg, transparent 52%, #694269 52.2% 68%, transparent 68.2%),
-			linear-gradient(204deg, transparent 53%, #4b315b 53.2% 70%, transparent 70.2%),
-			linear-gradient(180deg, #281a38 0%, #693557 60%, #37213e 100%);
+	.vdesktop-wallpaper {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
 	}
+	.wp-sky1 { stop-color: light-dark(#ffc9dd, #1d1030); }
+	.wp-sky2 { stop-color: light-dark(#ffe9f0, #4a2356); }
+	.wp-sky3 { stop-color: light-dark(#fff3d9, #7a3a63); }
+	.wp-sun { fill: light-dark(#fff3d9, #f6b3cf); opacity: 0.9; }
+	.wp-mtn-far { fill: light-dark(#c79bb8, #3d2650); }
+	.wp-mtn-near { fill: light-dark(#96719f, #251538); }
+	.wp-lake1 { stop-color: light-dark(#f3b8ce, #2e1c44); }
+	.wp-lake2 { stop-color: light-dark(#c98bb4, #1d1030); }
+	.wp-reflection { fill: light-dark(#fff3d9, #f6b3cf); opacity: 0.45; }
+	.wp-branch { stroke: light-dark(#5b3a4a, #1c0f26); }
+	.wp-blossom, .wp-blossom-front { fill: light-dark(#ffb7d5, #d98bb4); }
+	.wp-petal { fill: light-dark(#ffd9e8, #e8a2c4); opacity: 0.85; }
+	.wp-cat { fill: light-dark(#fffafd, #f3e9f2); }
+	.wp-cat-ear { fill: light-dark(#fffafd, #f3e9f2); }
+	.wp-cat-face { stroke: light-dark(#4a2b3a, #33182e); }
+	.wp-cat-nose { fill: light-dark(#e7548c, #e7548c); stroke: none; }
+	.wp-cat-blush { fill: light-dark(#ff9db1, #ff9db1); opacity: 0.55; stroke: none; }
 	.vdesktop-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.vdesktop-mode {
 		flex: none;
