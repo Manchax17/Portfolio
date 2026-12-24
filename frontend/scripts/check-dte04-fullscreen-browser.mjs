@@ -132,7 +132,7 @@ try {
    await reload(); await ev(`window.__realSettings=document.querySelector('[data-settings]'); window.__realParent=window.__realSettings.parentNode; window.__realNext=window.__realSettings.nextSibling`);
    await pointer('[data-vdesktop-fullscreen]');
    const entered=await ev(`document.fullscreenElement===document.querySelector('[data-virtual-desktop]')`);
-   await click('[data-vdesktop-task-settings]'); await click('[data-settings-launcher]');
+   await click('[data-vdesktop-task-settings]');
    const open=await ev(`document.fullscreenElement?.contains(window.__realSettings) && document.querySelector('[data-settings-panel]').classList.contains('is-open') && document.body.style.overflow==='hidden'`);
    await click('[data-vdesktop-toggle]'); await sleep(300);
    const switched=await ev(`!document.fullscreenElement && document.querySelector('[data-virtual-desktop]').dataset.perspective==='conventional' && document.querySelector('[data-settings-panel]').classList.contains('is-open')`);
@@ -147,7 +147,7 @@ try {
  await test('mock native settings preserves single node, functional controls and exact slot', async () => {
   await setupMock('success');
   await ev(`window.__settingsNode=document.querySelector('[data-settings]'); window.__settingsParent=window.__settingsNode.parentNode; window.__settingsNext=window.__settingsNode.nextSibling`);
-  await pointer('[data-vdesktop-fullscreen]'); await click('[data-vdesktop-task-settings]'); await click('[data-settings-launcher]');
+  await pointer('[data-vdesktop-fullscreen]'); await click('[data-vdesktop-task-settings]');
   const visible=await ev(`document.fullscreenElement.contains(window.__settingsNode) && document.querySelector('[data-settings-panel]').classList.contains('is-open') && !!document.querySelector('[data-sound-toggle]')`);
   const before=await ev(`document.querySelector('[data-sound-toggle]').getAttribute('aria-pressed')`); await click('[data-sound-toggle]');
   const works=await ev(`document.querySelector('[data-sound-toggle]').getAttribute('aria-pressed')`) !== before;
@@ -157,7 +157,7 @@ try {
  });
  await test('mock mobile conventional switch with settings open unlocks page after closing panel', async () => {
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true}); await setupMock('success');
-  await pointer('[data-vdesktop-fullscreen]'); await click('[data-vdesktop-task-settings]'); await click('[data-settings-launcher]'); await click('[data-vdesktop-toggle]'); await click('[data-settings-close]');
+  await pointer('[data-vdesktop-fullscreen]'); await click('[data-vdesktop-task-settings]'); await click('[data-vdesktop-toggle]'); await click('[data-settings-close]');
   const result=await ev(`document.querySelector('[data-virtual-desktop]').dataset.perspective==='conventional' && !document.querySelector('[data-settings-panel]').classList.contains('is-open') && document.body.style.overflow!=='hidden'`);
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false}); return result;
  });

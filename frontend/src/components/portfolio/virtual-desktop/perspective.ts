@@ -198,7 +198,12 @@ export function initVirtualDesktops(): void {
 				app.windowFrame.style.zIndex = String(win.z);
 				app.maxButton?.setAttribute('aria-pressed', String(win.maximized));
 				app.iconButton?.setAttribute('aria-pressed', String(open));
-				app.taskButton?.setAttribute('aria-pressed', String(open && manager.activeAppId === app.appId));
+				// Settings gear mirrors the global panel's open state, not a window.
+				const settingsPanelOpen = document.querySelector('[data-settings-panel]')?.classList.contains('is-open');
+				app.taskButton?.setAttribute('aria-pressed', String(app.appId === 'settings' ? !!settingsPanelOpen : open && manager.activeAppId === app.appId));
+				if (app.appId === 'settings') {
+					app.taskButton?.setAttribute('aria-expanded', String(!!settingsPanelOpen));
+				}
 				app.taskButton?.classList.toggle('is-open', open);
 				app.taskButton?.classList.toggle('is-minimized', win.status === 'minimized');
 				// DTE02-R2: taskbar shows only running windows (open/minimized);
@@ -216,12 +221,24 @@ export function initVirtualDesktops(): void {
 			}
 		};
 
+		// Keep the settings gear's expanded state in sync with the global panel.
+		const settingsPanelEl = document.querySelector('[data-settings-panel]');
+		if (settingsPanelEl && typeof MutationObserver !== 'undefined') {
+			new MutationObserver(() => render()).observe(settingsPanelEl, { attributes: true, attributeFilter: ['class'] });
+		}
+
 		const applyManager = (next: WindowManagerState) => {
 			manager = next;
 			render();
 		};
 
 		const userOpen = (app: AppBinding) => {
+			// DTE02-R2b: Settings is not a desktop window — its controls (icon,
+			// taskbar gear, menu entry) open the existing global panel directly.
+			if (app.appId === 'settings') {
+				document.querySelector<HTMLButtonElement>('[data-settings-button]')?.click();
+				return;
+			}
 			if (!manager || !app.view) return;
 			const win = manager.windows[app.appId];
 			if (win?.status === 'minimized') {
