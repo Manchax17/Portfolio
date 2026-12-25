@@ -32,6 +32,25 @@ Frontend (sección en portada `ForumSection` y página completa `/foro` · `/en/
 
 Sin estos valores la API arranca igual (placeholders `not-configured`): la lectura pública funciona y el botón de login lleva a Google, que responderá `invalid_client` hasta que existan credenciales reales.
 
+## Semilla de desarrollo (solo local, perfil `dev`)
+
+Para probar filtros, votos e hilos sin depender de comentarios reales existe una semilla **de desarrollo**: `ForumSeedRunner` crea 4 usuarios demo (`@seed.local`, sin login posible), 9 comentarios (español e inglés, con respuestas) y 15 votos variados. Es idempotente (si ya existe, no duplica) y **solo corre con el perfil `dev`**: en producción ese perfil no se activa, así que la semilla nunca llegará a la base desplegada (no es una migración Flyway).
+
+Activarla en local al arrancar el backend:
+
+```bash
+SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
+# o: ./mvnw spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=dev
+```
+
+Quitarla de tu base local cuando quieras (borra solo datos semilla, en este orden):
+
+```sql
+DELETE FROM forum_comment_votes WHERE user_id IN (SELECT id FROM app_users WHERE provider = 'seed');
+DELETE FROM forum_comments WHERE author_id IN (SELECT id FROM app_users WHERE provider = 'seed');
+DELETE FROM app_users WHERE provider = 'seed';
+```
+
 ## Ejecutar en local
 
 ```bash
