@@ -552,8 +552,20 @@ const commentRow = (comment: ForumComment) => `
 			}
 		});
 		logoutBtn.addEventListener('click', async () => {
-			await api('/logout', { method: 'POST' });
-			location.reload();
+			/* Native form POST (not fetch): the browser processes the
+			   session-cookie deletion and follows the redirect back to the
+			   frontend as a full navigation, which reliably ends the session. */
+			const token = await csrf();
+			const form = document.createElement('form');
+			form.method = 'POST';
+			form.action = `${apiBase}/logout`;
+			const input = document.createElement('input');
+			input.type = 'hidden';
+			input.name = '_csrf';
+			input.value = token;
+			form.appendChild(input);
+			document.body.appendChild(form);
+			form.submit();
 		});
 
 		let backendUp = false;
