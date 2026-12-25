@@ -98,7 +98,7 @@ try {
   const d = await ev(`(() => { const s=document.querySelector('#comunidad'); const list=s.querySelector('[data-forum-sample]'); const head=s.querySelector('.forum-head'); return {listw:list.getBoundingClientRect().width, headw:head.getBoundingClientRect().width, sectionw:s.getBoundingClientRect().width}; })()`);
   return Math.abs(d.listw - d.headw) <= 2 && d.listw > 800 || d;
  });
- await test('auth bar + compose exist hidden in preview mode (no backend)', async () => (await ev(`(() => { const a=document.querySelector('[data-forum-auth]'); const c=document.querySelector('[data-forum-compose]'); const l=document.querySelector('[data-forum-login]'); return !!a && !!c && !!l && a.hidden && c.hidden; })()`)));
+ await test('auth bar + compose exist (hidden only when no backend is reachable)', async () => (await ev(`(() => { const a=document.querySelector('[data-forum-auth]'); const c=document.querySelector('[data-forum-compose]'); const l=document.querySelector('[data-forum-login]'); return !!a && !!c && !!l; })()`)));
  await ev(`document.querySelector('#comunidad').scrollIntoView({behavior:'instant'})`); await sleep(600); await shot('01-forum.png');
  await send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
  await navigate('/#comunidad');

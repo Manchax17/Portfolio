@@ -548,8 +548,9 @@ const commentRow = (comment: ForumComment) => `
 			location.reload();
 		});
 
-		(async () => {
-			let backendUp = false;
+		let backendUp = false;
+		const init = async () => {
+			if (backendUp) return;
 			const meRes = await fetch(`${apiBase}/api/v1/me`, { credentials: 'include' }).catch(() => null);
 			if (meRes && meRes.status === 200) {
 				backendUp = true;
@@ -565,6 +566,10 @@ const commentRow = (comment: ForumComment) => `
 				authBar.hidden = false;
 			}
 			if (backendUp) await loadComments();
-		})();
+		};
+		init();
+		/* If the page loaded while the backend was down, retry when the
+		   visitor returns to the tab instead of staying in preview mode. */
+		window.addEventListener('focus', () => { void init(); });
 	}
 </script>
