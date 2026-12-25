@@ -46,6 +46,14 @@ public class AppUser {
 	@Column(name = "avatar_url", length = 1024)
 	private String avatarUrl;
 
+	/** Public unique slug (lowercase), editable in the profile page. */
+	@Column(name = "handle", length = 32)
+	private String handle;
+
+	/** Short public bio, editable in the profile page. */
+	@Column(name = "bio", length = 280)
+	private String bio;
+
 	@Enumerated(EnumType.STRING)
 	@Column(name = "role", nullable = false, length = 16)
 	private Role role = Role.MEMBER;
@@ -79,14 +87,22 @@ public class AppUser {
 		this.updatedAt = Instant.now();
 	}
 
-	/** Refreshes profile data from the provider on each sign-in. */
+	/** Refreshes only the email on each sign-in; name/avatar are user-editable profile fields. */
 	public void updateProfile(String email, String displayName, String avatarUrl) {
 		if (email != null && !email.isBlank()) {
 			this.email = email;
 		}
-		if (displayName != null && !displayName.isBlank()) {
-			this.displayName = displayName;
-		}
+	}
+
+	public void setHandle(String handle) {
+		this.handle = handle;
+	}
+
+	/** Applies the user-edited public profile (validated by ProfileService). */
+	public void updateEditableProfile(String displayName, String handle, String bio, String avatarUrl) {
+		this.displayName = displayName;
+		this.handle = handle;
+		this.bio = bio;
 		this.avatarUrl = avatarUrl;
 	}
 
@@ -112,6 +128,14 @@ public class AppUser {
 
 	public String getAvatarUrl() {
 		return avatarUrl;
+	}
+
+	public String getHandle() {
+		return handle;
+	}
+
+	public String getBio() {
+		return bio;
 	}
 
 	public Role getRole() {

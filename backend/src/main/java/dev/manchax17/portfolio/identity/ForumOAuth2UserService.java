@@ -22,9 +22,11 @@ import java.util.Map;
 public class ForumOAuth2UserService extends DefaultOAuth2UserService {
 
 	private final AppUserRepository users;
+	private final ProfileService profiles;
 
-	public ForumOAuth2UserService(AppUserRepository users) {
+	public ForumOAuth2UserService(AppUserRepository users, ProfileService profiles) {
 		this.users = users;
+		this.profiles = profiles;
 	}
 
 	@Override
@@ -51,7 +53,11 @@ public class ForumOAuth2UserService extends DefaultOAuth2UserService {
 		AppUser account = users.findByProviderSubject(subject).map(existing -> {
 			existing.updateProfile(email, displayName, avatarUrl);
 			return users.save(existing);
-		}).orElseGet(() -> users.save(new AppUser(registrationId, subject, email, displayName, avatarUrl)));
+		}).orElseGet(() -> {
+			AppUser created = new AppUser(registrationId, subject, email, displayName, avatarUrl);
+			created.setHandle(profiles.uniqueHandleFor(displayName));
+			return users.save(created);
+		});
 
 		return new DefaultOAuth2User(
 				List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())),

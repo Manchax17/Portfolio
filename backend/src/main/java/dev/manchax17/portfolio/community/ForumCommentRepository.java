@@ -56,4 +56,6 @@ public interface ForumCommentRepository extends JpaRepository<ForumComment, UUID
 	List<ForumComment> findByParentIdAndDeletedAtIsNullOrderByCreatedAtAsc(UUID parentId);
 
 	long countByParentIdAndDeletedAtIsNull(UUID parentId);
+
+	long countByAuthorIdAndDeletedAtIsNull(UUID authorId);
 }
