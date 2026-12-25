@@ -17,11 +17,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Pure service rules: nesting, likes and delete authorization. */
+/** Pure service rules: nesting, votes, language tag and delete authorization. */
 class CommentServiceTest {
 
 	private ForumCommentRepository comments;
-	private ForumCommentLikeRepository likes;
+	private ForumCommentVoteRepository votes;
 	private CommentService service;
 	private AppUser author;
 	private AppUser other;
@@ -29,12 +29,13 @@ class CommentServiceTest {
 	@BeforeEach
 	void setUp() {
 		comments = mock(ForumCommentRepository.class);
-		likes = mock(ForumCommentLikeRepository.class);
-		service = new CommentService(comments, likes);
+		votes = mock(ForumCommentVoteRepository.class);
+		service = new CommentService(comments, votes);
 		author = user("Author");
 		other = user("Other");
 		when(comments.save(any(ForumComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		when(likes.countByCommentId(any())).thenReturn(0L);
+		when(votes.save(any(ForumCommentVote.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(votes.sumByCommentId(any())).thenReturn(0L);
 		when(comments.findByParentIdAndDeletedAtIsNullOrderByCreatedAtAsc(any())).thenReturn(List.of());
 	}
 
@@ -51,16 +52,23 @@ class CommentServiceTest {
 	}
 
 	@Test
-	void createTopLevelCommentTrimsBody() {
-		var response = service.create(author, "  hola foro  ");
+	void createTopLevelCommentTrimsBodyAndKeepsLang() {
+		var response = service.create(author, "  hola foro  ", "en");
 		assertThat(response.authorName()).isEqualTo("Author");
 		assertThat(response.body()).isEqualTo("hola foro");
+		assertThat(response.lang()).isEqualTo("en");
 		assertThat(response.replies()).isEmpty();
 	}
 
 	@Test
+	void unknownLangDefaultsToSpanish() {
+		var response = service.create(author, "hola", "fr");
+		assertThat(response.lang()).isEqualTo("es");
+	}
+
+	@Test
 	void blankBodyIsRejected() {
-		assertThatThrownBy(() -> service.create(author, "   "))
+		assertThatThrownBy(() -> service.create(author, "   ", "es"))
 				.isInstanceOf(ResponseStatusException.class);
 	}
 
@@ -69,23 +77,34 @@ class CommentServiceTest {
 		ForumComment root = comment(author, null, "raiz");
 		ForumComment child = comment(other, root, "hija");
 		when(comments.findById(child.getId())).thenReturn(Optional.of(child));
-		when(comments.findByParentIdAndDeletedAtIsNullOrderByCreatedAtAsc(any())).thenReturn(List.of());
 
-		var response = service.reply(other, child.getId(), "respuesta");
+		var response = service.reply(other, child.getId(), "respuesta", "es");
 		assertThat(response.body()).isEqualTo("respuesta");
 	}
 
 	@Test
-	void toggleLikeAddsAndRemoves() {
+	void voteTogglesOffOnRepeatAndSwitchesOnOpposite() {
 		ForumComment target = comment(author, null, "hola");
 		when(comments.findById(target.getId())).thenReturn(Optional.of(target));
-		when(likes.existsByUserIdAndCommentId(other.getId(), target.getId())).thenReturn(false, true);
+		ForumCommentVote existing = new ForumCommentVote(other, target, 1);
+		when(votes.findByUserAndComment(other, target))
+				.thenReturn(Optional.of(existing), Optional.of(existing), Optional.empty());
 
-		var first = service.toggleLike(other, target.getId());
-		var second = service.toggleLike(other, target.getId());
+		var off = service.vote(other, target.getId(), 1);
+		var switched = service.vote(other, target.getId(), -1);
+		var on = service.vote(other, target.getId(), -1);
 
-		assertThat(first.liked()).isTrue();
-		assertThat(second.liked()).isFalse();
+		assertThat(off.myVote()).isZero();
+		assertThat(switched.myVote()).isEqualTo(-1);
+		assertThat(on.myVote()).isEqualTo(-1);
+	}
+
+	@Test
+	void invalidVoteValueIsRejected() {
+		ForumComment target = comment(author, null, "hola");
+		when(comments.findById(target.getId())).thenReturn(Optional.of(target));
+		assertThatThrownBy(() -> service.vote(other, target.getId(), 0))
+				.isInstanceOf(ResponseStatusException.class);
 	}
 
 	@Test

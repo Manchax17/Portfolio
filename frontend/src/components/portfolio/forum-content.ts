@@ -24,6 +24,7 @@ export interface ForumCopy {
 	infoNote: string;
 	repliesLabel: string;
 	likesLabel: string;
+	fullForum: string;
 	signIn: string;
 	signOut: string;
 	composeLabel: string;
@@ -32,13 +33,25 @@ export interface ForumCopy {
 	reply: string;
 	sendReply: string;
 	emptyComments: string;
+	backHome: string;
+	allLang: string;
+	sortLabel: string;
+	sortRecent: string;
+	sortTop: string;
+	sortDiscussed: string;
+	searchLabel: string;
+	searchPlaceholder: string;
+	searchButton: string;
+	noResults: string;
+	backendDown: string;
+	backendDownNote: string;
 	comments: ForumComment[];
 }
 
 const es: ForumCopy = {
 	title: 'El foro',
 	intro:
-		'Un espacio para conversar sobre los proyectos, las tecnologías y las decisiones detrás de este portafolio. Así se verá el módulo cuando llegue la versión con backend.',
+		'Un espacio para conversar sobre los proyectos, las tecnologías y las decisiones detrás de este portafolio. Publica, responde y vota; cada comentario guarda su idioma y se puede filtrar.',
 	badge: 'Vista previa · comentarios de ejemplo',
 	viewMore: 'Ver más comentarios',
 	viewMoreInfo: 'Más información del foro',
@@ -53,6 +66,7 @@ const es: ForumCopy = {
 	infoNote: 'El backend del foro ya está implementado en el proyecto; la versión interactiva (publicar, responder y dar me gusta) se activará al desplegarlo y configurar el acceso con Google. Mientras tanto, esto es la vista previa del diseño.',
 	repliesLabel: 'respuestas',
 	likesLabel: 'me gusta',
+	fullForum: 'Ver foro completo',
 	signIn: 'Iniciar sesión con Google',
 	signOut: 'Cerrar sesión',
 	composeLabel: 'Tu comentario',
@@ -61,6 +75,18 @@ const es: ForumCopy = {
 	reply: 'Responder',
 	sendReply: 'Enviar respuesta',
 	emptyComments: 'Todavía no hay comentarios. ¡Sé la primera persona en escribir!',
+	backHome: 'Volver al portafolio',
+	allLang: 'Todos',
+	sortLabel: 'Ordenar',
+	sortRecent: 'Más recientes',
+	sortTop: 'Más votados',
+	sortDiscussed: 'Más comentados',
+	searchLabel: 'Buscar',
+	searchPlaceholder: 'Buscar en los comentarios…',
+	searchButton: 'Buscar',
+	noResults: 'Ningún comentario coincide con el filtro.',
+	backendDown: 'El foro no está disponible ahora mismo.',
+	backendDownNote: 'El servidor de comentarios no responde. El resto del portafolio sigue funcionando con normalidad.',
 	comments: [
 		{
 			author: 'Visitante curioso',
@@ -131,7 +157,7 @@ const es: ForumCopy = {
 const en: ForumCopy = {
 	title: 'The forum',
 	intro:
-		'A space to talk about the projects, the technologies and the decisions behind this portfolio. This is how the module will look once the backend version arrives.',
+		'A space to talk about the projects, the technologies and the decisions behind this portfolio. Post, reply and vote; every comment keeps its language and can be filtered.',
 	badge: 'Preview · sample comments',
 	viewMore: 'See more comments',
 	viewMoreInfo: 'More about this forum',
@@ -146,6 +172,7 @@ const en: ForumCopy = {
 	infoNote: 'The forum backend is already implemented in this project; the interactive version (posting, replying and liking) will activate when it is deployed and Google sign-in is configured. Until then, this is the design preview.',
 	repliesLabel: 'replies',
 	likesLabel: 'likes',
+	fullForum: 'See the full forum',
 	signIn: 'Sign in with Google',
 	signOut: 'Sign out',
 	composeLabel: 'Your comment',
@@ -154,6 +181,18 @@ const en: ForumCopy = {
 	reply: 'Reply',
 	sendReply: 'Send reply',
 	emptyComments: 'No comments yet. Be the first to write one!',
+	backHome: 'Back to the portfolio',
+	allLang: 'All',
+	sortLabel: 'Sort',
+	sortRecent: 'Most recent',
+	sortTop: 'Top voted',
+	sortDiscussed: 'Most discussed',
+	searchLabel: 'Search',
+	searchPlaceholder: 'Search comments…',
+	searchButton: 'Search',
+	noResults: 'No comment matches the filter.',
+	backendDown: 'The forum is not available right now.',
+	backendDownNote: 'The comments server is not responding. The rest of the portfolio keeps working as usual.',
 	comments: [
 		{
 			author: 'Curious visitor',

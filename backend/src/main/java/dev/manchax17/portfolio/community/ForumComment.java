@@ -40,6 +40,10 @@ public class ForumComment {
 	@Column(name = "body", nullable = false, length = 4000)
 	private String body;
 
+	/** UI language of the surface where it was written ("es" | "en"); filterable, never private. */
+	@Column(name = "lang", nullable = false, length = 2)
+	private String lang = "es";
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -53,9 +57,14 @@ public class ForumComment {
 	}
 
 	public ForumComment(AppUser author, ForumComment parent, String body) {
+		this(author, parent, body, "es");
+	}
+
+	public ForumComment(AppUser author, ForumComment parent, String body, String lang) {
 		this.author = author;
 		this.parent = parent;
 		this.body = body;
+		this.lang = "en".equals(lang) ? "en" : "es";
 	}
 
 	@PrePersist
@@ -93,6 +102,10 @@ public class ForumComment {
 
 	public String getBody() {
 		return body;
+	}
+
+	public String getLang() {
+		return lang;
 	}
 
 	public Instant getCreatedAt() {

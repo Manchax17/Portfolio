@@ -5,7 +5,6 @@ import dev.manchax17.portfolio.identity.AppUserRepository;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -24,9 +23,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * REST contract under /api/v1/community (FR-COMMUNITY-001/002):
- * reading is public; writing requires an OAuth session (enforced by
- * SecurityConfig) plus the CSRF cookie token from the frontend.
+ * REST contract under /api/v1/community (FR-COMMUNITY-001..004):
+ * reading is public with language/sort/search filters; writing requires
+ * an OAuth session (enforced by SecurityConfig) plus the CSRF cookie token.
  */
 @RestController
 @RequestMapping("/api/v1/community/comments")
@@ -44,13 +43,20 @@ public class CommentController {
 
 	@GetMapping
 	public Page<CommentDtos.CommentResponse> list(
+			@RequestParam(required = false) String lang,
+			@RequestParam(required = false) String q,
+			@RequestParam(defaultValue = "recent") String sort,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size,
 			@AuthenticationPrincipal OAuth2User principal) {
 		int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
 		int safePage = Math.max(page, 0);
-		var pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
-		return service.listTopLevel(pageable, currentUser(principal).orElse(null));
+		CommentService.SortMode mode = switch (sort == null ? "" : sort.toLowerCase()) {
+			case "top" -> CommentService.SortMode.TOP;
+			case "discussed" -> CommentService.SortMode.DISCUSSED;
+			default -> CommentService.SortMode.RECENT;
+		};
+		return service.listTopLevel(lang, q, mode, PageRequest.of(safePage, safeSize), currentUser(principal).orElse(null));
 	}
 
 	@PostMapping
@@ -58,7 +64,7 @@ public class CommentController {
 	public CommentDtos.CommentResponse create(
 			@Valid @RequestBody CommentDtos.CreateCommentRequest request,
 			@AuthenticationPrincipal OAuth2User principal) {
-		return service.create(requireUser(principal), request.body());
+		return service.create(requireUser(principal), request.body(), request.lang());
 	}
 
 	@PostMapping("/{id}/replies")
@@ -67,14 +73,15 @@ public class CommentController {
 			@PathVariable UUID id,
 			@Valid @RequestBody CommentDtos.CreateCommentRequest request,
 			@AuthenticationPrincipal OAuth2User principal) {
-		return service.reply(requireUser(principal), id, request.body());
+		return service.reply(requireUser(principal), id, request.body(), request.lang());
 	}
 
-	@PostMapping("/{id}/likes")
-	public CommentDtos.LikeResponse toggleLike(
+	@PostMapping("/{id}/votes")
+	public CommentDtos.VoteResponse vote(
 			@PathVariable UUID id,
+			@Valid @RequestBody CommentDtos.VoteRequest request,
 			@AuthenticationPrincipal OAuth2User principal) {
-		return service.toggleLike(requireUser(principal), id);
+		return service.vote(requireUser(principal), id, request.value());
 	}
 
 	@DeleteMapping("/{id}")

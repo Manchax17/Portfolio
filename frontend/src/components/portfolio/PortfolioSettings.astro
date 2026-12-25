@@ -8,6 +8,12 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = getExperimentCopy(lang);
+/* Language switch stays on the same surface: /foro <-> /en/forum on the
+   dedicated forum pages, home <-> /en elsewhere. */
+const routePath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const onForum = routePath === '/foro' || routePath === '/en/forum';
+const esHref = onForum ? '/foro' : '/';
+const enHref = onForum ? '/en/forum' : '/en';
 ---
 
 <div class="settings-backdrop" data-settings-backdrop aria-hidden="true"></div>
@@ -65,8 +71,8 @@ const t = getExperimentCopy(lang);
 			<fieldset class="settings-group vf-lang">
 				<legend>{t.langLabel}</legend>
 				<div class="settings-segments" role="group" aria-label={t.langLabel}>
-					<a href="/" hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
-					<a href="/en" hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
+					<a href={esHref} hreflang="es" aria-current={lang === 'es' ? 'page' : undefined}>ES</a>
+					<a href={enHref} hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>EN</a>
 				</div>
 			</fieldset>
 		</section>

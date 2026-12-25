@@ -46,6 +46,10 @@ const commentRow = (comment: ForumComment) => `
 			<p class="forum-intro">{f.intro}</p>
 		</header>
 
+		<p class="forum-full-row">
+			<a class="forum-full-link" href={lang === 'en' ? '/en/forum' : '/foro'}>{f.fullForum} <span aria-hidden="true">→</span></a>
+		</p>
+
 		<div class="forum-auth" data-forum-auth hidden>
 			<a class="forum-login" data-forum-login href="/oauth2/authorization/google" hidden>{f.signIn}</a>
 			<span class="forum-user" data-forum-user hidden>
@@ -262,6 +266,22 @@ const commentRow = (comment: ForumComment) => `
 			padding: 0.8rem;
 		}
 	}
+	.forum-full-row { margin: 0 0 1rem; }
+	.forum-full-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0.5rem 1.1rem;
+		border: 1px solid var(--vf-accent);
+		border-radius: 999px;
+		background: var(--vf-accent-soft);
+		color: var(--vf-accent-ink);
+		font-weight: 700;
+		font-size: 0.9rem;
+		text-decoration: none;
+	}
+	.forum-full-link:hover { background: color-mix(in srgb, var(--vf-accent) 22%, var(--vf-surface)); }
+	.forum-full-link:focus-visible { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
 	.forum-auth {
 		display: flex;
 		flex-wrap: wrap;
@@ -467,15 +487,18 @@ const commentRow = (comment: ForumComment) => `
 			const likeBtn = document.createElement('button');
 			likeBtn.type = 'button';
 			likeBtn.className = 'forum-like';
-			likeBtn.setAttribute('aria-pressed', String(Boolean(comment.likedByMe)));
-			likeBtn.textContent = `♥ ${comment.likeCount ?? 0}`;
+			likeBtn.setAttribute('aria-pressed', String(comment.myVote === 1));
+			likeBtn.textContent = `▲ ${comment.score ?? 0}`;
 			likeBtn.addEventListener('click', async () => {
 				if (!currentUser) { location.href = `${apiBase}/oauth2/authorization/google`; return; }
-				const res = await api(`/api/v1/community/comments/${comment.id}/likes`, { method: 'POST' });
+				const res = await api(`/api/v1/community/comments/${comment.id}/votes`, {
+					method: 'POST',
+					body: JSON.stringify({ value: 1 }),
+				});
 				if (res.ok) {
 					const data = await res.json();
-					likeBtn.textContent = `♥ ${data.likeCount}`;
-					likeBtn.setAttribute('aria-pressed', String(data.liked));
+					likeBtn.textContent = `▲ ${data.score}`;
+					likeBtn.setAttribute('aria-pressed', String(data.myVote === 1));
 				}
 			});
 			const repliesLabel = document.createElement('span');
