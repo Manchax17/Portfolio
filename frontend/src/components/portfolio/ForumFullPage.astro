@@ -1,0 +1,498 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+import { getForumCopy } from './forum-content.ts';
+import PortfolioHeader from './PortfolioHeader.astro';
+import PortfolioFooter from './PortfolioFooter.astro';
+import SakuraAmbient from './SakuraAmbient.astro';
+import './motion.css';
+import './portfolio.css';
+
+/* Dedicated forum view (/foro, /en/forum): threaded comments with votes,
+   replies and functional filters (language, sort, search) against the same
+   Spring Boot API the home section preview uses. Without the backend it
+   shows a clear unavailable state; the portfolio itself never depends on it. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const f = getForumCopy(lang);
+const homePath = lang === 'en' ? '/en' : '/';
+---
+
+<Layout lang={lang} title={`${f.title} · Manchax17`} description={f.intro}>
+	<a class="vf-skip-link" href="#main">{t.skip}</a>
+	<noscript><p class="vf-noscript">{t.noscript}</p></noscript>
+
+	<PortfolioHeader {lang} />
+	<SakuraAmbient />
+
+	<main id="main" class="vf-main pn-page">
+		<div class="forum-page" data-forum-page data-lang={lang}>
+			<p class="forum-back">
+				<a href={`${homePath}#comunidad`}>← {f.backHome}</a>
+			</p>
+
+			<header class="forum-page-head">
+				<p class="forum-kicker">{t.nav.community}</p>
+				<h1>{f.title}</h1>
+				<p class="forum-intro">{f.intro}</p>
+			</header>
+
+			<div class="forum-auth" data-forum-auth hidden>
+				<a class="forum-login" data-forum-login href="/oauth2/authorization/google" hidden>{f.signIn}</a>
+				<span class="forum-user" data-forum-user hidden>
+					<span data-forum-username></span>
+					<button type="button" class="forum-logout" data-forum-logout>{f.signOut}</button>
+				</span>
+			</div>
+
+			<form class="forum-compose" data-forum-compose hidden>
+				<label for="forum-compose-input">{f.composeLabel}</label>
+				<textarea id="forum-compose-input" data-forum-compose-input rows="3" maxlength="2000" placeholder={f.composePlaceholder} required></textarea>
+				<button type="submit" class="forum-publish">{f.publish}</button>
+			</form>
+
+			<form class="forum-filters" data-forum-filters role="search">
+				<fieldset class="forum-filter-group">
+					<legend class="forum-filter-legend">Idioma / Language</legend>
+					<div class="forum-chips" role="group" aria-label="Idioma / Language">
+						<button type="button" class="forum-chip" data-filter-lang="all" aria-pressed="false">{f.allLang}</button>
+						<button type="button" class="forum-chip" data-filter-lang="es" aria-pressed="false">Español</button>
+						<button type="button" class="forum-chip" data-filter-lang="en" aria-pressed="false">English</button>
+					</div>
+				</fieldset>
+				<label class="forum-filter-field">
+					<span>{f.sortLabel}</span>
+					<select data-filter-sort>
+						<option value="recent">{f.sortRecent}</option>
+						<option value="top" selected>{f.sortTop}</option>
+						<option value="discussed">{f.sortDiscussed}</option>
+					</select>
+				</label>
+				<label class="forum-filter-field forum-filter-search">
+					<span>{f.searchLabel}</span>
+					<input type="search" data-filter-q placeholder={f.searchPlaceholder} />
+				</label>
+				<button type="submit" class="forum-filter-submit">{f.searchButton}</button>
+			</form>
+
+			<p class="forum-status" data-forum-status role="status" hidden></p>
+
+			<div class="forum-error" data-forum-error hidden>
+				<h2>{f.backendDown}</h2>
+				<p>{f.backendDownNote}</p>
+			</div>
+
+			<ol class="forum-list" data-forum-list></ol>
+			<p class="forum-empty" data-forum-empty hidden>{f.noResults}</p>
+			<noscript><p class="forum-empty">{f.backendDownNote}</p></noscript>
+		</div>
+	</main>
+
+	<PortfolioFooter {lang} />
+
+	<script>
+		import { initAmbientToggle } from './motion';
+		import { initSectionTransitions } from './transitions';
+		initAmbientToggle();
+		initSectionTransitions();
+	</script>
+</Layout>
+
+<style>
+	.forum-page {
+		padding: 7.5rem 0 4rem;
+	}
+	.forum-back { margin: 0 0 1rem; }
+	.forum-back a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--vf-accent-ink);
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.forum-back a:hover { text-decoration: underline; }
+	.forum-back a:focus-visible { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
+	.forum-page-head { margin-bottom: 1.2rem; }
+	.forum-kicker {
+		margin: 0 0 0.4rem;
+		font: 700 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--vf-accent-ink);
+	}
+	.forum-page h1 {
+		margin: 0 0 0.5rem;
+		font-size: clamp(2rem, 3vw, 2.8rem);
+		letter-spacing: -0.03em;
+	}
+	.forum-intro { margin: 0; line-height: 1.55; color: var(--vf-text-secondary); max-width: 44rem; }
+	.forum-auth { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin-bottom: 1rem; }
+	.forum-auth[hidden], .forum-login[hidden], .forum-user[hidden], .forum-compose[hidden], .forum-list[hidden], .forum-empty[hidden], .forum-error[hidden], .forum-status[hidden] { display: none; }
+	.forum-login {
+		display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1.1rem;
+		border: 1px solid var(--vf-accent); border-radius: 999px; background: var(--vf-accent);
+		color: var(--vf-on-accent); font-weight: 700; font-size: 0.9rem; text-decoration: none;
+	}
+	.forum-login:hover { background: color-mix(in srgb, var(--vf-accent) 85%, black); }
+	.forum-user { display: inline-flex; align-items: center; gap: 0.7rem; font-weight: 600; }
+	.forum-logout {
+		min-height: 44px; padding: 0.4rem 0.9rem; border: 1px solid var(--vf-border); border-radius: 999px;
+		background: transparent; color: var(--vf-text); font: inherit; font-size: 0.85rem; cursor: pointer;
+	}
+	.forum-compose {
+		display: grid; gap: 0.5rem; margin-bottom: 1.2rem; padding: 1rem;
+		border: 1px solid var(--vf-border); border-radius: 0.8rem; background: var(--vf-surface-inset);
+	}
+	.forum-compose label { font-weight: 700; font-size: 0.9rem; }
+	.forum-compose textarea, .forum-page :global(.forum-reply-input) {
+		width: 100%; box-sizing: border-box; padding: 0.6rem 0.7rem;
+		border: 1px solid var(--vf-border-strong); border-radius: 0.55rem;
+		background: var(--vf-surface); color: var(--vf-text); font: inherit; font-size: 0.92rem; resize: vertical;
+	}
+	.forum-publish, .forum-page :global(.forum-reply-send) {
+		justify-self: start; min-height: 44px; padding: 0.45rem 1rem;
+		border: 1px solid var(--vf-accent); border-radius: 999px; background: var(--vf-accent);
+		color: var(--vf-on-accent); font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+	}
+	.forum-filters {
+		display: flex; flex-wrap: wrap; align-items: end; gap: 0.8rem 1.2rem;
+		margin-bottom: 1.2rem; padding: 0.9rem 1rem;
+		border: 1px solid var(--vf-border); border-radius: 0.8rem; background: var(--vf-surface);
+	}
+	.forum-filter-group { border: 0; margin: 0; padding: 0; }
+	.forum-filter-legend { font-size: 0.8rem; font-weight: 700; color: var(--vf-text-secondary); margin-bottom: 0.35rem; }
+	.forum-chips { display: inline-flex; gap: 0.4rem; }
+	.forum-chip {
+		min-height: 44px; padding: 0.4rem 0.95rem; border-radius: 999px; cursor: pointer;
+		border: 1px solid var(--vf-border); background: transparent; color: var(--vf-text); font: inherit; font-size: 0.86rem; font-weight: 600;
+	}
+	.forum-chip[aria-pressed='true'] { background: var(--vf-accent); border-color: var(--vf-accent); color: var(--vf-on-accent); }
+	.forum-filter-field { display: grid; gap: 0.35rem; font-size: 0.8rem; font-weight: 700; color: var(--vf-text-secondary); }
+	.forum-filter-field select, .forum-filter-field input {
+		min-height: 44px; padding: 0.4rem 0.65rem; border: 1px solid var(--vf-border-strong); border-radius: 0.55rem;
+		background: var(--vf-surface); color: var(--vf-text); font: inherit; font-size: 0.9rem;
+	}
+	.forum-filter-search { flex: 1; min-width: 12rem; }
+	.forum-filter-submit {
+		min-height: 44px; padding: 0.45rem 1rem; border: 1px solid var(--vf-accent); border-radius: 999px;
+		background: var(--vf-accent-soft); color: var(--vf-accent-ink); font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+	}
+	.forum-login:focus-visible, .forum-logout:focus-visible, .forum-publish:focus-visible, .forum-chip:focus-visible,
+	.forum-filter-submit:focus-visible, .forum-filter-field select:focus-visible, .forum-filter-field input:focus-visible,
+	.forum-compose textarea:focus-visible, .forum-page :global(.forum-reply-input:focus-visible),
+	.forum-page :global(.forum-vote-btn:focus-visible), .forum-page :global(.forum-reply-btn:focus-visible) {
+		outline: 2px solid var(--vf-accent); outline-offset: 2px;
+	}
+	.forum-status { color: var(--vf-text-secondary); margin: 0 0 1rem; }
+	.forum-error {
+		padding: 1.2rem; border: 1px dashed color-mix(in srgb, var(--vf-accent) 55%, transparent);
+		border-radius: 0.8rem; background: var(--vf-surface-inset);
+	}
+	.forum-error h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+	.forum-error p { margin: 0; color: var(--vf-text-secondary); line-height: 1.55; }
+	.forum-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+	.forum-page :global(.forum-comment) {
+		display: flex; gap: 0.8rem; padding: 0.9rem 1rem;
+		border: 1px solid var(--vf-border); border-radius: 0.8rem; background: var(--vf-surface); box-shadow: var(--vf-shadow-sm);
+	}
+	.forum-page :global(.forum-avatar) {
+		flex: none; display: inline-flex; align-items: center; justify-content: center;
+		width: 2.6rem; height: 2.6rem; border-radius: 50%;
+		background: var(--vf-accent-soft); border: 1px solid color-mix(in srgb, var(--vf-accent) 45%, transparent);
+		color: var(--vf-accent-ink); font: 700 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
+	}
+	.forum-page :global(.forum-comment-main) { min-width: 0; flex: 1; }
+	.forum-page :global(.forum-meta) { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: baseline; margin: 0 0 0.3rem; font-size: 0.88rem; }
+	.forum-page :global(.forum-meta time) { color: var(--vf-text-muted); font-size: 0.8rem; }
+	.forum-page :global(.forum-lang-badge) {
+		font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; color: var(--vf-accent-ink);
+		border: 1px solid color-mix(in srgb, var(--vf-accent) 50%, transparent); border-radius: 999px; padding: 0.05rem 0.4rem;
+	}
+	.forum-page :global(.forum-text) { margin: 0 0 0.5rem; line-height: 1.55; }
+	.forum-page :global(.forum-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0; color: var(--vf-text-muted); font-size: 0.8rem; }
+	.forum-page :global(.forum-vote-group) { display: inline-flex; align-items: center; gap: 0.2rem; }
+	.forum-page :global(.forum-vote-btn), .forum-page :global(.forum-reply-btn) {
+		display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px;
+		padding: 0.25rem 0.55rem; border: 1px solid transparent; border-radius: 999px; background: transparent;
+		color: var(--vf-text-muted); font: inherit; font-size: 0.85rem; cursor: pointer;
+	}
+	.forum-page :global(.forum-vote-btn:hover), .forum-page :global(.forum-reply-btn:hover) { border-color: var(--vf-border); color: var(--vf-text); }
+	.forum-page :global(.forum-vote-btn[aria-pressed='true']) { color: var(--vf-accent-ink); border-color: var(--vf-accent); background: var(--vf-accent-soft); }
+	.forum-page :global(.forum-score) { min-width: 1.6rem; text-align: center; font-weight: 700; color: var(--vf-text); }
+	.forum-page :global(.forum-replies) {
+		display: grid; gap: 0.6rem; margin-top: 0.7rem; padding-left: 0.9rem;
+		border-left: 2px solid color-mix(in srgb, var(--vf-accent) 35%, transparent);
+	}
+	.forum-page :global(.forum-reply-form) { display: grid; gap: 0.5rem; margin-top: 0.7rem; }
+	.forum-empty { color: var(--vf-text-secondary); }
+	@media (max-width: 36rem) {
+		.forum-page { padding-top: 6rem; }
+		.forum-page :global(.forum-comment) { padding: 0.8rem; }
+	}
+</style>
+
+<script>
+	/* Dedicated forum view logic: same API as the home preview, with
+	   language/sort/search filters, up/down votes and threaded replies.
+	   Language default follows the route (/foro = es, /en/forum = en) and
+	   every comment carries the language it was written from. */
+	const page = document.querySelector<HTMLElement>('[data-forum-page]');
+	if (page) {
+		const lang = page.dataset.lang === 'en' ? 'en' : 'es';
+		const envUrl = (import.meta.env.PUBLIC_FORUM_API_URL as string | undefined) ?? '';
+		const apiBase = envUrl || (location.port === '4321' || location.port === '4322' ? 'http://localhost:8080' : '');
+		const copy = {
+			es: { reply: 'Responder', send: 'Enviar respuesta', replies: 'respuestas', up: 'Votar a favor', down: 'Votar en contra' },
+			en: { reply: 'Reply', send: 'Send reply', replies: 'replies', up: 'Upvote', down: 'Downvote' },
+		}[lang];
+		const authBar = page.querySelector<HTMLElement>('[data-forum-auth]')!;
+		const loginBtn = page.querySelector<HTMLAnchorElement>('[data-forum-login]')!;
+		const userChip = page.querySelector<HTMLElement>('[data-forum-user]')!;
+		const usernameEl = page.querySelector<HTMLElement>('[data-forum-username]')!;
+		const logoutBtn = page.querySelector<HTMLButtonElement>('[data-forum-logout]')!;
+		const composeForm = page.querySelector<HTMLFormElement>('[data-forum-compose]')!;
+		const composeInput = page.querySelector<HTMLTextAreaElement>('[data-forum-compose-input]')!;
+		const filtersForm = page.querySelector<HTMLFormElement>('[data-forum-filters]')!;
+		const sortSelect = page.querySelector<HTMLSelectElement>('[data-filter-sort]')!;
+		const searchInput = page.querySelector<HTMLInputElement>('[data-filter-q]')!;
+		const langChips = [...page.querySelectorAll<HTMLButtonElement>('[data-filter-lang]')];
+		const listEl = page.querySelector<HTMLOListElement>('[data-forum-list]')!;
+		const emptyEl = page.querySelector<HTMLElement>('[data-forum-empty]')!;
+		const errorEl = page.querySelector<HTMLElement>('[data-forum-error]')!;
+		const statusEl = page.querySelector<HTMLElement>('[data-forum-status]')!;
+		let currentUser: { displayName: string } | null = null;
+		let backendUp = false;
+		let filterLang: 'all' | 'es' | 'en' = lang;
+
+		const csrf = async () => {
+			const res = await fetch(`${apiBase}/api/v1/csrf`, { credentials: 'include' }).catch(() => null);
+			if (res && res.ok) {
+				const text = (await res.text()).trim();
+				if (text) return text;
+			}
+			const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+			return match ? decodeURIComponent(match[1]) : '';
+		};
+		const api = async (path: string, init: RequestInit = {}) => {
+			const token = await csrf();
+			return fetch(`${apiBase}${path}`, {
+				credentials: 'include',
+				...init,
+				headers: {
+					'Content-Type': 'application/json',
+					...(token ? { 'X-XSRF-TOKEN': token } : {}),
+					...((init.headers as Record<string, string>) ?? {}),
+				},
+			});
+		};
+		const initialsOf = (name: string) =>
+			name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || '?';
+		const dateOf = (iso: string) =>
+			new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'es', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+
+		const renderComment = (comment: any, nested = false): HTMLElement => {
+			const li = document.createElement('li');
+			const article = document.createElement('article');
+			article.className = 'forum-comment';
+			const avatar = document.createElement('span');
+			avatar.className = 'forum-avatar';
+			avatar.setAttribute('aria-hidden', 'true');
+			avatar.textContent = initialsOf(comment.authorName ?? '');
+			const main = document.createElement('div');
+			main.className = 'forum-comment-main';
+			const meta = document.createElement('p');
+			meta.className = 'forum-meta';
+			const strong = document.createElement('strong');
+			strong.textContent = comment.authorName ?? '';
+			const langBadge = document.createElement('span');
+			langBadge.className = 'forum-lang-badge';
+			langBadge.textContent = (comment.lang ?? 'es').toUpperCase();
+			const time = document.createElement('time');
+			time.textContent = `· ${dateOf(comment.createdAt)}`;
+			meta.append(strong, langBadge, time);
+			const text = document.createElement('p');
+			text.className = 'forum-text';
+			text.textContent = comment.body ?? '';
+
+			const actions = document.createElement('p');
+			actions.className = 'forum-actions';
+			const voteGroup = document.createElement('span');
+			voteGroup.className = 'forum-vote-group';
+			const upBtn = document.createElement('button');
+			upBtn.type = 'button';
+			upBtn.className = 'forum-vote-btn';
+			upBtn.textContent = '▲';
+			upBtn.setAttribute('aria-label', copy.up);
+			upBtn.setAttribute('aria-pressed', String(comment.myVote === 1));
+			const scoreEl = document.createElement('span');
+			scoreEl.className = 'forum-score';
+			scoreEl.textContent = String(comment.score ?? 0);
+			const downBtn = document.createElement('button');
+			downBtn.type = 'button';
+			downBtn.className = 'forum-vote-btn';
+			downBtn.textContent = '▼';
+			downBtn.setAttribute('aria-label', copy.down);
+			downBtn.setAttribute('aria-pressed', String(comment.myVote === -1));
+			const applyVote = (data: any) => {
+				scoreEl.textContent = String(data.score);
+				upBtn.setAttribute('aria-pressed', String(data.myVote === 1));
+				downBtn.setAttribute('aria-pressed', String(data.myVote === -1));
+			};
+			const sendVote = async (value: number) => {
+				if (!currentUser) { location.href = `${apiBase}/oauth2/authorization/google`; return; }
+				const res = await api(`/api/v1/community/comments/${comment.id}/votes`, {
+					method: 'POST',
+					body: JSON.stringify({ value }),
+				});
+				if (res.ok) applyVote(await res.json());
+				else {
+					statusEl.textContent = lang === 'es' ? 'No se pudo registrar el voto. Inténtalo de nuevo.' : 'Could not register your vote. Please try again.';
+					statusEl.hidden = false;
+				}
+			};
+			upBtn.addEventListener('click', () => void sendVote(1));
+			downBtn.addEventListener('click', () => void sendVote(-1));
+			voteGroup.append(upBtn, scoreEl, downBtn);
+			const repliesLabel = document.createElement('span');
+			repliesLabel.textContent = `${comment.replyCount ?? 0} ${copy.replies}`;
+			actions.append(voteGroup, repliesLabel);
+			if (!nested) {
+				const replyBtn = document.createElement('button');
+				replyBtn.type = 'button';
+				replyBtn.className = 'forum-reply-btn';
+				replyBtn.textContent = copy.reply;
+				replyBtn.addEventListener('click', async () => {
+					if (!currentUser) { location.href = `${apiBase}/oauth2/authorization/google`; return; }
+					if (main.querySelector('.forum-reply-form')) return;
+					const form = document.createElement('form');
+					form.className = 'forum-reply-form';
+					const input = document.createElement('textarea');
+					input.className = 'forum-reply-input';
+					input.rows = 2;
+					input.maxLength = 2000;
+					input.required = true;
+					const send = document.createElement('button');
+					send.type = 'submit';
+					send.className = 'forum-reply-send';
+					send.textContent = copy.send;
+					form.append(input, send);
+					main.appendChild(form);
+					input.focus();
+					form.addEventListener('submit', async event => {
+						event.preventDefault();
+						const res = await api(`/api/v1/community/comments/${comment.id}/replies`, {
+							method: 'POST',
+							body: JSON.stringify({ body: input.value, lang }),
+						});
+						if (res.ok) await loadComments();
+					});
+				});
+				actions.appendChild(replyBtn);
+			}
+			main.append(meta, text, actions);
+			if (Array.isArray(comment.replies) && comment.replies.length) {
+				const repliesBox = document.createElement('div');
+				repliesBox.className = 'forum-replies';
+				for (const reply of comment.replies) repliesBox.appendChild(renderComment(reply, true));
+				main.appendChild(repliesBox);
+			}
+			article.append(avatar, main);
+			li.appendChild(article);
+			return li;
+		};
+
+		const loadComments = async () => {
+			const params = new URLSearchParams();
+			if (filterLang !== 'all') params.set('lang', filterLang);
+			params.set('sort', sortSelect.value || 'recent');
+			const q = searchInput.value.trim();
+			if (q) params.set('q', q);
+			params.set('size', '50');
+			const res = await fetch(`${apiBase}/api/v1/community/comments?${params}`, { credentials: 'include' }).catch(() => null);
+			if (!res || !res.ok) {
+				errorEl.hidden = false;
+				listEl.replaceChildren();
+				emptyEl.hidden = true;
+				return false;
+			}
+			errorEl.hidden = true;
+			const data = await res.json();
+			const items = Array.isArray(data?.content) ? data.content : [];
+			listEl.replaceChildren(...items.map((comment: any) => renderComment(comment)));
+			emptyEl.hidden = items.length > 0;
+			return true;
+		};
+
+		const paintChips = () => {
+			for (const chip of langChips) chip.setAttribute('aria-pressed', String(chip.dataset.filterLang === filterLang));
+		};
+		for (const chip of langChips) {
+			chip.addEventListener('click', () => {
+				filterLang = (chip.dataset.filterLang as 'all' | 'es' | 'en') || 'all';
+				paintChips();
+				void loadComments();
+			});
+		}
+		sortSelect.addEventListener('change', () => void loadComments());
+		filtersForm.addEventListener('submit', event => {
+			event.preventDefault();
+			void loadComments();
+		});
+
+		composeForm.addEventListener('submit', async event => {
+			event.preventDefault();
+			const res = await api('/api/v1/community/comments', {
+				method: 'POST',
+				body: JSON.stringify({ body: composeInput.value, lang }),
+			});
+			if (res.ok) {
+				composeInput.value = '';
+				if (filterLang !== 'all' && filterLang !== lang) filterLang = lang;
+				paintChips();
+				await loadComments();
+			}
+		});
+
+		logoutBtn.addEventListener('click', async () => {
+			const token = await csrf();
+			const form = document.createElement('form');
+			form.method = 'POST';
+			form.action = `${apiBase}/logout`;
+			const input = document.createElement('input');
+			input.type = 'hidden';
+			input.name = '_csrf';
+			input.value = token;
+			form.appendChild(input);
+			document.body.appendChild(form);
+			form.submit();
+		});
+
+		const init = async () => {
+			if (backendUp) return;
+			paintChips();
+			const meRes = await fetch(`${apiBase}/api/v1/me`, { credentials: 'include' }).catch(() => null);
+			if (meRes && meRes.status === 200) {
+				backendUp = true;
+				currentUser = await meRes.json();
+				usernameEl.textContent = currentUser?.displayName ?? '';
+				loginBtn.hidden = true;
+				userChip.hidden = false;
+				composeForm.hidden = false;
+				authBar.hidden = false;
+			} else if (meRes && meRes.status === 401) {
+				backendUp = true;
+				loginBtn.href = `${apiBase}/oauth2/authorization/google`;
+				loginBtn.hidden = false;
+				authBar.hidden = false;
+			}
+			if (backendUp) await loadComments();
+			else errorEl.hidden = false;
+		};
+		init();
+		window.addEventListener('focus', () => { void init(); });
+	}
+</script>

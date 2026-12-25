@@ -78,7 +78,7 @@ try {
  };
 
  await test('forum section exists below books with 3 visible comments', async () => {
-  const d = await ev(`(() => { const s=document.querySelector('#comunidad'); const books=document.querySelector('#proyectos,#tecnologias'); const comments=[...s.querySelectorAll('.forum-comment')]; const list=s.querySelector('.forum-list'); const visible=list.querySelectorAll('.forum-comment').length; const more=s.querySelector('[data-forum-more]'); const moreComments=more.querySelectorAll('.forum-comment').length; return {exists:!!s, afterBooks: books ? s.compareDocumentPosition(books) : 0, visible, moreComments, moreOpen: more.open, badge: s.querySelector('.forum-badge')?.textContent}; })()`);
+  const d = await ev(`(() => { const s=document.querySelector('#comunidad'); const books=document.querySelector('#proyectos,#tecnologias'); const comments=[...s.querySelectorAll('.forum-comment')]; const list=s.querySelector('[data-forum-sample]'); const visible=list.querySelectorAll('.forum-comment').length; const more=s.querySelector('[data-forum-more]'); const moreComments=more.querySelectorAll('.forum-comment').length; return {exists:!!s, afterBooks: books ? s.compareDocumentPosition(books) : 0, visible, moreComments, moreOpen: more.open, badge: s.querySelector('.forum-badge')?.textContent}; })()`);
   return d.exists && d.visible===3 && d.moreComments===4 && d.moreOpen===false && /Vista previa/.test(d.badge) || d;
  });
  await test('ver mas comentarios expands extra thread list', async () => {
@@ -94,6 +94,11 @@ try {
  });
  await test('summary controls are keyboard reachable (native details)', async () => (await ev(`[...document.querySelectorAll('.forum-summary')].every(s => s.tagName==='SUMMARY' && s.tabIndex>=0 || s.tabIndex===-1)`)));
  await test('comunidad anchor + secnav marker 05 exist', async () => !!(await ev(`document.querySelector('#comunidad') && document.querySelector('[data-secnav-marker="comunidad"]')`)));
+ await ev(`document.querySelector('#comunidad').scrollIntoView({behavior:'instant'})`); await sleep(600); await test('forum spans full component width (no 46rem cap)', async () => {
+  const d = await ev(`(() => { const s=document.querySelector('#comunidad'); const list=s.querySelector('[data-forum-sample]'); const head=s.querySelector('.forum-head'); return {listw:list.getBoundingClientRect().width, headw:head.getBoundingClientRect().width, sectionw:s.getBoundingClientRect().width}; })()`);
+  return Math.abs(d.listw - d.headw) <= 2 && d.listw > 800 || d;
+ });
+ await test('auth bar + compose exist (hidden only when no backend is reachable)', async () => (await ev(`(() => { const a=document.querySelector('[data-forum-auth]'); const c=document.querySelector('[data-forum-compose]'); const l=document.querySelector('[data-forum-login]'); return !!a && !!c && !!l; })()`)));
  await ev(`document.querySelector('#comunidad').scrollIntoView({behavior:'instant'})`); await sleep(600); await shot('01-forum.png');
  await send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
  await navigate('/#comunidad');
