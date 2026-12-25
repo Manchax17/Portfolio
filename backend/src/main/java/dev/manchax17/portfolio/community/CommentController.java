@@ -45,7 +45,7 @@ public class CommentController {
 	public Page<CommentDtos.CommentResponse> list(
 			@RequestParam(required = false) String lang,
 			@RequestParam(required = false) String q,
-			@RequestParam(defaultValue = "recent") String sort,
+			@RequestParam(defaultValue = "top") String sort,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size,
 			@AuthenticationPrincipal OAuth2User principal) {

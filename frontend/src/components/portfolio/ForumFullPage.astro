@@ -67,7 +67,7 @@ const homePath = lang === 'en' ? '/en' : '/';
 					<span>{f.sortLabel}</span>
 					<select data-filter-sort>
 						<option value="recent">{f.sortRecent}</option>
-						<option value="top">{f.sortTop}</option>
+						<option value="top" selected>{f.sortTop}</option>
 						<option value="discussed">{f.sortDiscussed}</option>
 					</select>
 				</label>
@@ -263,6 +263,7 @@ const homePath = lang === 'en' ? '/en' : '/';
 		const listEl = page.querySelector<HTMLOListElement>('[data-forum-list]')!;
 		const emptyEl = page.querySelector<HTMLElement>('[data-forum-empty]')!;
 		const errorEl = page.querySelector<HTMLElement>('[data-forum-error]')!;
+		const statusEl = page.querySelector<HTMLElement>('[data-forum-status]')!;
 		let currentUser: { displayName: string } | null = null;
 		let backendUp = false;
 		let filterLang: 'all' | 'es' | 'en' = lang;
@@ -348,6 +349,10 @@ const homePath = lang === 'en' ? '/en' : '/';
 					body: JSON.stringify({ value }),
 				});
 				if (res.ok) applyVote(await res.json());
+				else {
+					statusEl.textContent = lang === 'es' ? 'No se pudo registrar el voto. Inténtalo de nuevo.' : 'Could not register your vote. Please try again.';
+					statusEl.hidden = false;
+				}
 			};
 			upBtn.addEventListener('click', () => void sendVote(1));
 			downBtn.addEventListener('click', () => void sendVote(-1));

@@ -389,6 +389,7 @@ const commentRow = (comment: ForumComment) => `
 		border-color: var(--vf-accent);
 		background: var(--vf-accent-soft);
 	}
+	.forum :global(.forum-score) { font-weight: 700; color: var(--vf-text); min-width: 1.4rem; text-align: center; }
 	.forum :global(.forum-replies) {
 		display: grid;
 		gap: 0.6rem;
@@ -488,22 +489,35 @@ const commentRow = (comment: ForumComment) => `
 			likeBtn.type = 'button';
 			likeBtn.className = 'forum-like';
 			likeBtn.setAttribute('aria-pressed', String(comment.myVote === 1));
-			likeBtn.textContent = `▲ ${comment.score ?? 0}`;
-			likeBtn.addEventListener('click', async () => {
+			likeBtn.setAttribute('aria-label', lang === 'en' ? 'Upvote' : 'Votar a favor');
+			likeBtn.textContent = '▲';
+			const scoreEl = document.createElement('span');
+			scoreEl.className = 'forum-score';
+			scoreEl.textContent = String(comment.score ?? 0);
+			const downBtn = document.createElement('button');
+			downBtn.type = 'button';
+			downBtn.className = 'forum-like';
+			downBtn.setAttribute('aria-pressed', String(comment.myVote === -1));
+			downBtn.setAttribute('aria-label', lang === 'en' ? 'Downvote' : 'Votar en contra');
+			downBtn.textContent = '▼';
+			const applyVote = (data: any) => {
+				scoreEl.textContent = String(data.score);
+				likeBtn.setAttribute('aria-pressed', String(data.myVote === 1));
+				downBtn.setAttribute('aria-pressed', String(data.myVote === -1));
+			};
+			const sendVote = async (value: number) => {
 				if (!currentUser) { location.href = `${apiBase}/oauth2/authorization/google`; return; }
 				const res = await api(`/api/v1/community/comments/${comment.id}/votes`, {
 					method: 'POST',
-					body: JSON.stringify({ value: 1 }),
+					body: JSON.stringify({ value }),
 				});
-				if (res.ok) {
-					const data = await res.json();
-					likeBtn.textContent = `▲ ${data.score}`;
-					likeBtn.setAttribute('aria-pressed', String(data.myVote === 1));
-				}
-			});
+				if (res.ok) applyVote(await res.json());
+			};
+			likeBtn.addEventListener('click', () => void sendVote(1));
+			downBtn.addEventListener('click', () => void sendVote(-1));
 			const repliesLabel = document.createElement('span');
 			repliesLabel.textContent = `${comment.replyCount ?? 0} ${copy.replies}`;
-			actions.append(likeBtn, repliesLabel);
+			actions.append(likeBtn, scoreEl, downBtn, repliesLabel);
 			if (!nested) {
 				const replyBtn = document.createElement('button');
 				replyBtn.type = 'button';
@@ -550,7 +564,7 @@ const commentRow = (comment: ForumComment) => `
 		};
 
 		const loadComments = async () => {
-			const res = await fetch(`${apiBase}/api/v1/community/comments?size=50`, { credentials: 'include' }).catch(() => null);
+			const res = await fetch(`${apiBase}/api/v1/community/comments?sort=top&size=50`, { credentials: 'include' }).catch(() => null);
 			if (!res || !res.ok) return false;
 			const page = await res.json();
 			const items = Array.isArray(page?.content) ? page.content : [];
