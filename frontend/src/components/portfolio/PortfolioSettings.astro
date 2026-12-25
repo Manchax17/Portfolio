@@ -12,8 +12,9 @@ const t = getExperimentCopy(lang);
    dedicated forum pages, home <-> /en elsewhere. */
 const routePath = Astro.url.pathname.replace(/\/$/, '') || '/';
 const onForum = routePath === '/foro' || routePath === '/en/forum';
-const esHref = onForum ? '/foro' : '/';
-const enHref = onForum ? '/en/forum' : '/en';
+const onProfile = routePath === '/perfil' || routePath === '/en/profile';
+const esHref = onProfile ? '/perfil' : onForum ? '/foro' : '/';
+const enHref = onProfile ? '/en/profile' : onForum ? '/en/forum' : '/en';
 ---
 
 <div class="settings-backdrop" data-settings-backdrop aria-hidden="true"></div>

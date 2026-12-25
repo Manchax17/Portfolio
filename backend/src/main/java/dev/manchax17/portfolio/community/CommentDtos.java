@@ -22,6 +22,7 @@ public final class CommentDtos {
 
 	public record CommentResponse(
 			UUID id,
+			UUID authorId,
 			String authorName,
 			String authorAvatarUrl,
 			String body,
