@@ -270,6 +270,7 @@ const commentRow = (comment: ForumComment) => `
 		margin-bottom: 1rem;
 	}
 	.forum-auth[hidden] { display: none; }
+	.forum-login[hidden], .forum-list[hidden] { display: none; }
 	.forum-login {
 		display: inline-flex;
 		align-items: center;
@@ -413,7 +414,14 @@ const commentRow = (comment: ForumComment) => `
 		let currentUser: { displayName: string } | null = null;
 
 		const csrf = async () => {
-			await fetch(`${apiBase}/api/v1/csrf`, { credentials: 'include' }).catch(() => undefined);
+			/* Cross-origin (web 4321 vs API 18080) the page cannot read the
+			   API's cookies, so take the token from the response body;
+			   same-origin falls back to the XSRF-TOKEN cookie. */
+			const res = await fetch(`${apiBase}/api/v1/csrf`, { credentials: 'include' }).catch(() => null);
+			if (res && res.ok) {
+				const text = (await res.text()).trim();
+				if (text) return text;
+			}
 			const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
 			return match ? decodeURIComponent(match[1]) : '';
 		};
@@ -556,6 +564,7 @@ const commentRow = (comment: ForumComment) => `
 				backendUp = true;
 				currentUser = await meRes.json();
 				usernameEl.textContent = currentUser?.displayName ?? '';
+				loginBtn.hidden = true;
 				userChip.hidden = false;
 				composeForm.hidden = false;
 				authBar.hidden = false;
