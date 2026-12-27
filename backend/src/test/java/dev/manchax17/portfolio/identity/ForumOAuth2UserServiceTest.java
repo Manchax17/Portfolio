@@ -24,7 +24,9 @@ class ForumOAuth2UserServiceTest {
 	@BeforeEach
 	void setUp() {
 		users = mock(AppUserRepository.class);
-		service = new ForumOAuth2UserService(users);
+		ProfileService profiles = mock(ProfileService.class);
+		when(profiles.uniqueHandleFor(any())).thenReturn("diego");
+		service = new ForumOAuth2UserService(users, profiles);
 		when(users.save(any(AppUser.class))).thenAnswer(invocation -> {
 			AppUser saved = invocation.getArgument(0);
 			if (saved.getId() == null) {
@@ -47,7 +49,7 @@ class ForumOAuth2UserServiceTest {
 	}
 
 	@Test
-	void laterSignInRefreshesProfileAndKeepsRole() {
+	void laterSignInKeepsEditableProfileAndRefreshesEmail() {
 		AppUser existing = new AppUser("google", "subject-2", "old@example.com", "Old Name", null);
 		ReflectionTestUtils.setField(existing, "id", UUID.randomUUID());
 		when(users.findByProviderSubject("subject-2")).thenReturn(Optional.of(existing));
@@ -56,8 +58,9 @@ class ForumOAuth2UserServiceTest {
 				Map.of("sub", "subject-2", "name", "New Name", "email", "new@example.com", "picture", "https://example.com/a.png"));
 
 		assertThat(principal.getAuthorities()).extracting("authority").containsExactly("ROLE_MEMBER");
-		assertThat(existing.getDisplayName()).isEqualTo("New Name");
+		// Editable profile fields are never overwritten by the provider after creation.
+		assertThat(existing.getDisplayName()).isEqualTo("Old Name");
 		assertThat(existing.getEmail()).isEqualTo("new@example.com");
-		assertThat(existing.getAvatarUrl()).isEqualTo("https://example.com/a.png");
+		assertThat(existing.getAvatarUrl()).isNull();
 	}
 }

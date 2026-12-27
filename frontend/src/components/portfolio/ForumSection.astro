@@ -403,6 +403,9 @@ const commentRow = (comment: ForumComment) => `
 		margin-top: 0.7rem;
 	}
 	.forum-empty { color: var(--vf-text-secondary); }
+	.forum :global(.forum-author-link) { color: inherit; text-decoration: none; }
+	.forum :global(.forum-author-link:hover) { text-decoration: underline; text-underline-offset: 3px; }
+	.forum :global(.forum-author-link:focus-visible) { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
 </style>
 
 <script>
@@ -476,7 +479,15 @@ const commentRow = (comment: ForumComment) => `
 			const meta = document.createElement('p');
 			meta.className = 'forum-meta';
 			const strong = document.createElement('strong');
-			strong.textContent = comment.authorName ?? '';
+			if (comment.authorId) {
+				const link = document.createElement('a');
+				link.className = 'forum-author-link';
+				link.href = `${lang === 'en' ? '/en/profile' : '/perfil'}?u=${comment.authorId}`;
+				link.textContent = comment.authorName ?? '';
+				strong.appendChild(link);
+			} else {
+				strong.textContent = comment.authorName ?? '';
+			}
 			const time = document.createElement('time');
 			time.textContent = `· ${dateOf(comment.createdAt)}`;
 			meta.append(strong, time);

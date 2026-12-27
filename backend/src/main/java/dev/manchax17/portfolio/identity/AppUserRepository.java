@@ -10,4 +10,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 	Optional<AppUser> findByProviderSubject(String providerSubject);
 
 	Optional<AppUser> findByEmail(String email);
+
+	Optional<AppUser> findByHandleIgnoreCase(String handle);
 }

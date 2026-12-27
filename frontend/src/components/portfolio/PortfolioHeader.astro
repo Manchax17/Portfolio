@@ -10,10 +10,11 @@ const { lang } = Astro.props;
 const t = getExperimentCopy(lang);
 const homePath = lang === 'en' ? '/en' : '/';
 const nav = [
-	{ label: t.nav.home, href: '#inicio' },
-	{ label: t.nav.about, href: '#sobre-mi' },
-	{ label: t.nav.projects, href: '#proyectos' },
-	{ label: t.nav.technologies, href: '#tecnologias' },
+	{ label: t.nav.home, href: `${homePath}#inicio` },
+	{ label: t.nav.about, href: `${homePath}#sobre-mi` },
+	{ label: t.nav.projects, href: `${homePath}#proyectos` },
+	{ label: t.nav.technologies, href: `${homePath}#tecnologias` },
+	{ label: t.nav.community, href: `${homePath}#comunidad` },
 ];
 ---
 
@@ -41,7 +42,7 @@ const nav = [
 		<div class="vf-controls">
 			<PortfolioSettings {lang} />
 
-			<a class="vf-button vf-button--secondary vf-button--small" href="#contacto">
+			<a class="vf-button vf-button--secondary vf-button--small" href={`${homePath}#contacto`}>
 				{t.contact}
 				<span aria-hidden="true">↗</span>
 			</a>

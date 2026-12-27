@@ -1,0 +1,405 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getExperimentCopy, type ExperimentLang } from '../../experiments/visual-foundation/copy';
+import PortfolioFooter from './PortfolioFooter.astro';
+import PortfolioHeader from './PortfolioHeader.astro';
+import SakuraAmbient from './SakuraAmbient.astro';
+import './motion.css';
+import './portfolio.css';
+
+/* Public/editable user profile (/perfil, /en/profile): the name shown next
+   to forum comments is the editable display name from this page — not the
+   Google account name. ?u=<id-or-handle> renders a read-only public card. */
+interface Props {
+	lang: ExperimentLang;
+}
+const { lang } = Astro.props;
+const t = getExperimentCopy(lang);
+const L = lang === 'en'
+	? {
+		title: 'Your profile',
+		intro: 'Choose how your name appears next to your comments. This is public on the forum; your email never is.',
+		backToForum: 'Back to the forum',
+		notSignedTitle: 'Sign in to edit your profile',
+		notSignedText: 'Commenting and editing your public profile use your Google sign-in. Reading the forum stays public.',
+		signIn: 'Sign in with Google',
+		nameLabel: 'Display name',
+		handleLabel: 'Handle',
+		handleHint: 'Unique, lowercase letters, numbers, _ or -. Shown as @handle on your profile.',
+		bioLabel: 'Bio',
+		avatarLabel: 'Avatar URL (optional)',
+		avatarHint: 'Leave empty to show your initials instead of a photo.',
+		save: 'Save profile',
+		saved: 'Profile saved.',
+		saveError: 'Could not save. Check the fields and try again.',
+		signOut: 'Sign out',
+		memberSince: 'Member since',
+		comments: 'comments',
+		notFound: 'That profile does not exist.',
+		backendDown: 'The profile service is not available right now.',
+		loading: 'Loading your profile…',
+	}
+	: {
+		title: 'Tu perfil',
+		intro: 'Elige cómo aparece tu nombre junto a tus comentarios. Es público en el foro; tu email nunca lo es.',
+		backToForum: 'Volver al foro',
+		notSignedTitle: 'Inicia sesión para editar tu perfil',
+		notSignedText: 'Comentar y editar tu perfil público usan tu inicio de sesión con Google. Leer el foro sigue siendo público.',
+		signIn: 'Iniciar sesión con Google',
+		nameLabel: 'Nombre visible',
+		handleLabel: 'Handle',
+		handleHint: 'Único, en minúsculas, con letras, números, _ o -. Se muestra como @handle en tu perfil.',
+		bioLabel: 'Biografía',
+		avatarLabel: 'URL del avatar (opcional)',
+		avatarHint: 'Déjalo vacío para mostrar tus iniciales en lugar de una foto.',
+		save: 'Guardar perfil',
+		saved: 'Perfil guardado.',
+		saveError: 'No se pudo guardar. Revisa los campos e inténtalo de nuevo.',
+		signOut: 'Cerrar sesión',
+		memberSince: 'Miembro desde',
+		comments: 'comentarios',
+		notFound: 'Ese perfil no existe.',
+		backendDown: 'El servicio de perfiles no está disponible ahora mismo.',
+		loading: 'Cargando tu perfil…',
+	};
+const forumPath = lang === 'en' ? '/en/forum' : '/foro';
+---
+
+<Layout lang={lang} title={`${L.title} · Manchax17`} description={L.intro}>
+	<a class="vf-skip-link" href="#main">{t.skip}</a>
+	<noscript><p class="vf-noscript">{t.noscript}</p></noscript>
+
+	<PortfolioHeader {lang} />
+	<SakuraAmbient />
+
+	<main id="main" class="vf-main pn-page">
+		<div class="profile-page" data-profile-page data-lang={lang}>
+			<div class="profile-page-main">
+				<p class="profile-back">
+					<a href={forumPath}>← {L.backToForum}</a>
+				</p>
+
+				<header class="profile-head">
+					<p class="profile-kicker">{t.nav.community}</p>
+					<h1>{L.title}</h1>
+					<p class="profile-intro">{L.intro}</p>
+				</header>
+
+				<p class="profile-status" data-profile-loading role="status">{L.loading}</p>
+
+				<section class="profile-card" data-profile-login hidden aria-labelledby="profile-login-title">
+					<h2 id="profile-login-title">{L.notSignedTitle}</h2>
+					<p>{L.notSignedText}</p>
+					<a class="profile-login-btn" data-profile-login-btn href="/oauth2/authorization/google">{L.signIn}</a>
+				</section>
+
+				<section class="profile-card" data-profile-editor hidden aria-labelledby="profile-editor-title">
+					<div class="profile-editor-head">
+						<span class="profile-avatar" data-profile-avatar aria-hidden="true">?</span>
+						<h2 id="profile-editor-title" data-profile-preview-name></h2>
+						<button type="button" class="profile-logout" data-profile-logout>{L.signOut}</button>
+					</div>
+					<form class="profile-form" data-profile-form>
+						<label>
+							<span>{L.nameLabel}</span>
+							<input type="text" name="displayName" data-profile-name maxlength="60" required autocomplete="name" />
+						</label>
+						<label>
+							<span>{L.handleLabel}</span>
+							<input type="text" name="handle" data-profile-handle maxlength="32" pattern="[a-z0-9_][a-z0-9_-]{2,29}" autocomplete="username" />
+							<small>{L.handleHint}</small>
+						</label>
+						<label>
+							<span>{L.bioLabel} <span class="profile-count" data-profile-bio-count>0/280</span></span>
+							<textarea name="bio" data-profile-bio rows="4" maxlength="280"></textarea>
+						</label>
+						<label>
+							<span>{L.avatarLabel}</span>
+							<input type="url" name="avatarUrl" data-profile-avatar-url maxlength="1024" placeholder="https://…" />
+							<small>{L.avatarHint}</small>
+						</label>
+						<p class="profile-form-status" data-profile-form-status role="status"></p>
+						<button type="submit" class="profile-save">{L.save}</button>
+					</form>
+				</section>
+
+				<article class="profile-card profile-public" data-profile-public hidden aria-labelledby="profile-public-name">
+					<div class="profile-editor-head">
+						<span class="profile-avatar" data-public-avatar aria-hidden="true">?</span>
+						<div>
+							<h2 id="profile-public-name" data-public-name></h2>
+							<p class="profile-handle-line" data-public-handle></p>
+						</div>
+					</div>
+					<p class="profile-bio" data-public-bio></p>
+					<p class="profile-meta">
+						<span data-public-since></span>
+						<span aria-hidden="true">·</span>
+						<span data-public-count></span>
+					</p>
+				</article>
+
+				<p class="profile-error" data-profile-notfound hidden>{L.notFound}</p>
+				<p class="profile-error" data-profile-error hidden>{L.backendDown}</p>
+			</div>
+		</div>
+	</main>
+
+	<PortfolioFooter {lang} />
+
+	<script>
+		import { initAmbientToggle } from './motion';
+		import { initSectionTransitions } from './transitions';
+		initAmbientToggle();
+		initSectionTransitions();
+	</script>
+</Layout>
+
+<style>
+	.profile-page {
+		display: grid;
+		grid-template-columns: 11% minmax(0, 1fr);
+		width: min(94%, 98rem);
+		margin-inline: auto;
+		padding: 7.5rem 0 4rem;
+	}
+	.profile-page-main { grid-column: 2; min-width: 0; max-width: 46rem; }
+	@media (max-width: 64rem) {
+		.profile-page { grid-template-columns: minmax(0, 1fr); width: min(92%, 56rem); }
+		.profile-page-main { grid-column: auto; }
+	}
+	.profile-back { margin: 0 0 1rem; }
+	.profile-back a {
+		display: inline-flex; align-items: center; min-height: 44px;
+		color: var(--vf-accent-ink); font-weight: 700; text-decoration: none;
+	}
+	.profile-back a:hover { text-decoration: underline; }
+	.profile-back a:focus-visible { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
+	.profile-kicker {
+		margin: 0 0 0.4rem;
+		font: 700 0.8rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
+		letter-spacing: 0.08em; text-transform: uppercase; color: var(--vf-accent-ink);
+	}
+	.profile-head h1 { margin: 0 0 0.5rem; font-size: clamp(2rem, 3vw, 2.8rem); letter-spacing: -0.03em; }
+	.profile-intro { margin: 0 0 1.4rem; line-height: 1.55; color: var(--vf-text-secondary); max-width: 40rem; }
+	.profile-status { color: var(--vf-text-secondary); }
+	.profile-card {
+		padding: 1.1rem 1.2rem; border: 1px solid var(--vf-border); border-radius: 0.9rem;
+		background: var(--vf-surface); box-shadow: var(--vf-shadow-sm);
+	}
+	.profile-card[hidden], .profile-error[hidden], .profile-status[hidden] { display: none; }
+	.profile-card h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+	.profile-card p { line-height: 1.55; }
+	.profile-login-btn {
+		display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1.1rem;
+		border: 1px solid var(--vf-accent); border-radius: 999px; background: var(--vf-accent);
+		color: var(--vf-on-accent); font-weight: 700; font-size: 0.9rem; text-decoration: none;
+	}
+	.profile-login-btn:hover { background: color-mix(in srgb, var(--vf-accent) 85%, black); }
+	.profile-editor-head { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem; }
+	.profile-editor-head h2 { margin: 0; }
+	.profile-avatar {
+		flex: none; display: inline-flex; align-items: center; justify-content: center;
+		width: 3.2rem; height: 3.2rem; border-radius: 50%; overflow: hidden;
+		background: var(--vf-accent-soft); border: 1px solid color-mix(in srgb, var(--vf-accent) 45%, transparent);
+		color: var(--vf-accent-ink); font: 700 1rem ui-monospace, 'SFMono-Regular', Consolas, monospace;
+	}
+	.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+	.profile-logout {
+		margin-left: auto; min-height: 44px; padding: 0.4rem 0.9rem; border: 1px solid var(--vf-border);
+		border-radius: 999px; background: transparent; color: var(--vf-text); font: inherit; font-size: 0.85rem; cursor: pointer;
+	}
+	.profile-form { display: grid; gap: 1rem; }
+	.profile-form label { display: grid; gap: 0.3rem; font-weight: 700; font-size: 0.9rem; }
+	.profile-form label small { font-weight: 400; color: var(--vf-text-muted); }
+	.profile-form input, .profile-form textarea {
+		width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.55rem 0.7rem;
+		border: 1px solid var(--vf-border-strong); border-radius: 0.55rem;
+		background: var(--vf-surface); color: var(--vf-text); font: inherit; font-size: 0.95rem;
+	}
+	.profile-form textarea { resize: vertical; min-height: 5.5rem; }
+	.profile-count { color: var(--vf-text-muted); font-weight: 400; }
+	.profile-form-status { margin: 0; min-height: 1.3rem; color: var(--vf-accent-ink); font-weight: 600; }
+	.profile-save {
+		justify-self: start; min-height: 44px; padding: 0.45rem 1.1rem;
+		border: 1px solid var(--vf-accent); border-radius: 999px; background: var(--vf-accent);
+		color: var(--vf-on-accent); font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+	}
+	.profile-login-btn:focus-visible, .profile-logout:focus-visible, .profile-save:focus-visible,
+	.profile-form input:focus-visible, .profile-form textarea:focus-visible {
+		outline: 2px solid var(--vf-accent); outline-offset: 2px;
+	}
+	.profile-handle-line { margin: 0.1rem 0 0; color: var(--vf-text-muted); }
+	.profile-bio { white-space: pre-line; }
+	.profile-meta { display: flex; gap: 0.5rem; color: var(--vf-text-muted); font-size: 0.88rem; }
+	.profile-error { color: var(--vf-text-secondary); line-height: 1.55; }
+	@media (max-width: 36rem) {
+		.profile-page { padding-top: 6rem; }
+	}
+</style>
+
+<script>
+	/* Profile page: own editable profile (PUT /api/v1/me/profile) or a public
+	   read-only card when ?u=<id-or-handle> is present. Same API/CSRF and
+	   native-form logout patterns as the forum sections. */
+	const root = document.querySelector<HTMLElement>('[data-profile-page]');
+	if (root) {
+		const lang = root.dataset.lang === 'en' ? 'en' : 'es';
+		const envUrl = (import.meta.env.PUBLIC_FORUM_API_URL as string | undefined) ?? '';
+		const apiBase = envUrl || (location.port === '4321' || location.port === '4322' ? 'http://localhost:8080' : '');
+		const copy = {
+			es: { saved: 'Perfil guardado.', saveError: 'No se pudo guardar. Revisa los campos e inténtalo de nuevo.', memberSince: 'Miembro desde', comments: 'comentarios' },
+			en: { saved: 'Profile saved.', saveError: 'Could not save. Check the fields and try again.', memberSince: 'Member since', comments: 'comments' },
+		}[lang];
+		const loadingEl = root.querySelector<HTMLElement>('[data-profile-loading]')!;
+		const loginCard = root.querySelector<HTMLElement>('[data-profile-login]')!;
+		const loginBtn = root.querySelector<HTMLAnchorElement>('[data-profile-login-btn]')!;
+		const editorCard = root.querySelector<HTMLElement>('[data-profile-editor]')!;
+		const form = root.querySelector<HTMLFormElement>('[data-profile-form]')!;
+		const nameInput = root.querySelector<HTMLInputElement>('[data-profile-name]')!;
+		const handleInput = root.querySelector<HTMLInputElement>('[data-profile-handle]')!;
+		const bioInput = root.querySelector<HTMLTextAreaElement>('[data-profile-bio]')!;
+		const avatarInput = root.querySelector<HTMLInputElement>('[data-profile-avatar-url]')!;
+		const bioCount = root.querySelector<HTMLElement>('[data-profile-bio-count]')!;
+		const statusEl = root.querySelector<HTMLElement>('[data-profile-form-status]')!;
+		const avatarBox = root.querySelector<HTMLElement>('[data-profile-avatar]')!;
+		const previewName = root.querySelector<HTMLElement>('[data-profile-preview-name]')!;
+		const logoutBtn = root.querySelector<HTMLButtonElement>('[data-profile-logout]')!;
+		const publicCard = root.querySelector<HTMLElement>('[data-profile-public]')!;
+		const notFoundEl = root.querySelector<HTMLElement>('[data-profile-notfound]')!;
+		const errorEl = root.querySelector<HTMLElement>('[data-profile-error]')!;
+		let backendUp = false;
+
+		const csrf = async () => {
+			const res = await fetch(`${apiBase}/api/v1/csrf`, { credentials: 'include' }).catch(() => null);
+			if (res && res.ok) {
+				const text = (await res.text()).trim();
+				if (text) return text;
+			}
+			const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+			return match ? decodeURIComponent(match[1]) : '';
+		};
+		const api = async (path: string, init: RequestInit = {}) => {
+			const token = await csrf();
+			return fetch(`${apiBase}${path}`, {
+				credentials: 'include',
+				...init,
+				headers: {
+					'Content-Type': 'application/json',
+					...(token ? { 'X-XSRF-TOKEN': token } : {}),
+					...((init.headers as Record<string, string>) ?? {}),
+				},
+			});
+		};
+		const initialsOf = (name: string) =>
+			name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || '?';
+		const paintAvatar = (box: HTMLElement, name: string, url: string | null) => {
+			box.replaceChildren();
+			if (url) {
+				const img = document.createElement('img');
+				img.alt = '';
+				img.src = url;
+				box.appendChild(img);
+			} else {
+				box.textContent = initialsOf(name);
+			}
+		};
+		const paintBioCount = () => { bioCount.textContent = `${bioInput.value.length}/280`; };
+		bioInput.addEventListener('input', paintBioCount);
+		avatarInput.addEventListener('input', () => paintAvatar(avatarBox, nameInput.value, avatarInput.value.trim() || null));
+		nameInput.addEventListener('input', () => {
+			previewName.textContent = nameInput.value.trim();
+			paintAvatar(avatarBox, nameInput.value, avatarInput.value.trim() || null);
+		});
+
+		const loadPublic = async (idOrHandle: string) => {
+			const res = await fetch(`${apiBase}/api/v1/users/${encodeURIComponent(idOrHandle)}`, { credentials: 'include' }).catch(() => null);
+			loadingEl.hidden = true;
+			if (!res) { errorEl.hidden = false; return; }
+			if (res.status === 404) { notFoundEl.hidden = false; return; }
+			if (!res.ok) { errorEl.hidden = false; return; }
+			const profile = await res.json();
+			backendUp = true;
+			paintAvatar(root.querySelector<HTMLElement>('[data-public-avatar]')!, profile.displayName ?? '', profile.avatarUrl ?? null);
+			root.querySelector<HTMLElement>('[data-public-name]')!.textContent = profile.displayName ?? '';
+			root.querySelector<HTMLElement>('[data-public-handle]')!.textContent = profile.handle ? `@${profile.handle}` : '';
+			root.querySelector<HTMLElement>('[data-public-bio]')!.textContent = profile.bio ?? '';
+			root.querySelector<HTMLElement>('[data-public-since]')!.textContent = `${copy.memberSince} ${new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'es', { dateStyle: 'medium' }).format(new Date(profile.createdAt))}`;
+			root.querySelector<HTMLElement>('[data-public-count]')!.textContent = `${profile.commentCount ?? 0} ${copy.comments}`;
+			publicCard.hidden = false;
+		};
+
+		const loadOwn = async () => {
+			const meRes = await fetch(`${apiBase}/api/v1/me`, { credentials: 'include' }).catch(() => null);
+			loadingEl.hidden = true;
+			if (!meRes) { errorEl.hidden = false; return; }
+			if (meRes.status === 401) {
+				backendUp = true;
+				loginBtn.href = `${apiBase}/oauth2/authorization/google`;
+				loginCard.hidden = false;
+				return;
+			}
+			if (!meRes.ok) { errorEl.hidden = false; return; }
+			backendUp = true;
+			const me = await meRes.json();
+			nameInput.value = me.displayName ?? '';
+			handleInput.value = me.handle ?? '';
+			bioInput.value = me.bio ?? '';
+			avatarInput.value = me.avatarUrl ?? '';
+			previewName.textContent = me.displayName ?? '';
+			paintAvatar(avatarBox, me.displayName ?? '', me.avatarUrl ?? null);
+			paintBioCount();
+			editorCard.hidden = false;
+		};
+
+		const init = async () => {
+			if (backendUp) return;
+			const target = new URLSearchParams(location.search).get('u');
+			if (target) await loadPublic(target);
+			else await loadOwn();
+		};
+		init();
+		window.addEventListener('focus', () => { void init(); });
+
+		form.addEventListener('submit', async event => {
+			event.preventDefault();
+			statusEl.textContent = '';
+			const res = await api('/api/v1/me/profile', {
+				method: 'PUT',
+				body: JSON.stringify({
+					displayName: nameInput.value.trim(),
+					handle: handleInput.value.trim() || null,
+					bio: bioInput.value.trim() || null,
+					avatarUrl: avatarInput.value.trim() || null,
+				}),
+			});
+			if (res.ok) {
+				const me = await res.json();
+				nameInput.value = me.displayName ?? '';
+				handleInput.value = me.handle ?? '';
+				bioInput.value = me.bio ?? '';
+				avatarInput.value = me.avatarUrl ?? '';
+				previewName.textContent = me.displayName ?? '';
+				paintAvatar(avatarBox, me.displayName ?? '', me.avatarUrl ?? null);
+				paintBioCount();
+				statusEl.textContent = copy.saved;
+			} else {
+				statusEl.textContent = copy.saveError;
+			}
+		});
+
+		logoutBtn.addEventListener('click', async () => {
+			const token = await csrf();
+			const logoutForm = document.createElement('form');
+			logoutForm.method = 'POST';
+			logoutForm.action = `${apiBase}/logout`;
+			const input = document.createElement('input');
+			input.type = 'hidden';
+			input.name = '_csrf';
+			input.value = token;
+			logoutForm.appendChild(input);
+			document.body.appendChild(logoutForm);
+			logoutForm.submit();
+		});
+	}
+</script>

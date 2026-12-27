@@ -32,15 +32,16 @@ const contactNote =
 
 		<nav class="vf-footer__nav" aria-label={t.footer.navTitle}>
 			<h2>{t.footer.navTitle}</h2>
-			<a href="#inicio">{t.nav.home}</a>
-			<a href="#sobre-mi">{t.nav.about}</a>
-			<a href="#proyectos">{t.nav.projects}</a>
+			<a href={`${homePath}#inicio`}>{t.nav.home}</a>
+			<a href={`${homePath}#sobre-mi`}>{t.nav.about}</a>
+			<a href={`${homePath}#proyectos`}>{t.nav.projects}</a>
 		</nav>
 
 		<nav class="vf-footer__nav" aria-label={t.footer.moreTitle}>
 			<h2>{t.footer.moreTitle}</h2>
-			<a href="#tecnologias">{t.nav.technologies}</a>
-			<a href="#contacto">{t.contact}</a>
+			<a href={`${homePath}#tecnologias`}>{t.nav.technologies}</a>
+			<a href={`${homePath}#comunidad`}>{t.nav.community}</a>
+			<a href={`${homePath}#contacto`}>{t.contact}</a>
 		</nav>
 
 		<div class="vf-footer__nav">

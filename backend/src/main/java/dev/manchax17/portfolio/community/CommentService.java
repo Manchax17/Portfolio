@@ -127,6 +127,7 @@ public class CommentService {
 		List<CommentDtos.CommentResponse> replyResponses = replies.stream()
 				.map(reply -> new CommentDtos.CommentResponse(
 						reply.getId(),
+						reply.getAuthor().getId(),
 						reply.getAuthor().getDisplayName(),
 						reply.getAuthor().getAvatarUrl(),
 						reply.getBody(),
@@ -139,6 +140,7 @@ public class CommentService {
 				.toList();
 		return new CommentDtos.CommentResponse(
 				comment.getId(),
+				comment.getAuthor().getId(),
 				comment.getAuthor().getDisplayName(),
 				comment.getAuthor().getAvatarUrl(),
 				comment.getBody(),

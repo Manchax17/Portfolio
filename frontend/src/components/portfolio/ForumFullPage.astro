@@ -30,6 +30,7 @@ const homePath = lang === 'en' ? '/en' : '/';
 
 	<main id="main" class="vf-main pn-page">
 		<div class="forum-page" data-forum-page data-lang={lang}>
+		<div class="forum-page-main">
 			<p class="forum-back">
 				<a href={`${homePath}#comunidad`}>← {f.backHome}</a>
 			</p>
@@ -89,6 +90,7 @@ const homePath = lang === 'en' ? '/en' : '/';
 			<p class="forum-empty" data-forum-empty hidden>{f.noResults}</p>
 			<noscript><p class="forum-empty">{f.backendDownNote}</p></noscript>
 		</div>
+		</div>
 	</main>
 
 	<PortfolioFooter {lang} />
@@ -103,7 +105,16 @@ const homePath = lang === 'en' ? '/en' : '/';
 
 <style>
 	.forum-page {
+		display: grid;
+		grid-template-columns: 11% minmax(0, 1fr);
+		width: min(94%, 98rem);
+		margin-inline: auto;
 		padding: 7.5rem 0 4rem;
+	}
+	.forum-page-main { grid-column: 2; min-width: 0; }
+	@media (max-width: 64rem) {
+		.forum-page { grid-template-columns: minmax(0, 1fr); width: min(92%, 56rem); }
+		.forum-page-main { grid-column: auto; }
 	}
 	.forum-back { margin: 0 0 1rem; }
 	.forum-back a {
@@ -229,6 +240,9 @@ const homePath = lang === 'en' ? '/en' : '/';
 	}
 	.forum-page :global(.forum-reply-form) { display: grid; gap: 0.5rem; margin-top: 0.7rem; }
 	.forum-empty { color: var(--vf-text-secondary); }
+	.forum-page :global(.forum-author-link) { color: inherit; text-decoration: none; }
+	.forum-page :global(.forum-author-link:hover) { text-decoration: underline; text-underline-offset: 3px; }
+	.forum-page :global(.forum-author-link:focus-visible) { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
 	@media (max-width: 36rem) {
 		.forum-page { padding-top: 6rem; }
 		.forum-page :global(.forum-comment) { padding: 0.8rem; }
@@ -307,7 +321,15 @@ const homePath = lang === 'en' ? '/en' : '/';
 			const meta = document.createElement('p');
 			meta.className = 'forum-meta';
 			const strong = document.createElement('strong');
-			strong.textContent = comment.authorName ?? '';
+			if (comment.authorId) {
+				const link = document.createElement('a');
+				link.className = 'forum-author-link';
+				link.href = `${lang === 'en' ? '/en/profile' : '/perfil'}?u=${comment.authorId}`;
+				link.textContent = comment.authorName ?? '';
+				strong.appendChild(link);
+			} else {
+				strong.textContent = comment.authorName ?? '';
+			}
 			const langBadge = document.createElement('span');
 			langBadge.className = 'forum-lang-badge';
 			langBadge.textContent = (comment.lang ?? 'es').toUpperCase();
