@@ -34,6 +34,7 @@ En el build de producción **no** se define `PUBLIC_FORUM_API_URL` (API mismo-or
 | --- | --- | --- |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://<host>:5432/portfolio` | Base creada por el proveedor; Flyway aplica V1–V3 al arrancar. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | (los de tu cliente OAuth) | Los mismos que usas en local. |
+| `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | (relay SMTP, p. ej. SES) | Verificación y reset por correo; sin host, los enlaces van al log. |
 | `FRONTEND_BASE_URL` | `https://<dominio>` | A dónde vuelve el navegador tras login/logout. |
 | `SESSION_COOKIE_SECURE` | `true` | Obligatorio con HTTPS. |
 | `SESSION_TIMEOUT` | `30m` (def.) | Idle de sesión (Spring Session JDBC). |

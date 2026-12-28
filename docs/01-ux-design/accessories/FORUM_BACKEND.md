@@ -1,6 +1,6 @@
 # Foro — backend e inicio de sesión con Google
 
-**Estado:** Implementado (pendiente de credenciales OAuth del propietario y de despliegue). **Módulos:** identidad (F11) + comunidad (F12), según `docs/00-discovery/REQUIREMENTS.md` (FR-COMMUNITY-001..004) y ADR-0008 (+ propuesta ADR-0018).
+**Estado:** Implementado (pendiente de credenciales OAuth/SMTP del propietario y de despliegue). **Módulos:** identidad (F11) + comunidad (F12), según `docs/00-discovery/REQUIREMENTS.md` (FR-COMMUNITY-001..004) y ADR-0008 (+ propuesta ADR-0018).
 
 ## Qué hay implementado
 
@@ -67,6 +67,21 @@ npm run build && npm run preview    # o npm run dev (puerto 4321 → API en 8080
 ```
 
 Si tu puerto 5432 ya está ocupado, levanta Postgres en otro puerto y ajusta `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` por entorno.
+
+## Correo + contraseña (segunda puerta de acceso)
+
+Además de Google, existe cuenta por correo en `/perfil` (formulario de
+login/registro/reseteo junto al botón de Google):
+
+- Registro con email + nombre + contraseña (mín. 10 caracteres, BCrypt).
+  Al registrar se envía un enlace de verificación por SMTP (válido 24 h,
+  un solo uso, guardado hasheado). Sin verificar: puedes entrar y leer,
+  pero publicar/votar devuelve 403.
+- Reseteo por correo (enlace de 30 min, un solo uso, anti-enumeración).
+- Misma cuenta si Google afirma un email ya verificado coincidente.
+- SMTP por entorno (`MAIL_HOST/PORT/USERNAME/PASSWORD/FROM`); sin host,
+  los enlaces van al log (útil en local). En despliegue, SES u otro relay
+  real y `MAIL_FROM` de tu dominio (SPF/DKIM del proveedor).
 
 ## Pruebas
 

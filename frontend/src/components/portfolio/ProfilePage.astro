@@ -23,6 +23,12 @@ const L = lang === 'en'
 		notSignedTitle: 'Sign in to edit your profile',
 		notSignedText: 'Commenting and editing your public profile use your Google sign-in. Reading the forum stays public.',
 		signIn: 'Sign in with Google',
+		emailLabel: 'Email',
+		passwordLabel: 'Password',
+		emailLogin: 'Sign in with email',
+		emailRegister: 'Create account with email',
+		resetPassword: 'Forgot my password',
+		emailHint: 'When you create an account we will email you a verification link. With password + Google you will use the same account if the email matches.',
 		nameLabel: 'Display name',
 		handleLabel: 'Handle',
 		handleHint: 'Unique, lowercase letters, numbers, _ or -. Shown as @handle on your profile.',
@@ -46,6 +52,12 @@ const L = lang === 'en'
 		notSignedTitle: 'Inicia sesión para editar tu perfil',
 		notSignedText: 'Comentar y editar tu perfil público usan tu inicio de sesión con Google. Leer el foro sigue siendo público.',
 		signIn: 'Iniciar sesión con Google',
+		emailLabel: 'Correo electrónico',
+		passwordLabel: 'Contraseña',
+		emailLogin: 'Entrar con correo',
+		emailRegister: 'Crear cuenta con correo',
+		resetPassword: 'Olvidé mi contraseña',
+		emailHint: 'Al crear la cuenta te enviaremos un enlace de verificación por correo. Con contraseña + Google usarás la misma cuenta si el correo coincide.',
 		nameLabel: 'Nombre visible',
 		handleLabel: 'Handle',
 		handleHint: 'Único, en minúsculas, con letras, números, _ o -. Se muestra como @handle en tu perfil.',
@@ -91,6 +103,27 @@ const forumPath = lang === 'en' ? '/en/forum' : '/foro';
 					<h2 id="profile-login-title">{L.notSignedTitle}</h2>
 					<p>{L.notSignedText}</p>
 					<a class="profile-login-btn" data-profile-login-btn href="/oauth2/authorization/google">{L.signIn}</a>
+					<form class="profile-email-form" data-profile-email-form>
+						<label>
+							<span>{L.emailLabel}</span>
+							<input type="email" name="email" data-profile-email required autocomplete="email" />
+						</label>
+						<label>
+							<span>{L.passwordLabel}</span>
+							<input type="password" name="password" data-profile-password required minlength="10" autocomplete="current-password" />
+						</label>
+						<label>
+							<span>{L.nameLabel}</span>
+							<input type="text" name="displayName" data-profile-register-name maxlength="60" autocomplete="name" />
+						</label>
+						<p class="profile-form-status" data-profile-email-status role="status"></p>
+						<div class="profile-email-actions">
+							<button type="submit" class="profile-save" data-profile-email-login>{L.emailLogin}</button>
+							<button type="button" class="profile-logout" data-profile-email-register>{L.emailRegister}</button>
+							<button type="button" class="profile-logout" data-profile-email-reset>{L.resetPassword}</button>
+						</div>
+						<p class="profile-hint">{L.emailHint}</p>
+					</form>
 				</section>
 
 				<section class="profile-card" data-profile-editor hidden aria-labelledby="profile-editor-title">
@@ -233,6 +266,16 @@ const forumPath = lang === 'en' ? '/en/forum' : '/foro';
 	.profile-bio { white-space: pre-line; }
 	.profile-meta { display: flex; gap: 0.5rem; color: var(--vf-text-muted); font-size: 0.88rem; }
 	.profile-error { color: var(--vf-text-secondary); line-height: 1.55; }
+	.profile-email-form { display: grid; gap: 0.9rem; margin-top: 1.2rem; max-width: 26rem; }
+	.profile-email-form label { display: grid; gap: 0.3rem; font-weight: 700; font-size: 0.9rem; }
+	.profile-email-form input {
+		width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.55rem 0.7rem;
+		border: 1px solid var(--vf-border-strong); border-radius: 0.55rem;
+		background: var(--vf-surface); color: var(--vf-text); font: inherit; font-size: 0.95rem;
+	}
+	.profile-email-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+	.profile-hint { color: var(--vf-text-muted); font-size: 0.85rem; margin: 0; }
+	.profile-email-form input:focus-visible { outline: 2px solid var(--vf-accent); outline-offset: 2px; }
 	@media (max-width: 36rem) {
 		.profile-page { padding-top: 6rem; }
 	}
@@ -253,6 +296,22 @@ const forumPath = lang === 'en' ? '/en/forum' : '/foro';
 		}[lang];
 		const loadingEl = root.querySelector<HTMLElement>('[data-profile-loading]')!;
 		const loginCard = root.querySelector<HTMLElement>('[data-profile-login]')!;
+		const emailForm = root.querySelector<HTMLFormElement>('[data-profile-email-form]')!;
+		const emailInput = root.querySelector<HTMLInputElement>('[data-profile-email]')!;
+		const passwordInput = root.querySelector<HTMLInputElement>('[data-profile-password]')!;
+		const registerNameInput = root.querySelector<HTMLInputElement>('[data-profile-register-name]')!;
+		const emailStatus = root.querySelector<HTMLElement>('[data-profile-email-status]')!;
+		const emailLoginBtn = root.querySelector<HTMLButtonElement>('[data-profile-email-login]')!;
+		const emailRegisterBtn = root.querySelector<HTMLButtonElement>('[data-profile-email-register]')!;
+		const emailResetBtn = root.querySelector<HTMLButtonElement>('[data-profile-email-reset]')!;
+		const emailMessages = {
+			registered: lang === 'en' ? 'Account created. Check your email to verify it.' : 'Cuenta creada. Revisa tu correo para verificarla.',
+			verifyOk: lang === 'en' ? 'Email verified. You can now post.' : 'Correo verificado. Ya puedes publicar.',
+			verifyBad: lang === 'en' ? 'That verification link is invalid or expired.' : 'Ese enlace de verificación no es válido o caducó.',
+			resetSent: lang === 'en' ? 'If the account exists, a reset link is on its way.' : 'Si la cuenta existe, el enlace de reseteo va en camino.',
+			resetOk: lang === 'en' ? 'Password updated. Sign in with your new password.' : 'Contraseña actualizada. Entra con tu nueva contraseña.',
+			error: lang === 'en' ? 'Something went wrong. Check the fields and try again.' : 'Algo salió mal. Revisa los campos e inténtalo de nuevo.',
+		};
 		const loginBtn = root.querySelector<HTMLAnchorElement>('[data-profile-login-btn]')!;
 		const editorCard = root.querySelector<HTMLElement>('[data-profile-editor]')!;
 		const form = root.querySelector<HTMLFormElement>('[data-profile-form]')!;
@@ -352,8 +411,45 @@ const forumPath = lang === 'en' ? '/en/forum' : '/foro';
 			editorCard.hidden = false;
 		};
 
+		const postEmail = async (path: string, payload: unknown) => {
+			const res = await api(path, { method: 'POST', body: JSON.stringify(payload) });
+			return res;
+		};
+		emailForm.addEventListener('submit', async event => {
+			event.preventDefault();
+			const res = await postEmail('/api/v1/auth/email/login', { email: emailInput.value, password: passwordInput.value });
+			if (res.ok) { emailStatus.textContent = ''; await loadOwn(); }
+			else emailStatus.textContent = emailMessages.error;
+		});
+		emailRegisterBtn.addEventListener('click', async () => {
+			const name = registerNameInput.value.trim();
+			if (!name) { emailStatus.textContent = emailMessages.error; return; }
+			const res = await postEmail('/api/v1/auth/email/register', { email: emailInput.value, displayName: name, password: passwordInput.value });
+			if (res.ok) emailStatus.textContent = emailMessages.registered;
+			else emailStatus.textContent = emailMessages.error;
+		});
+		emailResetBtn.addEventListener('click', async () => {
+			const res = await postEmail('/api/v1/auth/email/reset-request', { email: emailInput.value });
+			emailStatus.textContent = res.ok ? emailMessages.resetSent : emailMessages.error;
+		});
+
 		const init = async () => {
 			if (backendUp) return;
+			const params = new URLSearchParams(location.search);
+			const verifyToken = params.get('verify');
+			const resetToken = params.get('token');
+			if (verifyToken) {
+				const res = await fetch(`${apiBase}/api/v1/auth/email/verify?token=${encodeURIComponent(verifyToken)}`, { credentials: 'include' }).catch(() => null);
+				emailStatus.textContent = res && res.ok ? emailMessages.verifyOk : emailMessages.verifyBad;
+				history.replaceState({}, '', location.pathname);
+			} else if (resetToken && params.get('reset')) {
+				const newPassword = window.prompt(lang === 'en' ? 'New password (min. 10 characters)' : 'Nueva contraseña (mín. 10 caracteres)');
+				if (newPassword) {
+					const res = await postEmail('/api/v1/auth/email/reset', { token: resetToken, newPassword });
+					emailStatus.textContent = res.ok ? emailMessages.resetOk : emailMessages.error;
+				}
+				history.replaceState({}, '', location.pathname);
+			}
 			const target = new URLSearchParams(location.search).get('u');
 			if (target) await loadPublic(target);
 			else await loadOwn();
