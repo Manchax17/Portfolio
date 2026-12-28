@@ -29,6 +29,11 @@ const L = lang === 'en'
 		emailRegister: 'Create account with email',
 		resetPassword: 'Forgot my password',
 		emailHint: 'When you create an account we will email you a verification link. With password + Google you will use the same account if the email matches.',
+		newPasswordLabel: 'New password',
+		newPasswordConfirmLabel: 'Confirm new password',
+		resetSubmit: 'Set new password',
+		resetTitle: 'Set a new password',
+		resendVerification: 'Resend verification email',
 		nameLabel: 'Display name',
 		handleLabel: 'Handle',
 		handleHint: 'Unique, lowercase letters, numbers, _ or -. Shown as @handle on your profile.',
@@ -58,6 +63,11 @@ const L = lang === 'en'
 		emailRegister: 'Crear cuenta con correo',
 		resetPassword: 'Olvidé mi contraseña',
 		emailHint: 'Al crear la cuenta te enviaremos un enlace de verificación por correo. Con contraseña + Google usarás la misma cuenta si el correo coincide.',
+		newPasswordLabel: 'Nueva contraseña',
+		newPasswordConfirmLabel: 'Confirma la nueva contraseña',
+		resetSubmit: 'Guardar nueva contraseña',
+		resetTitle: 'Establece una nueva contraseña',
+		resendVerification: 'Reenviar correo de verificación',
 		nameLabel: 'Nombre visible',
 		handleLabel: 'Handle',
 		handleHint: 'Único, en minúsculas, con letras, números, _ o -. Se muestra como @handle en tu perfil.',
@@ -123,6 +133,19 @@ const forumPath = lang === 'en' ? '/en/forum' : '/foro';
 							<button type="button" class="profile-logout" data-profile-email-reset>{L.resetPassword}</button>
 						</div>
 						<p class="profile-hint">{L.emailHint}</p>
+					</form>
+					<form class="profile-email-form" data-profile-reset-form hidden>
+						<h3>{L.resetTitle}</h3>
+						<label>
+							<span>{L.newPasswordLabel}</span>
+							<input type="password" name="newPassword" data-profile-new-password required minlength="10" autocomplete="new-password" />
+						</label>
+						<label>
+							<span>{L.newPasswordConfirmLabel}</span>
+							<input type="password" name="newPasswordConfirm" data-profile-new-password-confirm required minlength="10" autocomplete="new-password" />
+						</label>
+						<p class="profile-form-status" data-profile-reset-status role="status"></p>
+						<button type="submit" class="profile-save">{L.resetSubmit}</button>
 					</form>
 				</section>
 
@@ -313,6 +336,10 @@ const forumPath = lang === 'en' ? '/en/forum' : '/foro';
 			error: lang === 'en' ? 'Something went wrong. Check the fields and try again.' : 'Algo salió mal. Revisa los campos e inténtalo de nuevo.',
 		};
 		const loginBtn = root.querySelector<HTMLAnchorElement>('[data-profile-login-btn]')!;
+		const resetForm = root.querySelector<HTMLFormElement>('[data-profile-reset-form]')!;
+		const newPasswordInput = root.querySelector<HTMLInputElement>('[data-profile-new-password]')!;
+		const newPasswordConfirmInput = root.querySelector<HTMLInputElement>('[data-profile-new-password-confirm]')!;
+		const resetStatus = root.querySelector<HTMLElement>('[data-profile-reset-status]')!;
 		const editorCard = root.querySelector<HTMLElement>('[data-profile-editor]')!;
 		const form = root.querySelector<HTMLFormElement>('[data-profile-form]')!;
 		const nameInput = root.querySelector<HTMLInputElement>('[data-profile-name]')!;
@@ -443,12 +470,24 @@ const forumPath = lang === 'en' ? '/en/forum' : '/foro';
 				emailStatus.textContent = res && res.ok ? emailMessages.verifyOk : emailMessages.verifyBad;
 				history.replaceState({}, '', location.pathname);
 			} else if (resetToken && params.get('reset')) {
-				const newPassword = window.prompt(lang === 'en' ? 'New password (min. 10 characters)' : 'Nueva contraseña (mín. 10 caracteres)');
-				if (newPassword) {
-					const res = await postEmail('/api/v1/auth/email/reset', { token: resetToken, newPassword });
-					emailStatus.textContent = res.ok ? emailMessages.resetOk : emailMessages.error;
-				}
-				history.replaceState({}, '', location.pathname);
+				loginCard.hidden = false;
+				loadingEl.hidden = true;
+				resetForm.hidden = false;
+				emailForm.hidden = true;
+				resetForm.addEventListener('submit', async event => {
+					event.preventDefault();
+					if (newPasswordInput.value !== newPasswordConfirmInput.value) {
+						resetStatus.textContent = lang === 'en' ? 'Passwords do not match.' : 'Las contraseñas no coinciden.';
+						return;
+					}
+					const res = await postEmail('/api/v1/auth/email/reset', { token: resetToken, newPassword: newPasswordInput.value });
+					resetStatus.textContent = res.ok ? emailMessages.resetOk : emailMessages.error;
+					if (res.ok) {
+						resetForm.hidden = true;
+						emailForm.hidden = false;
+						history.replaceState({}, '', location.pathname);
+					}
+				});
 			}
 			const target = new URLSearchParams(location.search).get('u');
 			if (target) await loadPublic(target);

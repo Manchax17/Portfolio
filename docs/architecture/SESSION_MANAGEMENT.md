@@ -76,6 +76,7 @@
 | `GET /actuator/health`, `GET /api/v1/community/**`, `GET /api/v1/users/{idOrHandle}`, `GET /api/v1/csrf` | Público |
 | `GET /api/v1/me`, `PUT /api/v1/me/profile` | Autenticado (401 si no; cuenta desconocida también 401) |
 | `DELETE /api/v1/admin/users/{id}/sessions` | **ROLE_ADMIN** (403 si no; 400 si intentas revocarte a ti mismo) |
+| `POST /api/v1/auth/email/reset` (tras éxito) | Revoca **todas** las sesiones de la cuenta (re-login obligatorio) |
 | `POST/DELETE /api/v1/community/**` | Autenticado (+ CSRF) |
 | Resto | Permitido (actuator solo expone `health`) |
 
@@ -96,6 +97,15 @@ DB_URL=jdbc:postgresql://<host>:5432/portfolio
 GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET  (secrets del entorno, nunca en Git)
 # Sin perfil dev: la semilla nunca corre en producción.
 ```
+
+## Identidades normalizadas (V6)
+
+La cuenta (`AppUser`) puede tener varias identidades (`user_identities`,
+unicidad `(provider, provider_subject)`): Google y correo resuelven a la
+**misma** cuenta. El enlace automático Google↔correo exige doble
+verificación (claim `email_verified` de Google + cuenta local verificada);
+en caso contrario, 409 sin duplicar cuentas. Detalle en
+`docs/architecture/AUTHENTICATION.md`.
 
 ## Implementado vs. planeado
 
