@@ -34,6 +34,11 @@ public class SecurityConfig {
 	private List<String> allowedOrigins;
 
 	@Bean
+	org.springframework.security.crypto.password.PasswordEncoder passwordEncoder() {
+		return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+	}
+
+	@Bean
 	SecurityFilterChain securityFilterChain(
 			HttpSecurity http,
 			ForumOAuth2UserService userService,
@@ -45,6 +50,9 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/actuator/health").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/community/**").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/v1/auth/email/register", "/api/v1/auth/email/login",
+								"/api/v1/auth/email/reset-request", "/api/v1/auth/email/reset").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/v1/auth/email/verify").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/csrf").permitAll()
 						.requestMatchers("/api/v1/me", "/api/v1/me/**").authenticated()
 						.requestMatchers(HttpMethod.POST, "/api/v1/community/**").authenticated()

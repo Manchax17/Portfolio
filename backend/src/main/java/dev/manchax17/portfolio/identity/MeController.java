@@ -62,7 +62,7 @@ public class MeController {
 		if (principal == null) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "not signed in");
 		}
-		return users.findByProviderSubject(principal.getName())
+		return users.findByProviderSubject(principal.getName()).or(() -> users.findByEmailIgnoreCase(principal.getName() == null ? "" : principal.getName()))
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "unknown account"));
 	}
 

@@ -50,14 +50,19 @@ public class ForumOAuth2UserService extends DefaultOAuth2UserService {
 				registrationId + " user");
 		String avatarUrl = stringAttribute(attributes, "picture");
 
-		AppUser account = users.findByProviderSubject(subject).map(existing -> {
-			existing.updateProfile(email, displayName, avatarUrl);
-			return users.save(existing);
-		}).orElseGet(() -> {
-			AppUser created = new AppUser(registrationId, subject, email, displayName, avatarUrl);
-			created.setHandle(profiles.uniqueHandleFor(displayName));
-			return users.save(created);
-		});
+		// Same account across providers: a verified email matches the
+		// provider-verified email Google asserts (never overwrite editable fields).
+		AppUser account = users.findByProviderSubject(subject)
+				.or(() -> email != null ? users.findByEmailIgnoreCase(email).filter(AppUser::isEmailVerified) : java.util.Optional.empty())
+				.map(existing -> {
+					existing.updateProfile(email, displayName, avatarUrl);
+					return users.save(existing);
+				})
+				.orElseGet(() -> {
+					AppUser created = new AppUser(registrationId, subject, email, displayName, avatarUrl);
+					created.setHandle(profiles.uniqueHandleFor(displayName));
+					return users.save(created);
+				});
 
 		return new DefaultOAuth2User(
 				List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())),
