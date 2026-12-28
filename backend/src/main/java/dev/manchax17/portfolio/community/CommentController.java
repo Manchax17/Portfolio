@@ -94,11 +94,19 @@ public class CommentController {
 		if (principal == null || principal.getName() == null) {
 			return Optional.empty();
 		}
-		return users.findByProviderSubject(principal.getName());
+		return users.findByProviderSubject(principal.getName()).or(() -> users.findByEmailIgnoreCase(principal.getName() == null ? "" : principal.getName()));
 	}
 
 	private AppUser requireUser(OAuth2User principal) {
-		return currentUser(principal)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "not signed in"));
+		return requireVerified(currentUser(principal)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "not signed in")));
+	}
+
+	/** Only verified accounts may post/vote/delete (FR: email accounts verify by link). */
+	private AppUser requireVerified(AppUser user) {
+		if (user != null && !user.isEmailVerified() && user.hasUsablePassword()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "verify your email before posting");
+		}
+		return user;
 	}
 }

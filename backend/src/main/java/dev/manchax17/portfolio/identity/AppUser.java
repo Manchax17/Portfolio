@@ -40,6 +40,14 @@ public class AppUser {
 	@Column(name = "email", length = 320)
 	private String email;
 
+	/** BCrypt hash for email/password accounts; null for OAuth-only accounts. */
+	@Column(name = "password_hash", length = 100)
+	private String passwordHash;
+
+	/** Email accounts must verify before posting; Google accounts start verified. */
+	@Column(name = "email_verified", nullable = false)
+	private boolean emailVerified;
+
 	@Column(name = "display_name", nullable = false, length = 120)
 	private String displayName;
 
@@ -73,6 +81,26 @@ public class AppUser {
 		this.email = email;
 		this.displayName = displayName;
 		this.avatarUrl = avatarUrl;
+		this.emailVerified = !"password".equals(provider);
+	}
+
+	public static AppUser emailAccount(String email, String displayName, String passwordHash) {
+		AppUser user = new AppUser("password", "email:" + email.toLowerCase(java.util.Locale.ROOT), email, displayName, null);
+		user.passwordHash = passwordHash;
+		user.emailVerified = false;
+		return user;
+	}
+
+	public void setPasswordHash(String passwordHash) {
+		this.passwordHash = passwordHash;
+	}
+
+	public void markEmailVerified() {
+		this.emailVerified = true;
+	}
+
+	public boolean hasUsablePassword() {
+		return passwordHash != null && !passwordHash.isBlank();
 	}
 
 	@PrePersist
@@ -120,6 +148,14 @@ public class AppUser {
 
 	public String getEmail() {
 		return email;
+	}
+
+	public String getPasswordHash() {
+		return passwordHash;
+	}
+
+	public boolean isEmailVerified() {
+		return emailVerified;
 	}
 
 	public String getDisplayName() {
