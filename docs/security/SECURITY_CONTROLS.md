@@ -69,6 +69,9 @@
 | Expulsión por concurrencia | La 6ª sesión expulsa la más antigua (máx. 5) |
 | Borrado de fila (admin/BD) | Revocación inmediata, independiente del proceso |
 | `DELETE /api/v1/admin/users/{id}/sessions` | Revocación administrativa de **todas** las sesiones del usuario (solo ADMIN; no a uno mismo) |
+| Reset de contraseña completado | Revocación total automática de las sesiones de la cuenta |
+| Rate limiting (429) | login 10, registro 5, reset-request 3, reset 5, verify 10 por 15 min (en proceso; distribuido pendiente) |
+| Auditoría `security-audit` | Login ok/fallo, registro, verificación, resets, revocaciones y límites — sin secretos; IP solo con `portfolio.audit.log-ip=true` |
 | Reinicio del backend | **No** cierra sesiones (persistidas en PostgreSQL) |
 
 ## Registro de eventos de seguridad

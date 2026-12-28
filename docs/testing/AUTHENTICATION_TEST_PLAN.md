@@ -20,16 +20,20 @@ Google: los tests usan usuarios OAuth2 simulados y MockMvc.
 | 11 | Persistencia JDBC entre usos del repositorio | `JdbcSessionRepositoryTest.sessionAttributesRoundTripThroughPostgresBytes` | ✅ Ejecutado |
 | 12 | Autorización por rol (autor vs. personal al borrar) | `CommentServiceTest` (deleteByStrangerIsForbidden / moderatorCanDelete) | ✅ Ejecutado (nivel servicio) |
 | 12b | Ruta admin solo ADMIN; revocación total | `SessionRevocationHttpTest` (admin revoca 2 sesiones, MEMBER 403, auto-revocación 400, anónimo 401) | ✅ Ejecutado |
+| 14 | URLs de verificación/reset bien formadas (un solo `?`) y token de un uso | `AuthHardeningHttpTest` (extrae el enlace del correo capturado y lo ejecuta; reutilización → 400) | ✅ Ejecutado |
+| 15 | Reset revoca sesiones previas y la clave nueva entra | `AuthHardeningHttpTest.resetLinkFormatRevokesSessionsAndNewPasswordWorks` | ✅ Ejecutado |
+| 16 | Linking Google solo con doble verificación (409 si no) | `AuthHardeningHttpTest.googleLinkingRequiresBothVerifiedClaims` | ✅ Ejecutado |
+| 17 | Rate limiting login → 429 tras ráfaga | `AuthHardeningHttpTest.rateLimitReturns429AfterBurst` | ✅ Ejecutado |
 | 13 | Persistencia tras reinicio del backend | Mismo mecanismo que #11 (la fila vive en PostgreSQL); **sin** test de reinicio de proceso JVM | ⚠️ Cubierto por diseño + #11, sin E2E de reinicio |
 
 ## Ejecución (evidencia de esta rama)
 
 ```bash
 cd backend && ./mvnw test
-# Tests run: 38, Failures: 0, Errors: 0 — BUILD SUCCESS
+# Tests run: 45, Failures: 0, Errors: 0 — BUILD SUCCESS
 ```
 
-Clases de esta misión: `SessionManagementHttpTest` (6), `JdbcSessionRepositoryTest` (3), `SessionRevocationHttpTest` (4), `OAuth2LoginFlowHttpTest` (1).
+Clases recientes: `SessionManagementHttpTest` (6), `JdbcSessionRepositoryTest` (3), `SessionRevocationHttpTest` (4), `OAuth2LoginFlowHttpTest` (1), `EmailAuthFlowHttpTest` (2), `AuthHardeningHttpTest` (5).
 Preexistentes relevantes: `CommentVoteEndpointTest`, `MeProfileEndpointTest`,
 `ForumOAuth2UserServiceTest`, `ProfileServiceTest`, `CommentServiceTest`.
 
