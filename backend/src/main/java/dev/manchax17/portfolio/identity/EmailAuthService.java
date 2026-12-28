@@ -35,6 +35,7 @@ public class EmailAuthService {
 	private final PasswordEncoder passwordEncoder;
 	private final AccountMailService mail;
 	private final ProfileService profiles;
+	private final IdentityService identities;
 	private final SecureRandom random = new SecureRandom();
 
 	public EmailAuthService(
@@ -43,13 +44,15 @@ public class EmailAuthService {
 			PasswordResetTokenRepository resetTokens,
 			PasswordEncoder passwordEncoder,
 			AccountMailService mail,
-			ProfileService profiles) {
+			ProfileService profiles,
+			IdentityService identities) {
 		this.users = users;
 		this.verificationTokens = verificationTokens;
 		this.resetTokens = resetTokens;
 		this.passwordEncoder = passwordEncoder;
 		this.mail = mail;
 		this.profiles = profiles;
+		this.identities = identities;
 	}
 
 	public record RegisterRequest(String email, String displayName, String password) {
@@ -77,10 +80,11 @@ public class EmailAuthService {
 		AppUser account = AppUser.emailAccount(email, name, passwordEncoder.encode(password));
 		account.setHandle(profiles.uniqueHandleFor(name));
 		account = users.save(account);
+		identities.ensureIdentity(account, IdentityService.PROVIDER_PASSWORD, account.getProviderSubject());
 		String token = newToken();
 		verificationTokens.deleteByUserId(account.getId());
 		verificationTokens.save(new EmailVerificationToken(account, hashToken(token), Instant.now().plus(VERIFICATION_TTL)));
-		mail.sendVerification(email, verifyBaseUrl + "?token=" + token);
+		mail.sendVerification(email, withToken(verifyBaseUrl, token));
 		return account;
 	}
 
@@ -123,12 +127,13 @@ public class EmailAuthService {
 			String token = newToken();
 			resetTokens.deleteByUserId(user.getId());
 			resetTokens.save(new PasswordResetToken(user, hashToken(token), Instant.now().plus(RESET_TTL)));
-			mail.sendPasswordReset(email, resetBaseUrl + "?token=" + token);
+			mail.sendPasswordReset(email, withToken(resetBaseUrl, token));
 		});
 	}
 
+	// Session revocation is applied by the controller after a successful reset.
 	@Transactional
-	public void resetPassword(String rawToken, String newPassword) {
+	public AppUser resetPassword(String rawToken, String newPassword) {
 		requireStrongPassword(newPassword);
 		if (rawToken == null || rawToken.isBlank()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "token is required");
@@ -144,6 +149,7 @@ public class EmailAuthService {
 		// Invalidate prior tokens of any kind for this account.
 		verificationTokens.deleteByUserId(user.getId());
 		resetTokens.deleteByUserId(user.getId());
+		return user;
 	}
 
 	public static String hashToken(String rawToken) {
@@ -154,6 +160,12 @@ public class EmailAuthService {
 		} catch (java.security.NoSuchAlgorithmException impossible) {
 			throw new IllegalStateException("SHA-256 unavailable", impossible);
 		}
+	}
+
+	/** Appends ?token= or &token= depending on whether base already has a query string. */
+	static String withToken(String baseUrl, String token) {
+		String separator = baseUrl.contains("?") ? "&" : "?";
+		return baseUrl + separator + "token=" + token;
 	}
 
 	private String newToken() {

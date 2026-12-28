@@ -23,10 +23,12 @@ public class ForumOAuth2UserService extends DefaultOAuth2UserService {
 
 	private final AppUserRepository users;
 	private final ProfileService profiles;
+	private final IdentityService identities;
 
-	public ForumOAuth2UserService(AppUserRepository users, ProfileService profiles) {
+	public ForumOAuth2UserService(AppUserRepository users, ProfileService profiles, IdentityService identities) {
 		this.users = users;
 		this.profiles = profiles;
+		this.identities = identities;
 	}
 
 	@Override
@@ -50,19 +52,13 @@ public class ForumOAuth2UserService extends DefaultOAuth2UserService {
 				registrationId + " user");
 		String avatarUrl = stringAttribute(attributes, "picture");
 
-		// Same account across providers: a verified email matches the
-		// provider-verified email Google asserts (never overwrite editable fields).
-		AppUser account = users.findByProviderSubject(subject)
-				.or(() -> email != null ? users.findByEmailIgnoreCase(email).filter(AppUser::isEmailVerified) : java.util.Optional.empty())
-				.map(existing -> {
-					existing.updateProfile(email, displayName, avatarUrl);
-					return users.save(existing);
-				})
-				.orElseGet(() -> {
-					AppUser created = new AppUser(registrationId, subject, email, displayName, avatarUrl);
-					created.setHandle(profiles.uniqueHandleFor(displayName));
-					return users.save(created);
-				});
+		boolean googleEmailVerified = Boolean.TRUE.equals(attributes.get("email_verified"));
+		AppUser account;
+		try {
+			account = identities.resolveOrCreateGoogleAccount(subject, email, googleEmailVerified, attributes, profiles);
+		} catch (org.springframework.web.server.ResponseStatusException conflict) {
+			throw new OAuth2AuthenticationException(conflict.getMessage());
+		}
 
 		return new DefaultOAuth2User(
 				List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())),

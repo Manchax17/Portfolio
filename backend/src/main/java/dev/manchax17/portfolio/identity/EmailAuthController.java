@@ -40,31 +40,52 @@ public class EmailAuthController {
 	}
 
 	private final EmailAuthService service;
+	private final RateLimiter rateLimiter;
+	private final SecurityAuditLogger audit;
+	private final SessionRevocationService revocations;
 	private final String frontendBaseUrl;
 
 	public EmailAuthController(
 			EmailAuthService service,
+			RateLimiter rateLimiter,
+			SecurityAuditLogger audit,
+			SessionRevocationService revocations,
 			@Value("${portfolio.frontend.base-url:http://localhost:4321}") String frontendBaseUrl) {
 		this.service = service;
+		this.rateLimiter = rateLimiter;
+		this.audit = audit;
+		this.revocations = revocations;
 		this.frontendBaseUrl = frontendBaseUrl;
 	}
 
 	@PostMapping("/register")
-	public AuthResponse register(@RequestBody RegisterRequest request) {
+	public AuthResponse register(@RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+		rateLimiter.check("register", request.email());
 		AppUser user = service.register(request.email(), request.displayName(), request.password(),
-				frontendBaseUrl + "/perfil?verify=1");
+				frontendBaseUrl + "/perfil?verify=");
+		audit.registered(user.getId(), httpRequest);
 		return toResponse(user);
 	}
 
 	@GetMapping("/verify")
-	public String verify(String token) {
-		service.verifyEmail(token);
+	public String verify(String token, HttpServletRequest httpRequest) {
+		rateLimiter.check("verify", httpRequest.getRemoteAddr());
+		AppUser user = service.verifyEmail(token);
+		audit.emailVerified(user.getId(), httpRequest);
 		return "OK";
 	}
 
 	@PostMapping("/login")
 	public AuthResponse login(@RequestBody LoginRequest request, HttpServletRequest httpRequest, jakarta.servlet.http.HttpServletResponse httpResponse) {
-		EmailAuthService.AuthenticatedUser authenticated = service.authenticate(request.email(), request.password());
+		rateLimiter.check("login", request.email());
+		EmailAuthService.AuthenticatedUser authenticated;
+		try {
+			authenticated = service.authenticate(request.email(), request.password());
+		} catch (org.springframework.web.server.ResponseStatusException ex) {
+			audit.loginFailure("password", httpRequest);
+			throw ex;
+		}
+		audit.loginSuccess(authenticated.user().getId(), "password", httpRequest);
 		AppUser user = authenticated.user();
 		// Rotate the session id at authentication (fixation protection):
 		// changeSessionId keeps the (empty) session but swaps its id.
@@ -86,14 +107,20 @@ public class EmailAuthController {
 	}
 
 	@PostMapping("/reset-request")
-	public String requestReset(@RequestBody ResetRequest request) {
+	public String requestReset(@RequestBody ResetRequest request, HttpServletRequest httpRequest) {
+		rateLimiter.check("reset-request", request.email());
 		service.requestPasswordReset(request.email(), frontendBaseUrl + "/perfil?reset=1");
+		audit.resetRequested(null, httpRequest);
 		return "OK";
 	}
 
 	@PostMapping("/reset")
-	public String reset(@RequestBody ResetPasswordRequest request) {
-		service.resetPassword(request.token(), request.newPassword());
+	public String reset(@RequestBody ResetPasswordRequest request, HttpServletRequest httpRequest) {
+		rateLimiter.check("reset", httpRequest.getRemoteAddr());
+		AppUser user = service.resetPassword(request.token(), request.newPassword());
+		// A password reset must kill every existing session (re-login required).
+		revocations.revokeAllForUser(user);
+		audit.resetCompleted(user.getId(), httpRequest);
 		return "OK";
 	}
 

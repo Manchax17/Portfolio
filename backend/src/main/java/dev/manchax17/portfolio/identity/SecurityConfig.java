@@ -65,7 +65,7 @@ public class SecurityConfig {
 				.logout(logout -> logout
 						.logoutSuccessUrl(frontendBaseUrl + "/#comunidad")
 						.invalidateHttpSession(true)
-						.deleteCookies("JSESSIONID"))
+						.deleteCookies("SESSION", "JSESSIONID"))
 				.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
 				.cors(cors -> cors.configurationSource(corsConfigurationSource()))
 				// Fixation protection is mandatory on login (migrateSession by default);
