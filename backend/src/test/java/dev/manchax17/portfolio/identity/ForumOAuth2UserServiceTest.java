@@ -26,7 +26,8 @@ class ForumOAuth2UserServiceTest {
 		users = mock(AppUserRepository.class);
 		ProfileService profiles = mock(ProfileService.class);
 		when(profiles.uniqueHandleFor(any())).thenReturn("diego");
-		service = new ForumOAuth2UserService(users, profiles);
+		IdentityService identities = new IdentityService(users, mock(UserIdentityRepository.class));
+		service = new ForumOAuth2UserService(users, profiles, identities);
 		when(users.save(any(AppUser.class))).thenAnswer(invocation -> {
 			AppUser saved = invocation.getArgument(0);
 			if (saved.getId() == null) {
