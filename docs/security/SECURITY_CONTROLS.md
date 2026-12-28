@@ -11,10 +11,10 @@
   cada login, el resto del perfil editable no.
 - La API responde **401** (no redirige a login) en rutas protegidas para
   clientes JSON; la lectura del foro es pública por diseño.
-- Roles `MEMBER` (al registrarse), `MODERATOR`, `ADMIN`: hoy controlan
-  el borrado de comentarios a nivel de servicio. Restringir rutas por rol
-  llega con la moderación (F13); hasta entonces no se afirma como control
-  ya ejercido por HTTP.
+- Roles `MEMBER` (al registrarse), `MODERATOR`, `ADMIN`: controlan el
+  borrado de comentarios a nivel de servicio y el acceso HTTP a
+  `/api/v1/admin/**` (solo ADMIN). El panel visual de moderación es F13;
+  la API de revocación ya está protegida y probada.
 
 ## Cookie de sesión
 
@@ -68,6 +68,7 @@
 | Idle 30 min | Deja de ser válida sin actividad |
 | Expulsión por concurrencia | La 6ª sesión expulsa la más antigua (máx. 5) |
 | Borrado de fila (admin/BD) | Revocación inmediata, independiente del proceso |
+| `DELETE /api/v1/admin/users/{id}/sessions` | Revocación administrativa de **todas** las sesiones del usuario (solo ADMIN; no a uno mismo) |
 | Reinicio del backend | **No** cierra sesiones (persistidas en PostgreSQL) |
 
 ## Registro de eventos de seguridad

@@ -75,14 +75,15 @@
 |---|---|
 | `GET /actuator/health`, `GET /api/v1/community/**`, `GET /api/v1/users/{idOrHandle}`, `GET /api/v1/csrf` | Público |
 | `GET /api/v1/me`, `PUT /api/v1/me/profile` | Autenticado (401 si no; cuenta desconocida también 401) |
+| `DELETE /api/v1/admin/users/{id}/sessions` | **ROLE_ADMIN** (403 si no; 400 si intentas revocarte a ti mismo) |
 | `POST/DELETE /api/v1/community/**` | Autenticado (+ CSRF) |
 | Resto | Permitido (actuator solo expone `health`) |
 
-Roles: la autoridad `ROLE_MEMBER/MODERATOR/ADMIN` existe y se aplica en
-el servicio al borrar comentarios (autor o personal). **Hoy no hay
-endpoints restringidos por rol en la cadena HTTP** (`hasRole` no se usa):
-los roles MODERATOR/ADMIN son una capacidad de servicio preparada para
-la fase de moderación (F13), no un control ya ejercido por ruta.
+Roles: la autoridad `ROLE_MEMBER/MODERATOR/ADMIN` se aplica en el
+servicio al borrar comentarios (autor o personal) y en la cadena HTTP
+para `/api/v1/admin/**` (`hasRole("ADMIN")`). El endpoint de revocación
+verifica además la cuenta en BD (rol persistido) y rechaza la
+auto-revocación.
 
 ## Configuración de producción
 
@@ -101,7 +102,10 @@ GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET  (secrets del entorno, nunca en Git)
 - ✅ Implementado: sesiones JDBC en PostgreSQL, rotación anti-fijación,
   idle 30 min deslizable, absoluto 12 h, concurrencia máx. 5 con
   expulsión de la más antigua, logout con invalidación, CSRF por cookie.
-- ⏳ Planeado: revocación administrativa desde un panel (hoy la
-  revocación es borrando la fila de `SPRING_SESSION` o con el timeout
-  absoluto); endpoints por rol (moderación F13); auditoría de eventos de
-  seguridad (login/logout/revocación) en log estructurado.
+- ✅ Implementado (esta misión): revocación administrativa por usuario
+  (`DELETE /api/v1/admin/users/{id}/sessions`, borra todas sus filas en
+  `SPRING_SESSION` vía índice por principal) y ruta administrativa
+  protegida por rol en la cadena HTTP.
+- ⏳ Planeado: panel visual de moderación (F13) sobre esta API;
+  auditoría de eventos de seguridad (login/logout/revocación) en log
+  estructurado.
