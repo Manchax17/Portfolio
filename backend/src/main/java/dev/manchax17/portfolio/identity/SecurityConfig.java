@@ -55,6 +55,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/v1/auth/email/verify").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/csrf").permitAll()
 						.requestMatchers("/api/v1/me", "/api/v1/me/**").authenticated()
+						.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.POST, "/api/v1/community/**").authenticated()
 						.requestMatchers(HttpMethod.DELETE, "/api/v1/community/**").authenticated()
 						.anyRequest().permitAll())

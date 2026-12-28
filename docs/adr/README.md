@@ -36,6 +36,7 @@ las sustituya.
 | [0016](0016-virtual-desktop-single-node-perspectives.md) | Virtual Desktop: perspectivas por traslado de nodo único | Accepted | 2026-12-20 |
 | [0017](0017-unified-pink-noir-desktop.md) | Escritorio virtual unificado (una sola instancia) | Accepted | 2026-12-21 |
 | [0018](0018-forum-backend-google-oauth.md) | Foro con backend propio y login con Google (OAuth2) | Accepted | 2026-12-24 |
+| [0019](0019-jdbc-backed-session-management.md) | Sesiones JDBC persistentes, topes de vida y revocación admin | Accepted | 2026-12-27 |
 
 ## Plantilla
 
