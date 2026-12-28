@@ -1,0 +1,41 @@
+# Plan de pruebas de autenticación y sesiones
+
+**Estado:** ejecutado en esta rama (ver matriz). Sin credenciales reales de
+Google: los tests usan usuarios OAuth2 simulados y MockMvc.
+
+## Casos requeridos → evidencia
+
+| # | Caso | Test | Resultado |
+|---|---|---|---|
+| 1 | Login Google crea cuenta y reutiliza la existente | `ForumOAuth2UserServiceTest` (creación MEMBER + handle; segundo login conserva perfil editable) | ✅ Ejecutado |
+| 2 | Sesión autenticada accede a rutas protegidas | `MeProfileEndpointTest`, `CommentVoteEndpointTest` | ✅ Ejecutado |
+| 3 | El id de sesión rota tras autenticarse (anti-fijación) | Configuración `migrateSession` en `SecurityConfig`; verificación HTTP del flujo OAuth completo queda **pendiente** (requiere un flujo de autorización simulado end-to-end) | ⚠️ Configurado, sin test E2E |
+| 4 | Sin sesión → 401 en rutas protegidas | `SessionManagementHttpTest.unauthenticatedCannotAccessMe` | ✅ Ejecutado |
+| 5 | Cuenta desconocida en sesión → 401 | `SessionManagementHttpTest.authenticatedMockSessionAccessesMeButUnknownSubjectIsUnauthorized` | ✅ Ejecutado |
+| 6 | CSRF inválido/ausente → 403 en escritura | `SessionManagementHttpTest.stateChangingWithoutCsrfIsForbidden`, `updateProfileRequiresAuthAndCsrf` | ✅ Ejecutado |
+| 7 | Logout invalida la sesión y redirige | `SessionManagementHttpTest.logoutRedirectsAndSetsDeletionCookie` | ✅ Ejecutado |
+| 8 | Sesión expirada (idle) no se devuelve como viva | `JdbcSessionRepositoryTest.savedSessionIsReadableFromDatabaseAndExpires` (fila con EXPIRY_TIME en el pasado) | ✅ Ejecutado |
+| 9 | Timeout absoluto 12 h invalida sesión activa | `SessionManagementHttpTest.oldAuthenticatedSessionIsInvalidatedByAbsoluteFilter` | ✅ Ejecutado |
+| 10 | Sesión revocada (fila borrada) no se reutiliza | `JdbcSessionRepositoryTest.deletedSessionCannotBeReused` | ✅ Ejecutado |
+| 11 | Persistencia JDBC entre usos del repositorio | `JdbcSessionRepositoryTest.sessionAttributesRoundTripThroughPostgresBytes` | ✅ Ejecutado |
+| 12 | Autorización por rol (autor vs. personal al borrar) | `CommentServiceTest` (deleteByStrangerIsForbidden / moderatorCanDelete) | ✅ Ejecutado (nivel servicio) |
+| 13 | Persistencia tras reinicio del backend | Mismo mecanismo que #11 (la fila vive en PostgreSQL); **sin** test de reinicio de proceso JVM | ⚠️ Cubierto por diseño + #11, sin E2E de reinicio |
+
+## Ejecución (evidencia de esta rama)
+
+```bash
+cd backend && ./mvnw test
+# Tests run: 33, Failures: 0, Errors: 0 — BUILD SUCCESS
+```
+
+Clases nuevas: `SessionManagementHttpTest` (6), `JdbcSessionRepositoryTest` (3).
+Preexistentes relevantes: `CommentVoteEndpointTest`, `MeProfileEndpointTest`,
+`ForumOAuth2UserServiceTest`, `ProfileServiceTest`, `CommentServiceTest`.
+
+## Pendiente (no marcar como verde sin ejecutar)
+
+- Test E2E del flujo OAuth completo con rotación de id de sesión (mock del
+  endpoint de token/perfil de Google o WireMock).
+- Test de reinicio de proceso JVM reutilizando la cookie anterior.
+- Verificación manual en navegador tras cada cambio de `SecurityConfig`
+  (login real con Google ya probado en sesiones anteriores de esta serie).

@@ -3,6 +3,7 @@ package dev.manchax17.portfolio.identity;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -33,7 +34,10 @@ public class SecurityConfig {
 	private List<String> allowedOrigins;
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, ForumOAuth2UserService userService) throws Exception {
+	SecurityFilterChain securityFilterChain(
+			HttpSecurity http,
+			ForumOAuth2UserService userService,
+			AbsoluteSessionTimeoutFilter absoluteTimeoutFilter) throws Exception {
 		var successHandler = new SimpleUrlAuthenticationSuccessHandler(frontendBaseUrl + "/#comunidad");
 		successHandler.setAlwaysUseDefaultTargetUrl(true);
 
@@ -55,6 +59,15 @@ public class SecurityConfig {
 						.deleteCookies("JSESSIONID"))
 				.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
 				.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+				// Fixation protection is mandatory on login (migrateSession by default);
+				// session creation is lazy so anonymous reads stay cookie-light.
+				.sessionManagement(session -> session
+						.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.IF_REQUIRED)
+						.sessionFixation(sf -> sf.migrateSession())
+						.maximumSessions(5)
+						.maxSessionsPreventsLogin(false)
+						.expiredUrl(frontendBaseUrl + "/#comunidad"))
+				.addFilterAfter(absoluteTimeoutFilter, org.springframework.security.web.context.SecurityContextHolderFilter.class)
 				.exceptionHandling(exceptions -> exceptions
 						.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
 		return http.build();

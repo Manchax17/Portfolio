@@ -8,7 +8,7 @@ Backend Spring Boot (`backend/`, monolito modular por funcionalidad):
 
 - `identity/` — cuentas creadas al primer login OAuth2 con Google (`AppUser`: proveedor, subject, email, nombre, avatar, rol `MEMBER`/`MODERATOR`/`ADMIN`), servicio de usuario OAuth2 con upsert, seguridad con sesión de servidor (cookie `HttpOnly`, `SameSite=Lax`, CSRF por cookie), `GET /api/v1/me` y `GET /api/v1/csrf`.
 - `community/` — comentarios con respuestas (un nivel), idioma por comentario (`es`/`en`, según la superficie donde se escribe) y voto arriba/abajo único por usuario: `GET /api/v1/community/comments` (público, paginado; filtros `?lang=es|en`, `?sort=recent|top|discussed`, `?q=text`), `POST /api/v1/community/comments`, `POST /api/v1/community/comments/{id}/replies`, `POST /api/v1/community/comments/{id}/votes` (`{"value": 1}` o `-1`; repetir retira el voto, el contrario lo cambia), `DELETE /api/v1/community/comments/{id}` (autor o personal; borrado lógico). Migraciones Flyway V1 (likes) y V2 (votos + idioma, migra los likes a +1).
-- Flyway `V1__identity_and_community.sql` (PostgreSQL): usuarios, comentarios e índices; JPA en modo `validate`.
+- Flyway `V1` (identidad/comunidad), `V2` (votos+idioma), `V3` (perfiles) y `V4` (sesiones JDBC de Spring Session en PostgreSQL); JPA en modo `validate`. Sesiones: persistidas en BD, idle 30 min, absoluto 12 h, máx. 5 concurrentes, rotación anti-fijación tras login (detalle en `docs/architecture/SESSION_MANAGEMENT.md`).
 
 Frontend (sección en portada `ForumSection` y página completa `/foro` · `/en/forum`, a ancho completo como el resto de componentes):
 
