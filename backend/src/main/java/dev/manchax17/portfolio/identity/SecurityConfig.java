@@ -39,6 +39,24 @@ public class SecurityConfig {
 	}
 
 	@Bean
+	org.springframework.security.web.csrf.CsrfTokenRepository csrfTokenRepository() {
+		return CookieCsrfTokenRepository.withHttpOnlyFalse();
+	}
+
+	@Bean
+	org.springframework.security.web.csrf.CsrfTokenRequestHandler csrfTokenRequestHandler() {
+		// Security 7 defaults to XorCsrfTokenRequestAttributeHandler: the token
+		// exposed to views/clients is masked (random XOR + Base64) while the
+		// cookie stores the raw token. Our SPA echoes the value returned by
+		// /api/v1/csrf in the X-XSRF-TOKEN header; with the XOR handler a raw
+		// echo of the cookie fails validation in live HTTP flows (403), even
+		// though MockMvc tests pass. The plain handler resolves the header
+		// verbatim against the cookie token, which is exactly the contract
+		// this frontend implements. CSRF remains fully enforced.
+		return new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler();
+	}
+
+	@Bean
 	SecurityFilterChain securityFilterChain(
 			HttpSecurity http,
 			ForumOAuth2UserService userService,
@@ -66,7 +84,8 @@ public class SecurityConfig {
 						.logoutSuccessUrl(frontendBaseUrl + "/#comunidad")
 						.invalidateHttpSession(true)
 						.deleteCookies("SESSION", "JSESSIONID"))
-				.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
+				.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository())
+					.csrfTokenRequestHandler(csrfTokenRequestHandler()))
 				.cors(cors -> cors.configurationSource(corsConfigurationSource()))
 				// Fixation protection is mandatory on login (migrateSession by default);
 				// session creation is lazy so anonymous reads stay cookie-light.
